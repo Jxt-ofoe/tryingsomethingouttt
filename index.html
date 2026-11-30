@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f3efe6">
+<title>Practical Book | Science Lab</title>
+<style>
+:root{color-scheme:light;--paper:#f3efe6;--ink:#172a2c;--muted:#607071;--line:#d8d1c3;--green:#214e45;--orange:#d77d43;--white:#fffdf8}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.5 Georgia,"Times New Roman",serif}
+a{color:inherit}
+.page{width:min(1120px,100%);margin:0 auto;padding:24px clamp(18px,5vw,64px) 48px}
+.masthead{display:flex;justify-content:space-between;align-items:center;gap:12px;padding-bottom:14px;border-bottom:1px solid var(--line);font:600 .76rem/1.2 system-ui,sans-serif;letter-spacing:.13em;text-transform:uppercase}
+.brand{display:flex;align-items:center;gap:10px}
+.brand-mark{display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:var(--green);color:var(--white);font-size:1rem}
+.edition{color:var(--muted);text-align:right}
+.intro{display:grid;grid-template-columns:1fr minmax(190px,.42fr);gap:24px;align-items:end;padding:clamp(38px,8vw,82px) 0 42px}
+.eyebrow{margin:0 0 12px;color:var(--orange);font:700 .75rem/1.2 system-ui,sans-serif;letter-spacing:.16em;text-transform:uppercase}
+h1{max-width:680px;margin:0;font-size:clamp(2.8rem,8vw,6.6rem);font-weight:500;line-height:.96;letter-spacing:-.055em}
+.intro-note{margin:0 0 4px;color:var(--muted);font:1rem/1.65 system-ui,sans-serif}
+.section-heading{display:flex;justify-content:space-between;align-items:baseline;gap:16px;padding:18px 0 14px;border-top:1px solid var(--line)}
+.section-heading h2{margin:0;font-size:1.55rem;font-weight:500}
+.section-heading span{color:var(--muted);font: .8rem system-ui,sans-serif}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:18px}
+.practical{position:relative;display:flex;min-height:320px;flex-direction:column;overflow:hidden;padding:24px;border:1px solid var(--line);border-radius:8px;background:var(--white);text-decoration:none;transition:transform .2s ease,box-shadow .2s ease,border-color .2s ease}
+.practical:hover{transform:translateY(-4px);border-color:#a9b5a7;box-shadow:0 14px 34px #263c3014}
+.practical:focus-visible{outline:3px solid var(--orange);outline-offset:4px}
+.card-top{display:flex;justify-content:space-between;align-items:center}
+.number{color:var(--orange);font:700 .78rem system-ui,sans-serif;letter-spacing:.12em}
+.arrow{display:grid;place-items:center;width:38px;height:38px;border:1px solid var(--line);border-radius:50%;font:1.2rem system-ui,sans-serif;transition:background .2s,color .2s}
+.practical:hover .arrow{background:var(--green);border-color:var(--green);color:white}
+.illustration{display:grid;place-items:center;min-height:112px;margin:16px 0 19px;border-radius:5px;background:#e8eee8;color:var(--green)}
+.illustration svg{width:96px;height:96px}
+.label{margin:0 0 7px;color:var(--muted);font:700 .7rem system-ui,sans-serif;letter-spacing:.13em;text-transform:uppercase}
+.practical h3{margin:0;font-size:1.65rem;font-weight:500;line-height:1.15}
+.description{margin:10px 0 22px;color:var(--muted);font: .92rem/1.55 system-ui,sans-serif}
+.card-bottom{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:auto;padding-top:14px;border-top:1px solid var(--line);font: .77rem system-ui,sans-serif}
+.tag{padding:5px 9px;border-radius:20px;background:#edf0e9;color:var(--green)}
+.open-label{font-weight:700}
+footer{display:flex;justify-content:space-between;gap:12px;margin-top:40px;padding-top:14px;border-top:1px solid var(--line);color:var(--muted);font: .75rem system-ui,sans-serif}
+@media(max-width:600px){
+ .page{padding-top:16px}
+ .masthead{font-size:.66rem}
+ .intro{grid-template-columns:1fr;gap:16px;padding:48px 0 32px}
+ .intro-note{max-width:38ch}
+ .practical{min-height:300px;padding:20px}
+ footer{flex-direction:column}
+}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main class="page">
+ <header class="masthead">
+  <div class="brand"><span class="brand-mark" aria-hidden="true">✦</span><span>Science Lab · Practical Book</span></div>
+  <div class="edition">Interactive edition<br>Volume 01</div>
+ </header>
+ <section class="intro" aria-labelledby="book-title">
+  <div>
+   <p class="eyebrow">Learn by doing</p>
+   <h1 id="book-title">The Practical Book</h1>
+  </div>
+  <p class="intro-note">A collection of guided experiments. Choose a practical to open its virtual bench, explore the equipment, and record your observations.</p>
+ </section>
+ <section aria-labelledby="contents-title">
+  <div class="section-heading">
+   <h2 id="contents-title">Contents</h2>
+   <span>02 practicals</span>
+  </div>
+  <div class="grid">
+   <a class="practical" href="freezing-point-bench.html" aria-label="Open Experiment III: Freezing point depression">
+    <div class="card-top"><span class="number">EXPERIMENT III</span><span class="arrow" aria-hidden="true">↗</span></div>
+    <div class="illustration" aria-hidden="true">
+     <svg viewBox="0 0 100 100" fill="none">
+      <path d="M21 57h58v20H21z" fill="#c6e2e8"/>
+      <path d="M17 57v20h66V57M22 64c8-5 13 5 21 0s13 5 21 0 13 5 19 0" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M39 17v34a11 11 0 0 0 22 0V17" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>
+      <path d="M42 42v9a8 8 0 0 0 16 0v-9z" fill="#9bc7ca"/>
+      <path d="M74 24v14m-6-7h12m-10-5 8 10m0-10-8 10" stroke="#5598aa" stroke-width="2" stroke-linecap="round"/>
+     </svg>
+    </div>
+    <p class="label">Solutions · Thermal properties</p>
+    <h3>Freezing Point Depression</h3>
+    <p class="description">Measure how a dissolved solid changes cyclohexane’s freezing point using a controlled cold bath.</p>
+    <div class="card-bottom"><span class="tag">Virtual experiment</span><span class="open-label">Open practical&nbsp; →</span></div>
+   </a>
+   <a class="practical" href="Virtual%20Lab_%20Boiling%20Point%20Bench.html" aria-label="Open Experiment IV: Boiling point elevation">
+    <div class="card-top"><span class="number">EXPERIMENT IV</span><span class="arrow" aria-hidden="true">↗</span></div>
+    <div class="illustration" aria-hidden="true">
+     <svg viewBox="0 0 100 100" fill="none">
+      <path d="M25 21v53h44V21M20 74h54" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M30 57h34v15H30z" fill="#9bc7ca"/>
+      <path d="M76 22v47" stroke="#607071" stroke-width="4" stroke-linecap="round"/>
+      <circle cx="76" cy="73" r="6" fill="#d77d43"/>
+      <path d="M76 70V36" stroke="#d67d43" stroke-width="3" stroke-linecap="round"/>
+      <path d="M23 81h54" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>
+     </svg>
+    </div>
+    <p class="label">Solutions · Thermal properties</p>
+    <h3>Boiling Point Elevation</h3>
+    <p class="description">Investigate how dissolved substances affect water’s boiling point using a virtual lab bench.</p>
+    <div class="card-bottom"><span class="tag">Virtual experiment</span><span class="open-label">Open practical&nbsp; →</span></div>
+   </a>
+  </div>
+ </section>
+ <footer><span>Take your time. Observe carefully.</span><span>Science is best learned hands-on.<br>
+MADE BY DABABY</br>
+</span></footer>
+</main>
+</body>
+</html>
