@@ -1,0 +1,581 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Virtual Chemistry Lab (2D): [Ni(NH₃)₆]Cl₂</title>
+<style>
+:root{--bg:#edf1f3;--ink:#17202a;--mute:#5a6872;--panel:#ffffff;--line:rgba(20,30,40,.15);--acc:#0b7a99;--acc2:#e3f4f9;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f1417;--ink:#e8eced;--mute:#9aa5ab;--panel:#192026;--line:rgba(220,230,240,.2);--acc:#5cc3de;--acc2:rgba(92,195,222,.16)}}
+:root[data-theme="dark"]{--bg:#0f1417;--ink:#e8eced;--mute:#9aa5ab;--panel:#192026;--line:rgba(220,230,240,.2);--acc:#5cc3de;--acc2:rgba(92,195,222,.16)}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+html,body{height:100%;margin:0;background:var(--bg);color:var(--ink);font:14px/1.35 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+body{display:flex;flex-direction:column;overflow:hidden}
+header,footer{background:var(--panel);padding:6px 8px;flex:none;position:relative;z-index:4}
+header{border-bottom:1px solid var(--line);display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+footer{border-top:1px solid var(--line)}
+header b{margin-right:4px;font-size:15px}
+#acts{display:flex;gap:6px;flex-wrap:wrap;flex:1}
+button{font:inherit;font-weight:500;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:7px 11px;cursor:pointer;-webkit-tap-highlight-color:transparent}
+button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+button.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+button.on{background:var(--acc2);border-color:var(--acc);color:var(--acc)}
+button:disabled{opacity:.4;cursor:default}
+#stage{flex:1;min-height:0;position:relative}
+main{position:absolute;inset:0;overflow:auto;background:#cfd9dd}
+svg{height:100%;min-height:340px;display:block;margin:0 auto;user-select:none;-webkit-user-select:none}
+#nav{position:absolute;left:8px;top:8px;display:flex;gap:4px;z-index:3;flex-wrap:wrap;max-width:calc(100% - 16px)}
+#nav button{padding:4px 9px;font-size:12px;border-radius:999px;background:rgba(255,255,255,.88);color:#17202a;border-color:rgba(0,0,0,.12)}
+.item{cursor:grab;touch-action:none}
+.tap{cursor:pointer}
+.row{display:flex;gap:5px;align-items:center;flex-wrap:wrap}
+.row+.row{margin-top:5px}
+#dv{flex:1;min-width:118px;font:600 15px ui-monospace,Menlo,monospace}
+#toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 118px);background:#17202a;color:#fff;border-radius:10px;padding:7px 13px;max-width:92vw;pointer-events:none;display:none;z-index:6;text-align:center}
+.panel{position:fixed;right:8px;top:calc(env(safe-area-inset-top,0px) + 56px);width:min(360px,calc(100% - 16px));max-height:70%;overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px 14px;z-index:7;box-shadow:0 8px 30px rgba(0,0,0,.25)}
+.panel h3{margin:0 0 6px;font-size:15px}
+.panel p,.panel li{font-size:13px;margin:4px 0}
+.panel ol{padding-left:18px;margin:0 0 8px}
+#res{right:50%;transform:translateX(50%);top:18%}
+[hidden]{display:none!important}
+#err{position:fixed;left:8px;right:8px;top:60px;background:rgba(150,20,20,.93);color:#fff;font:11px/1.35 ui-monospace,Menlo,monospace;padding:8px;border-radius:8px;z-index:9;white-space:pre-wrap}
+@keyframes fl{to{stroke-dashoffset:-14}}
+.water,.flow{stroke-dasharray:7 7;animation:fl .35s linear infinite}
+@keyframes rip{from{transform:scale(.3);opacity:.9}to{transform:scale(1.7);opacity:0}}
+.rip{transform-box:fill-box;transform-origin:center;animation:rip 1s ease-out infinite}
+</style>
+</head>
+<body>
+<header><b id="stepT"></b><span id="acts"></span><button id="nbBtn">Notebook</button></header>
+<div id="stage"><main id="main"><svg id="svg" viewBox="0 0 1400 540" role="img" aria-label="Chemistry bench"></svg></main>
+<div id="nav"><button data-go="hood">Hood</button><button data-go="balance">Balance</button><button data-go="bench">Bench</button><button data-go="filter">Filter</button><button data-go="sink">Sink</button></div></div>
+<footer>
+  <div class="row" id="chips"></div>
+  <div class="row"><button id="dMin" aria-label="Show or hide choices">▾</button><span id="dv"></span><button data-d="-1">−1.0</button><button data-d="-0.1">−0.1</button><button data-d="0.1">+0.1</button><button data-d="1">+1.0</button><button id="tareBtn">Tare</button></div>
+</footer>
+<div id="toast"></div>
+<section class="panel" id="nb" hidden><h3>Notebook</h3><ol id="nbl"></ol><p style="color:var(--mute)">How to: drag a bottle over the cylinder or beaker and hold to pour. Hold the spatula over the jar to scoop, then over the paper or beaker. Keys: [ ] dose −0.1 / +0.1 · { } −1 / +1 · T tare.</p><button id="nbx">Close</button></section>
+<section class="panel" id="res" hidden></section>
+<script>
+(function(){
+var $=function(i){return document.getElementById(i);},BY=440,svg=$('svg'),main=$('main');
+var CH={ni:'NiCl₂·6H₂O',w:'distilled water',nh4:'saturated NH₄Cl',nh3:'conc. NH₃'},SH={ni:'NiCl₂',w:'Water',nh4:'NH₄Cl',nh3:'NH₃'};
+var BK={bw:'w',b4:'nh4',bni:'ni',b3:'nh3'},CK={w:'bw',nh4:'b4',ni:'bni',nh3:'b3'};
+var SL={H1:{x:60,y:BY,k:'bcpg'},H2:{x:130,y:BY,k:'bcpg'},H3:{x:205,y:BY,k:'bcpg'},P:{x:475,y:392,k:'bp'},B1:{x:690,y:BY,k:'bcpg'},B2:{x:750,y:BY,k:'bcpg'},B3:{x:810,y:BY,k:'bcpg'},B4:{x:870,y:BY,k:'rbcpg'},SH1:{x:620,y:190,k:'g'},SH2:{x:710,y:190,k:'g'},SH3:{x:800,y:190,k:'g'},SH4:{x:890,y:190,k:'g'},SH5:{x:980,y:190,k:'bcg'},SH6:{x:1060,y:190,k:'bcg'},F:{x:1040,y:BY-150,k:'p'},D:{x:320,y:392,k:'p'},S:{x:1255,y:BY+72,k:'bc'}};
+var IT={beaker:{k:'b',slot:'B1',x:690,y:BY},cyl:{k:'c',slot:'B2',x:750,y:BY},paper:{k:'p',slot:'B3',x:810,y:BY},rod:{k:'r',slot:'B4',x:870,y:BY},spt:{k:'s',slot:null,x:600,y:BY},bw:{k:'g',slot:'SH1',x:620,y:190},b4:{k:'g',slot:'SH2',x:710,y:190},bni:{k:'g',slot:'SH3',x:800,y:190},b3:{k:'g',slot:'H3',x:205,y:BY}};
+var WL={nh3:.02,nh4:.05,w:.3},TG={ni:['paper','beaker'],w:['cyl','beaker'],nh4:['cyl','beaker'],nh3:['cyl','beaker'],cy:['beaker']};
+var TN={paper:'paper',cyl:'cylinder',beaker:'beaker',spatula:'spatula',funnel:'funnel'},MB=31.7,MP=0.33,MMPX=2.5,FUNX=1040,WX=935,SKX=1255,SPX=1255;
+var COLS={w:'#8fd0ee',nh4:'#c3d9e2',nh3:'#d4eaf0',ni:'#7fb04a'};
+var TITLES=['1/9 Weigh','2/9 Dissolve','3/9 Add NH₄Cl','4/9 Add NH₃ (hood)','5/9 Cool','6/9 Stand','7/9 Filter and wash','8/9 Dry','9/9 Weigh and results'];
+var GO={hood:130,desiccator:320,balance:470,bench:790,filter:1040,sink:1290};
+var FILTER_INFO='<h3>Before you filter — read this</h3><ul style="padding-left:18px;margin:4px 0"><li style="font-size:13px;margin:4px 0">Wet the filter paper with a few drops of conc. NH₃ <em>before</em> pouring, so it seals flat to the funnel.</li><li style="font-size:13px;margin:4px 0">Turn the vacuum on <em>after</em> wetting the paper — if the paper is dry, suction lifts it and the precipitate passes straight through into the filtrate. This is exactly what you observed!</li><li style="font-size:13px;margin:4px 0">Pour slowly and keep the crystals in the centre of the paper.</li><li style="font-size:13px;margin:4px 0">Wash with ≤6 mL of conc. NH₃, not water — water dissolves the product.</li></ul><button id="fiClose">Got it — start filtering</button>';
+function ns(){return {step:0,m:0,mNi:0,w:0,nh4:0,nh3:0,d:0,T:22,Tgoal:22,rise:0,conv:0,hyd:0,formed:0,mTh:0,react:0,seen:0,stand:0,tare:0,pc:0,dry:0,lost:0,crB:null,viol:0,recP:null,recPS:null,vn:0,fp:0,vac:0,fL:0,washV:0,washW:0,load:0,cyT:null,cyM:0,dnote:0,vacWarn:0,filterTime:0,crNote:0,crReady:0,notes:[],qa:{}};}
+var S=ns(),open={},sash=BY,fanOn=1,tapOn=0,lidOpen=0,src='ni',tgt='paper',acc=null,accT=0,nhP=0,nhT=0,dr=null,FL=null,dMin=window.innerWidth<640,col='#cfe8ef',capO={ni:0,w:0,nh4:0,nh3:0},toastT=0,rodT=0,lastTip='',lastTipT=0,lastStep=-1;
+function r1(x){return Math.round(x*10)/10;}
+function Vt(){return S.w+S.nh4+S.nh3;}
+function now(){return performance.now();}
+function tip(t){var n=now();if(t===lastTip&&n-lastTipT<1500)return;lastTip=t;lastTipT=n;var e=$('toast');e.textContent=t;e.style.display='block';clearTimeout(toastT);toastT=setTimeout(function(){e.style.display='none';},2600);}
+function note(t){S.notes.push(t);var li=document.createElement('li');li.textContent=t;$('nbl').appendChild(li);}
+function slotOf(id){return IT[id].slot;}
+function inHood(id){var s=slotOf(id);return s==='H1'||s==='H2'||s==='H3';}
+function hoodMM(){return (BY-sash)*MMPX;}
+function hoodOK(){return fanOn&&hoodMM()<=450;}
+function ac(v,t,tg,a){var k=v+'|'+t+'|'+tg;acc=acc||{};acc[k]=r1((acc[k]||0)+a);accT=now();}
+function nhPend(a){nhP=r1(nhP+a);nhT=now();}
+function qa(k,rate,dt){var a=S.qa;a[k]=(a[k]||0)+rate*dt;var n=Math.floor(a[k]*10+1e-9);a[k]-=n/10;return n/10;}
+function flushAcc(){
+  var A=acc;acc=null;
+  Object.keys(A).forEach(function(k){var p=k.split('|'),v=A[k];if(v<0.05)return;
+    note((p[0]==='add'?'Added ':'Removed ')+v.toFixed(1)+(p[1]==='ni'?' g ':' mL ')+CH[p[1]]+(p[0]==='add'?' to the ':' from the ')+TN[p[2]]+(p[0]==='rem'?' (into the nickel waste jug).':'.'));
+    if(p[0]==='add'&&p[1]==='nh4'&&p[2]==='beaker'&&S.step===2)S.step=3;});
+  if(S.step===0&&S.mNi>=0.5)S.step=1;
+  acts();
+}
+function useB(t){var o=open[t]||(open[t]={on:0,last:0,used:0});o.on=1;o.last=now();o.used=1;}
+function togB(t){var o=open[t]||(open[t]={on:0,last:0,used:0});o.on=o.on?0:1;o.last=now();o.used=0;}
+/* crystalMass: dry crystal mass + retained water (lost on drying) */
+function crystalMass(){return S.pc*(1+0.7*(1-S.dry));}
+function panMass(){var m=0,a=slotOf('paper'),b=slotOf('beaker');
+  if(a==='P')m+=MP+S.m+crystalMass();
+  if(b==='P')m+=MB+S.mNi+S.w+S.nh4*1.07+S.nh3*0.88;return m;}
+function reading(){return r1(panMass()-S.tare);}
+function tare(){S.tare=panMass();tip('Balance zeroed');}
+function mCr(){if(S.crB!==null)return S.crB;var V=Vt(),ex=Math.max(0,S.nh3*0.01809-6*S.mNi/237.69),s=0.07/(1+ex/0.03),g=1-Math.exp(-S.stand/25);return S.seen?Math.max(0,S.formed-s*V)*g:0;}
+function react(){
+  if(S.mNi<0.05){note('There is no nickel salt in the beaker yet.');return;}
+  if(!(inHood('beaker')&&hoodOK())){S.viol++;note('Safety: NH₃ went into a beaker outside the hood, or with extraction off or the sash above 450 mm.');}
+  var nNi=S.mNi/237.69,ratio=S.nh3*0.01809/(6*nNi),conv=ratio<1?ratio*0.92:0.92+0.08*(1-Math.exp(-4*(ratio-1))),hyd=Math.max(0,Math.min(1,1-S.nh4*0.0052/nNi));
+  conv*=(1-0.6*hyd);S.conv=conv;S.hyd=hyd;S.mTh=nNi*231.79;S.formed=conv*S.mTh;S.Tgoal=22+4*S.nh3*conv;S.rise=1;S.react=1;
+  note('NH₃ added: the solution turned '+(conv>0.6?'dark blue':'partly blue')+' and warmed to about '+Math.round(S.Tgoal)+' °C (exothermic).');
+  if(hyd>0.15)note('A pale green precipitate (Ni(OH)₂) appeared: too little NH₄Cl to suppress the OH⁻ concentration.');
+  if(conv<0.9)note('Colour is only partly blue: not enough NH₃ to replace all six aqua ligands.');
+  if(S.step<4)S.step=4;acts();
+}
+function stir(){var cap=Math.min(S.mNi,S.w*2.5);S.d=Math.min(cap,S.d+0.4*S.mNi);
+  if(!S.dnote){if(S.d>=S.mNi-0.005){S.dnote=1;note('All the NiCl₂·6H₂O dissolved: clear green solution.');}else if(cap<S.mNi)note('Not enough water to dissolve all the salt: add more.');}
+  rodT=0.8;}
+function nh3Check(c){if(!S.vn){S.vn=1;if(!(inHood(c)&&inHood('b3')&&hoodOK())){S.viol++;note('Safety: conc. NH₃ was dispensed outside the hood, with extraction off, or with the sash above 450 mm.');}}}
+/* the + / − buttons */
+function dose(d){
+  var a=Math.abs(d),add=d>0,t=(src==='cy')?S.cyT:src;
+  if(src==='cy'&&!t){tip(add?'The cylinder is empty':'Pick Water, NH₄Cl or NH₃ first');return;}
+  if(add){
+    if(src==='ni'){
+      if(tgt==='paper'){S.m=r1(S.m+a);ac('add','ni','paper',a);}
+      else{if(S.react){tip('The reaction is already done');return;}S.mNi=r1(S.mNi+a);ac('add','ni','beaker',a);}
+      useB('ni');
+    }else if(src==='cy'){
+      a=Math.min(a,S.cyM);if(a<0.05){tip('The cylinder is empty');return;}
+      if(Vt()+a>45){tip('The beaker is full');return;}
+      S.cyM=r1(S.cyM-a);S[t]=r1(S[t]+a);ac('add',t,'beaker',a);if(t==='nh3')nhPend(a);if(S.cyM<0.05){S.cyM=0;S.cyT=null;}
+    }else{
+      useB(src);
+      if(t==='nh3')nh3Check(tgt==='cyl'?'cyl':'beaker');
+      if(tgt==='cyl'){
+        if(S.cyT&&S.cyT!==t&&S.cyM>0.05){tip('The cylinder holds '+CH[S.cyT]+': remove it first');return;}
+        if(S.cyM+a>10.001){tip('The cylinder is full (10 mL)');return;}
+        S.cyT=t;S.cyM=r1(S.cyM+a);ac('add',t,'cyl',a);
+      }else{
+        if(Vt()+a>45){tip('The beaker is full');return;}
+        S[t]=r1(S[t]+a);ac('add',t,'beaker',a);if(t==='nh3')nhPend(a);
+      }
+    }
+  }else{
+    if(tgt==='paper'){a=Math.min(a,S.m);if(a<0.05){tip('Nothing on the paper');return;}S.m=r1(S.m-a);ac('rem','ni','paper',a);}
+    else if(tgt==='cyl'){a=Math.min(a,S.cyM);if(a<0.05){tip('The cylinder is empty');return;}t=S.cyT;S.cyM=r1(S.cyM-a);ac('rem',t,'cyl',a);if(S.cyM<0.05){S.cyM=0;S.cyT=null;}}
+    else if(t==='ni'){
+      var mU=r1(S.mNi-S.d);
+      if(S.react||mU<a-0.001){tip('Only undissolved solid can be removed. Choose Water to remove some solution.');return;}
+      S.mNi=r1(S.mNi-a);ac('rem','ni','beaker',a);
+    }else{
+      var V=Vt();if(V<0.05){tip('The beaker has no liquid');return;}
+      a=Math.min(a,V);
+      if(S.react){var f=a/V;['w','nh4','nh3','mNi','d','formed','mTh'].forEach(function(k){S[k]*=(1-f);});}
+      else{if(S[t]<a-0.001){tip('Only '+S[t].toFixed(1)+' mL '+SH[t]+' in the beaker');return;}S[t]=r1(S[t]-a);if(t==='nh3'&&nhP)nhP=Math.max(0,r1(nhP-a));}
+      ac('rem',t,'beaker',a);
+    }
+  }
+  refresh();
+}
+function dry(min){
+  if(!(S.pc>0.05)){tip('No crystals to dry yet');return;}
+  if(slotOf('paper')!=='D'){tip('Put the paper with the crystals in the desiccator');return;}
+  if(lidOpen){tip('Close the desiccator lid first');return;}
+  S.dry=Math.min(1,S.dry+min/60);note('Dried over silica gel for '+Math.round(S.dry*60)+' min'+(S.dry<1?' (still damp).':' (dry).'));
+}
+function coolAir(min){S.T=22+(S.T-22)*Math.exp(-min*60/150);}
+function rec(w){var r=reading();if(r<=0){tip('Put the paper on the balance first');return;}if(w==='P')S.recP=r;else S.recPS=r;note('Recorded '+(w==='P'?'paper':'paper + product')+': '+r.toFixed(1)+' g.');acts();}
+function results(){
+  var th=S.mNi/237.69*231.79,act=r1(S.recPS-S.recP),ua=0.14,ut=th*0.1/Math.max(S.mNi,0.1),y=act/th*100,uy=y*Math.sqrt(Math.pow(ua/Math.max(act,0.1),2)+Math.pow(ut/th,2));
+  var Ls=['Mass of NiCl₂·6H₂O: '+S.mNi.toFixed(1)+' g','Theoretical yield: '+th.toFixed(2)+' g','Paper: '+S.recP.toFixed(1)+' g; paper + product: '+S.recPS.toFixed(1)+' g','Actual yield: '+act.toFixed(1)+' ± '+ua.toFixed(2)+' g','Percentage yield: '+y.toFixed(1)+' ± '+uy.toFixed(1)+' %'],W=[];
+  if(S.dry<0.95)W.push('The sample was not fully dry, so the mass includes solvent.');
+  if(S.stand<5)W.push('It stood for under 5 min, so crystallisation was incomplete.');
+  if(S.hyd>0.15)W.push('Ni(OH)₂ formed: too little NH₄Cl.');
+  if(S.conv<0.9)W.push('Not enough NH₃: the substitution was incomplete.');
+  if(S.washV<=0)W.push('The crystals were not washed with conc. NH₃.');
+  if(S.washW>0)W.push('Washing with water dissolved some product.');
+  if(S.washV>6)W.push('A large wash volume dissolved some product.');
+  if(S.lost>0.05)W.push('Lost in transfers and washing: '+S.lost.toFixed(2)+' g.');
+  if(S.viol)W.push('Safety: '+S.viol+' hood or handling violation(s) were logged.');
+  var r=$('res');r.textContent='';var h=document.createElement('h3');h.textContent='Results';r.appendChild(h);
+  Ls.concat(W).forEach(function(t,i){var p=document.createElement('p');p.textContent=(i>=Ls.length?'• ':'')+t;if(i===4)p.style.fontWeight='600';r.appendChild(p);});
+  var b=document.createElement('button');b.textContent='Close';b.onclick=function(){r.hidden=true;};r.appendChild(b);r.hidden=false;
+  note('Percentage yield '+y.toFixed(1)+' ± '+uy.toFixed(1)+' % (actual '+act.toFixed(1)+' g, theoretical '+th.toFixed(2)+' g).');
+}
+function reset(){
+  S=ns();open={};sash=BY;fanOn=1;tapOn=0;lidOpen=0;src='ni';tgt='paper';acc=null;nhP=0;col='#cfe8ef';dr=null;FL=null;
+  var home={beaker:'B1',cyl:'B2',paper:'B3',rod:'B4',bw:'SH1',b4:'SH2',bni:'SH3',b3:'H3'};for(var k in home){IT[k].slot=home[k];IT[k].x=SL[home[k]].x;IT[k].y=SL[home[k]].y;}
+  $('nbl').textContent='';$('res').hidden=true;lastStep=-1;chips();acts();
+}
+function goTo(name,smooth){
+  var sc=svg.clientHeight/540,x=GO[name]*sc-main.clientWidth/2;
+  if(smooth&&main.scrollTo)main.scrollTo({left:Math.max(0,x),behavior:'smooth'});else main.scrollLeft=Math.max(0,x);
+}
+var AUTO={0:'balance',3:'hood',4:'sink',6:'filter',7:'desiccator',8:'balance'};
+function acts(){
+  var s=S.step,a=$('acts');a.textContent='';$('stepT').textContent=TITLES[s];
+  if(s!==lastStep){lastStep=s;if(AUTO[s]&&svg.clientHeight)goTo(AUTO[s],true);}
+  function B(t,fn,pri,dis){var b=document.createElement('button');b.textContent=t;if(pri)b.className='pri';if(dis)b.disabled=true;b.onclick=function(){fn();acts();};a.appendChild(b);}
+  if(s===0)B('Record paper',function(){rec('P');});
+  else if(s===1){B('Stir',stir,false,S.w<=0);B('Continue',function(){if(S.d<S.mNi-0.01)note('Warning: not all of the solid has dissolved.');S.step=2;},true,S.w<=0);}
+  else if(s===4){B(tapOn?'Tap off':'Tap on',function(){tapOn=!tapOn;});B('Cool in air 5 min',function(){coolAir(5);});B('Continue',function(){S.step=5;},true,!S.seen);}
+  else if(s===5){B('Stand +5 min',function(){S.stand+=5;coolAir(5);});B(S.stand>=5?'Continue':'Continue (under 5 min)',function(){S.step=6;note('Left to stand for '+Math.round(S.stand)+' min'+(S.stand<5?' (under the 5 min minimum: crystallisation may be incomplete).':'.'));},true,S.stand<=0);}
+  else if(s===6){B(S.vac?'Vacuum off':'Vacuum on',function(){S.vac=!S.vac;});B('Read before filtering',function(){var nb=$('nb');nb.hidden=false;var fi=document.createElement('div');fi.id='fiInfo';fi.innerHTML=FILTER_INFO;$('nbl').parentNode.insertBefore(fi,$('nbl'));$('fiClose').onclick=function(){fi.remove();nb.hidden=true;};});B('Continue',function(){S.step=7;},true,!(S.pc>0.05));}
+  else if(s===7){B('Dry +15 min',function(){dry(15);});B('Continue',function(){S.step=8;},true,!(S.dry>0));}
+  else if(s===8){B('Record paper',function(){rec('P');});B('Record paper + product',function(){rec('PS');});if(S.recP===null)B('Paper was 0.3 g',function(){S.recP=0.3;note('Paper mass not weighed: used 0.3 g (manual: 0.33 g).');});B('Results',results,true,S.recP===null||S.recPS===null);}
+  if(s<8)B('Restart',reset);
+}
+function chips(){
+  var c=$('chips');c.textContent='';
+  function B(t,fn,on){var b=document.createElement('button');b.textContent=t;if(on)b.className='on';b.onclick=fn;c.appendChild(b);}
+  if(!dMin){
+    [['ni','NiCl₂'],['w','Water'],['nh4','NH₄Cl'],['nh3','NH₃'],['cy','Cylinder']].forEach(function(p){B(p[1],function(){setSrc(p[0]);},src===p[0]);});
+    var sp=document.createElement('span');sp.textContent=' → ';c.appendChild(sp);
+    TG[src].forEach(function(t){B({paper:'Paper',cyl:'Cylinder',beaker:'Beaker'}[t],function(){tgt=t;chips();refresh();},tgt===t);});
+  }
+  $('dMin').textContent=dMin?'▴':'▾';
+}
+function setSrc(s){src=s;if(TG[s].indexOf(tgt)<0)tgt=TG[s][0];chips();refresh();}
+function amt(){
+  var t=(src==='cy')?S.cyT:src;
+  if(tgt==='paper')return 'Paper '+S.m.toFixed(1)+' g';
+  if(tgt==='cyl')return 'Cyl '+S.cyM.toFixed(1)+' mL'+(S.cyT?' '+SH[S.cyT]:'');
+  if(t==='ni')return 'Beaker '+S.mNi.toFixed(1)+' g';
+  return 'Beaker '+(t?S[t].toFixed(1):Vt().toFixed(1))+' mL'+(t?' '+SH[t]:'');
+}
+function refresh(){$('dv').textContent=amt();}
+
+/* ---- scene (1400 x 540) ---- */
+function fit(s,w,b){return Math.min(b,w/(s.length*0.56)).toFixed(1);}
+function bottle(key,w,fill,solid,band,sig,f,n,c){
+  var h=w/2,iw=w-10,nk=solid?h-8:15,cid='cl_'+key;
+  var body='M'+(-h)+' -10 Q'+(-h)+' 0 '+(-h+10)+' 0 L'+(h-10)+' 0 Q'+h+' 0 '+h+' -10 L'+h+' -68 Q'+h+' -84 '+nk+' -90 L'+nk+' -100 L'+(-nk)+' -100 L'+(-nk)+' -90 Q'+(-h)+' -84 '+(-h)+' -68 Z';
+  return '<g id="g_'+key+'" class="item" data-i="'+key+'"><ellipse cx="0" cy="3" rx="'+(h+8)+'" ry="5" fill="rgba(0,0,0,.25)"/>'+
+  '<clipPath id="'+cid+'"><path d="'+body+'"/></clipPath><g clip-path="url(#'+cid+')"><rect x="'+(-h)+'" y="-76" width="'+w+'" height="76" fill="'+fill+'" opacity="'+(solid?1:.82)+'"/></g>'+
+  '<path d="'+body+'" fill="url(#gg)" stroke="#5f8190" stroke-width="2"/><rect x="'+(-h+6)+'" y="-80" width="5" height="62" rx="2.5" fill="#fff" opacity=".45"/>'+
+  '<rect x="'+(5-h)+'" y="-66" width="'+iw+'" height="50" rx="3" fill="#f6f6f1" stroke="#9aa" stroke-width=".8"/><path d="M'+(5-h)+' -66 H'+(h-5)+' V-55 H'+(5-h)+' Z" fill="'+band+'"/>'+
+  '<text x="0" y="-57.5" font-size="'+fit(sig,iw,8)+'" font-weight="700" fill="#fff" text-anchor="middle">'+sig+'</text><text x="0" y="-40" font-size="'+fit(f,iw,14)+'" font-weight="700" fill="#111" text-anchor="middle">'+f+'</text>'+
+  '<text x="0" y="-29" font-size="'+fit(n,iw,9)+'" fill="#222" text-anchor="middle">'+n+'</text><text x="0" y="-20" font-size="'+fit(c,iw,9)+'" font-weight="700" fill="#222" text-anchor="middle">'+c+'</text>'+
+  '<g id="cap_'+BK[key]+'"><rect x="'+(-nk-3)+'" y="-116" width="'+(2*nk+6)+'" height="18" rx="5" fill="#2a2f33"/><path d="M'+(-nk+4)+' -113 V-101 M'+(-nk+11)+' -113 V-101 M'+(nk-11)+' -113 V-101 M'+(nk-4)+' -113 V-101" stroke="#4a5258" stroke-width="2"/></g>'+
+  '<rect x="'+(-h-4)+'" y="-122" width="'+(w+8)+'" height="128" fill="transparent"/></g>';
+}
+function defs(){return '<defs>'+
+'<linearGradient id="gg" x1="0" x2="1"><stop offset="0" stop-color="#fff" stop-opacity=".62"/><stop offset=".3" stop-color="#e8f5f9" stop-opacity=".2"/><stop offset=".72" stop-color="#d2e8ef" stop-opacity=".14"/><stop offset="1" stop-color="#fff" stop-opacity=".55"/></linearGradient>'+
+'<linearGradient id="gwall" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f1f5f7"/><stop offset="1" stop-color="#d8e2e5"/></linearGradient>'+
+'<linearGradient id="gbench" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5a636a"/><stop offset=".35" stop-color="#2f363b"/><stop offset="1" stop-color="#1c2023"/></linearGradient>'+
+'<linearGradient id="gcab" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#97a1a6"/><stop offset="1" stop-color="#74808a"/></linearGradient>'+
+'<linearGradient id="gsteel" x1="0" x2="1"><stop offset="0" stop-color="#98a3a9"/><stop offset=".35" stop-color="#eef2f4"/><stop offset=".62" stop-color="#b6c0c5"/><stop offset="1" stop-color="#8a959b"/></linearGradient>'+
+'<linearGradient id="gchrome" x1="0" x2="1"><stop offset="0" stop-color="#7b858a"/><stop offset=".4" stop-color="#f7f9fa"/><stop offset=".7" stop-color="#a9b3b8"/><stop offset="1" stop-color="#6b757a"/></linearGradient>'+
+'<linearGradient id="gdome" x1="0" x2="1"><stop offset="0" stop-color="#fff" stop-opacity=".7"/><stop offset=".4" stop-color="#dff0f5" stop-opacity=".25"/><stop offset="1" stop-color="#fff" stop-opacity=".5"/></linearGradient>'+
+'<pattern id="tiles" width="70" height="36" patternUnits="userSpaceOnUse"><path d="M0 .5H70M.5 0V36" stroke="#c4cfd3" stroke-width="1" fill="none"/></pattern>'+
+'<clipPath id="bkclip"><path d="M-29 -86 L-29 -6 Q-29 -2 -25 -2 L25 -2 Q29 -2 29 -6 L29 -86 Z"/></clipPath></defs>';}
+var sceneHTML=defs()+
+'<rect width="1400" height="540" fill="url(#gwall)"/><rect width="1400" height="'+BY+'" fill="url(#tiles)" opacity=".55"/>'+
+'<rect y="'+BY+'" width="1400" height="20" fill="url(#gbench)"/><rect y="'+BY+'" width="1400" height="2" fill="#fff" opacity=".28"/><rect y="'+(BY+20)+'" width="1400" height="80" fill="url(#gcab)"/>'+
+'<path d="M233 '+(BY+20)+'V540M466 '+(BY+20)+'V540M700 '+(BY+20)+'V540M933 '+(BY+20)+'V540M1166 '+(BY+20)+'V540" stroke="#5d6870" stroke-width="2"/><g fill="#d9e0e3" stroke="#6b767d"><rect x="205" y="'+(BY+36)+'" width="24" height="7" rx="3"/><rect x="238" y="'+(BY+36)+'" width="24" height="7" rx="3"/><rect x="438" y="'+(BY+36)+'" width="24" height="7" rx="3"/><rect x="471" y="'+(BY+36)+'" width="24" height="7" rx="3"/><rect x="672" y="'+(BY+36)+'" width="24" height="7" rx="3"/><rect x="705" y="'+(BY+36)+'" width="24" height="7" rx="3"/><rect x="905" y="'+(BY+36)+'" width="24" height="7" rx="3"/><rect x="938" y="'+(BY+36)+'" width="24" height="7" rx="3"/></g>'+
+/* hood body */
+'<rect x="105" y="4" width="50" height="48" fill="url(#gsteel)" stroke="#7b868c"/><rect x="98" y="44" width="64" height="9" fill="url(#gsteel)" stroke="#7b868c"/>'+
+'<rect x="10" y="50" width="240" height="'+(BY-50)+'" fill="#e3eaed" stroke="#8a969b" stroke-width="3"/><rect x="24" y="118" width="212" height="'+(BY-118)+'" fill="url(#gwall)" stroke="#b4c0c5"/><rect x="40" y="170" width="180" height="'+(BY-170)+'" fill="#c9d3d7"/><path d="M40 200H220M40 230H220M40 260H220M40 290H220M40 320H220" stroke="#9eabb1" stroke-width="3" opacity=".7"/>'+
+/* shelf — extended to hold 6 bottles/beakers */
+'<rect x="580" y="190" width="520" height="11" rx="2" fill="url(#gsteel)" stroke="#7b868c"/><path d="M610 201L610 226L630 201M1080 201L1080 226L1100 201" fill="#aeb8bd" stroke="#7b868c"/><rect x="580" y="201" width="520" height="5" fill="rgba(0,0,0,.14)"/>'+
+/* desiccator */
+'<g><ellipse cx="320" cy="'+(BY+3)+'" rx="76" ry="5" fill="rgba(0,0,0,.25)"/><path d="M258 392 H382 V432 Q382 440 374 440 H266 Q258 440 258 432 Z" fill="url(#gdome)" stroke="#5f8190" stroke-width="2"/><path d="M262 414 H378 V432 Q378 438 372 438 H268 Q262 438 262 432 Z" fill="#2d55c9"/><g fill="#6f8be8"><circle cx="280" cy="424" r="4"/><circle cx="298" cy="428" r="4"/><circle cx="318" cy="424" r="4"/><circle cx="340" cy="428" r="4"/><circle cx="360" cy="424" r="4"/></g><rect x="268" y="398" width="104" height="6" rx="2" fill="#f4f1ea" stroke="#999"/></g>'+
+'<g id="lid" class="tap" data-t="lid"><path d="M252 392 A68 78 0 0 1 388 392 Z" fill="url(#gdome)" stroke="#5f8190" stroke-width="2.5"/><path d="M270 384 A52 62 0 0 1 300 340" fill="none" stroke="#fff" stroke-width="5" opacity=".6" stroke-linecap="round"/><circle cx="320" cy="316" r="8" fill="#2a2f33"/><rect x="250" y="388" width="140" height="6" rx="3" fill="#aab6bc"/></g>'+
+/* balance */
+'<g><ellipse cx="475" cy="'+(BY+3)+'" rx="88" ry="5" fill="rgba(0,0,0,.25)"/><path d="M395 410 Q395 400 405 400 H545 Q555 400 555 410 V440 H395 Z" fill="url(#gsteel)" stroke="#6d777c" stroke-width="2"/><rect x="406" y="407" width="94" height="29" rx="4" fill="#0b1417" stroke="#000"/><text id="bal" x="494" y="430" font-size="21" font-weight="700" font-family="ui-monospace,Menlo,monospace" fill="#9fe8b0" text-anchor="end">0.0 g</text><g class="tap" data-t="tare"><rect x="508" y="408" width="38" height="26" rx="5" fill="#f2c230" stroke="#8a6d00"/><text x="527" y="425" font-size="10" font-weight="700" fill="#111" text-anchor="middle">TARE</text></g><rect x="409" y="392" width="132" height="8" rx="4" fill="url(#gchrome)" stroke="#6d777c"/></g>'+
+/* waste jug */
+'<g transform="translate('+WX+','+BY+')"><ellipse cx="0" cy="3" rx="36" ry="5" fill="rgba(0,0,0,.25)"/><path d="M-28 -6 Q-28 0 -22 0 H22 Q28 0 28 -6 V-70 Q28 -84 14 -86 H-14 Q-28 -84 -28 -70 Z" fill="#5f7a4e" stroke="#33442b" stroke-width="2"/><path d="M28 -66 Q46 -66 46 -48 Q46 -32 28 -32" fill="none" stroke="#33442b" stroke-width="5"/><rect x="-21" y="-62" width="42" height="40" rx="3" fill="#f6f6f1"/><path d="M-21 -62H21V-51H-21Z" fill="#b3261e"/><text x="0" y="-53.5" font-size="7" font-weight="700" fill="#fff" text-anchor="middle">DANGER</text><text x="0" y="-38" font-size="11" font-weight="700" text-anchor="middle">Ni WASTE</text><text x="0" y="-28" font-size="7" text-anchor="middle">nickel residues</text><rect x="-14" y="-98" width="28" height="12" rx="4" fill="#2a2f33"/></g>'+
+/* filter station */
+'<g><ellipse cx="1040" cy="'+(BY+3)+'" rx="66" ry="5" fill="rgba(0,0,0,.25)"/><path d="M1012 '+(BY-132)+' H1068 L1099 '+(BY-6)+' Q1100 '+BY+' 1094 '+BY+' H986 Q980 '+BY+' 981 '+(BY-6)+' Z" fill="url(#gg)" stroke="#5f8190" stroke-width="2"/><rect id="flL" x="985" y="'+BY+'" width="110" height="0" fill="#cfe7ef" opacity=".9"/><path d="M1086 '+(BY-110)+' H1112" stroke="#6d8c96" stroke-width="7" stroke-linecap="round"/><path d="M1108 '+(BY-110)+' H1128" stroke="#1d1f22" stroke-width="6" stroke-linecap="round"/><rect x="1030" y="'+(BY-150)+'" width="20" height="24" fill="#f5f2ea" stroke="#999"/><path d="M990 '+(BY-150)+' H1090 L1050 '+(BY-134)+' H1030 Z" fill="#f5f2ea" stroke="#999" stroke-width="2"/><path d="M988 '+(BY-196)+' H1092 V'+(BY-150)+' H988 Z" fill="#fbf9f3" stroke="#999" stroke-width="2"/><rect x="994" y="'+(BY-155)+'" width="92" height="6" rx="2" fill="#d6d1c3"/><text x="1040" y="'+(BY-174)+'" font-size="10" fill="#555" text-anchor="middle">Büchner funnel</text>'+
+'<g class="tap" data-t="vac"><rect x="1126" y="'+(BY-130)+'" width="32" height="46" rx="5" fill="url(#gcab)" stroke="#4a545b"/><circle cx="1142" cy="'+(BY-112)+'" r="9" fill="#f6f8f9" stroke="#333"/><path id="vneedle" d="M1142 '+(BY-112)+' L1142 '+(BY-119)+'" stroke="#c0392b" stroke-width="2"/><rect id="vlev" x="1130" y="'+(BY-138)+'" width="40" height="8" rx="4" fill="url(#gchrome)" stroke="#555"/><text x="1142" y="'+(BY-92)+'" font-size="8" font-weight="700" fill="#fff" text-anchor="middle">VAC</text></g></g>'+
+/* sink: stainless basin, chrome tap arcing lower so beaker fits under stream */
+'<path d="M1195 '+BY+' V'+(BY+90)+' Q1195 '+(BY+98)+' 1203 '+(BY+98)+' H1377 Q1385 '+(BY+98)+' 1385 '+(BY+90)+' V'+BY+' Z" fill="url(#gsteel)" stroke="#6d777c" stroke-width="3"/><rect x="1195" y="'+BY+'" width="190" height="20" fill="#8e999f"/><rect x="1290" y="'+(BY+88)+'" width="60" height="7" rx="3" fill="#3b4348"/>'+
+'<path d="M1180 '+BY+' V360 Q1180 310 1210 310 Q1255 310 1255 355" fill="none" stroke="#5c666b" stroke-width="15" stroke-linecap="round"/><path d="M1180 '+BY+' V360 Q1180 310 1210 310 Q1255 310 1255 355" fill="none" stroke="url(#gchrome)" stroke-width="11" stroke-linecap="round"/><rect x="1247" y="351" width="16" height="12" rx="3" fill="#8d979c"/>'+
+'<g class="tap" data-t="tap"><rect id="tlev" x="1180" y="400" width="38" height="10" rx="5" fill="url(#gchrome)" stroke="#555" transform="rotate(25 1180 405)"/><rect x="1164" y="320" width="60" height="120" fill="transparent"/></g>'+
+'<g id="waterG" visibility="hidden"><line x1="1255" y1="362" x2="1255" y2="'+(BY+82)+'" stroke="#7cc6ee" stroke-width="9" stroke-linecap="round" opacity=".9"/><line class="water" x1="1255" y1="364" x2="1255" y2="'+(BY+78)+'" stroke="#fff" stroke-width="2.5" opacity=".9"/><ellipse cx="1255" cy="'+(BY+86)+'" rx="30" ry="6" fill="#7cc6ee" opacity=".7"/><ellipse class="rip" cx="1255" cy="'+(BY+86)+'" rx="28" ry="6" fill="none" stroke="#bfe6f7" stroke-width="2"/></g>'+
+/* movable items */
+bottle('bw',62,'#d9eef7',0,'#2a7a4b','NOT HAZARDOUS','H₂O','Distilled water','Distilled')+
+bottle('b4',62,'#e4eff3',0,'#c97d00','WARNING','NH₄Cl','Ammonium chloride','Saturated ≈5.2 M')+
+bottle('bni',80,'#7db447',1,'#b3261e','DANGER','NiCl₂·6H₂O','Nickel(II) chloride','Solid')+
+bottle('b3',66,'#e6f1f4',0,'#b3261e','DANGER','NH₃ (aq)','Ammonia solution','Conc., 18.09 M')+
+'<g id="g_paper" class="item" data-i="paper"><ellipse cx="0" cy="2" rx="44" ry="4" fill="rgba(0,0,0,.22)"/><path d="M-40 -5 H40 L36 0 H-36 Z" fill="#fff" stroke="#9aa"/><ellipse id="pw" cx="0" cy="-5" rx="24" ry="1" fill="#7fb04a" visibility="hidden"/><ellipse id="pcr" cx="0" cy="-5" rx="22" ry="1" fill="#4b2f99" visibility="hidden"/><rect x="-44" y="-28" width="88" height="34" fill="transparent"/></g>'+
+'<g id="g_cyl" class="item" data-i="cyl"><ellipse cx="0" cy="3" rx="26" ry="4" fill="rgba(0,0,0,.25)"/><path d="M-20 0 Q-20 -5 -12 -6 H12 Q20 -5 20 0 Z" fill="#b9ccd3" stroke="#6d8c96"/><rect id="cyl_l" x="-9" y="-5" width="18" height="0" fill="#bfe3f2" opacity=".9"/><path d="M-12 -132 H12 V-6 H-12 Z" fill="url(#gg)" stroke="#5f8190" stroke-width="2"/><path d="M-12 -132 L-16 -136" stroke="#5f8190" stroke-width="2"/><rect x="-8" y="-126" width="4" height="116" rx="2" fill="#fff" opacity=".5"/><g stroke="#2e444d" stroke-width="1">'+(function(){var s='';for(var i=1;i<=10;i++)s+='<line x1="-12" x2="'+(i%2?-4:0)+'" y1="'+(-5-i*11.2)+'" y2="'+(-5-i*11.2)+'"/>';return s;})()+'</g><text x="15" y="-37" font-size="8" fill="#2e444d">2</text><text x="15" y="-82" font-size="8" fill="#2e444d">6</text><text x="15" y="-124" font-size="8" fill="#2e444d">10</text><rect x="-28" y="-140" width="56" height="146" fill="transparent"/></g>'+
+'<g id="g_rod" class="item" data-i="rod"><ellipse cx="0" cy="1" rx="46" ry="3" fill="rgba(0,0,0,.18)"/><line x1="-38" y1="-2" x2="36" y2="-2" stroke="#a9bec6" stroke-width="5" stroke-linecap="round"/><ellipse cx="36" cy="-2" rx="7" ry="3" fill="#7b868c" stroke="#5f6e75" stroke-width="1"/><rect x="-46" y="-12" width="92" height="18" fill="transparent"/></g>'+
+'<g id="g_beaker" class="item" data-i="beaker"><ellipse cx="0" cy="3" rx="38" ry="5" fill="rgba(0,0,0,.25)"/><g clip-path="url(#bkclip)"><rect id="bk_l" x="-30" y="-3" width="60" height="0" fill="#cfe8ef" opacity=".88"/><ellipse id="bk_s" cx="0" cy="-3" rx="19" ry="1" fill="#7fb04a" visibility="hidden"/><g id="bk_c" fill="#6a45b5"></g></g><ellipse id="bk_m" cx="0" cy="-3" rx="27" ry="2.5" fill="#fff" opacity=".35" visibility="hidden"/><path d="M-31 -88 L-31 -6 Q-31 0 -25 0 H25 Q31 0 31 -6 V-88" fill="url(#gg)" stroke="#5f8190" stroke-width="2.5"/><path d="M-35 -91 L-31 -88 M35 -91 L31 -88" stroke="#5f8190" stroke-width="2.5" stroke-linecap="round"/><rect x="-26" y="-80" width="5" height="68" rx="2.5" fill="#fff" opacity=".5"/><g stroke="#2e444d" stroke-width="1"><line x1="-31" x2="-22" y1="-14" y2="-14"/><line x1="-31" x2="-16" y1="-27" y2="-27"/><line x1="-31" x2="-22" y1="-40" y2="-40"/><line x1="-31" x2="-16" y1="-53" y2="-53"/></g><g id="bkrod"><line x1="9" y1="-3" x2="23" y2="-100" stroke="#a9bec6" stroke-width="4.5" stroke-linecap="round" opacity=".9"/></g><text id="bk_t" x="0" y="-108" font-size="13" font-weight="700" fill="#b3261e" text-anchor="middle"></text><rect x="-38" y="-104" width="76" height="108" fill="transparent"/></g>'+
+'<g id="g_spt" class="item" data-i="spt"><ellipse cx="-10" cy="1" rx="56" ry="3" fill="rgba(0,0,0,.18)"/><path d="M-52 -6 H12" stroke="#5c666b" stroke-width="7" stroke-linecap="round"/><path d="M-52 -6 H12" stroke="url(#gchrome)" stroke-width="4" stroke-linecap="round"/><ellipse cx="24" cy="-5" rx="15" ry="5.5" fill="url(#gchrome)" stroke="#6d777c"/><ellipse id="sp_l" cx="24" cy="-9" rx="11" ry="4.5" fill="#7fb04a" visibility="hidden"/><rect x="-56" y="-22" width="98" height="30" fill="transparent"/></g>'+
+/* hood glass, header, monitor, switch */
+'<g id="hoodTop"><g id="paneG"><rect x="14" y="0" width="232" height="340" fill="rgba(205,230,238,.2)" stroke="#7da0ad" stroke-width="2"/><path d="M40 4L88 4L52 336L4 336Z" transform="translate(30 0)" fill="#fff" opacity=".14"/><path d="M130 4L150 4L114 336L94 336Z" transform="translate(70 0)" fill="#fff" opacity=".1"/></g><rect x="10" y="50" width="240" height="68" fill="url(#gsteel)" stroke="#7b868c" stroke-width="3"/><rect x="18" y="58" width="132" height="52" rx="5" fill="#071217" stroke="#000"/><text id="mon1" x="26" y="75" font-size="9" fill="#8aa5ad"></text><text id="mon2" x="26" y="98" font-size="15" font-weight="700" fill="#5be08a"></text><g class="tap" data-t="fan"><rect x="160" y="60" width="42" height="46" rx="6" fill="#3a4147" stroke="#222"/><rect id="fanSw" x="171" y="66" width="20" height="14" rx="3" fill="url(#gchrome)"/><circle id="fanLed" cx="181" cy="96" r="4" fill="#5be08a"/></g><text x="209" y="76" font-size="8" fill="#43515a">FUME</text><text x="209" y="86" font-size="8" fill="#43515a">HOOD</text><line x1="10" x2="250" y1="'+(BY-180)+'" y2="'+(BY-180)+'" stroke="#d8382a" stroke-width="2" stroke-dasharray="6 4"/><text x="14" y="'+(BY-185)+'" font-size="9" font-weight="700" fill="#d8382a">450 mm max</text><g class="item" data-i="sash"><rect id="sashH" x="60" y="428" width="140" height="16" rx="6" fill="url(#gchrome)" stroke="#555" stroke-width="1.5"/><path d="M85 432V440M100 432V440M115 432V440M130 432V440M145 432V440M160 432V440M175 432V440" stroke="#666"/><rect x="50" y="410" width="160" height="50" fill="transparent"/></g></g>'+
+/* pour helpers drawn last */
+'<rect id="hl" rx="12" fill="rgba(11,122,153,.10)" stroke="#0b7a99" stroke-width="2.5" stroke-dasharray="7 5" visibility="hidden" style="pointer-events:none"/><path id="stream" fill="none" stroke-linecap="round" visibility="hidden" style="pointer-events:none"/><text id="gauge" text-anchor="middle" font-size="17" font-weight="700" fill="#0b7a99" stroke="#fff" stroke-width="4" paint-order="stroke" visibility="hidden" style="pointer-events:none"></text>';
+svg.innerHTML=sceneHTML;
+(function(){var nc='';for(var ci=0;ci<30;ci++){var a2=(ci*2.399)%6.283,rr=Math.sqrt((ci+1)/30)*22;nc+='<circle cx="'+(Math.cos(a2)*rr).toFixed(1)+'" cy="'+(-7-Math.abs(Math.sin(a2))*7-ci%3).toFixed(1)+'" r="2.3" fill="#7b52d4" stroke="#c4a8ff" stroke-width="0.6" visibility="hidden"/>';}$('bk_c').innerHTML=nc;})();
+for(var ik in IT){IT[ik].vx=IT[ik].x;IT[ik].vy=IT[ik].y;IT[ik].vr=0;}
+
+/* ---- input ---- */
+function ptr(cx,cy){var p=svg.createSVGPoint();p.x=cx;p.y=cy;var m=svg.getScreenCTM();return m?p.matrixTransform(m.inverse()):{x:cx,y:cy};}
+svg.addEventListener('pointerdown',function(e){
+  var g=e.target.closest&&e.target.closest('[data-i]');if(!g)return;
+  var id=g.getAttribute('data-i'),p=ptr(e.clientX,e.clientY),tt=e.target.closest('[data-t]');
+  dr={id:id,sx:e.clientX,sy:e.clientY,cx:e.clientX,cy:e.clientY,moved:0,t:tt?tt.getAttribute('data-t'):null,pt:null};
+  if(id==='sash')dr.oy=sash-p.y;else{dr.ox=IT[id].x-p.x;dr.oy=IT[id].y-p.y;}
+  try{svg.setPointerCapture(e.pointerId);}catch(x){}
+  e.preventDefault();
+});
+svg.addEventListener('pointermove',function(e){if(!dr)return;dr.cx=e.clientX;dr.cy=e.clientY;if(Math.hypot(e.clientX-dr.sx,e.clientY-dr.sy)>6)dr.moved=1;});
+function snap(id){
+  var it=IT[id],from=it.slot,x=it.x,y=it.y;
+  if(id==='spt')return;
+  var best=null,bd=1e9;
+  for(var s in SL){var q=SL[s];if(q.k.indexOf(it.k)<0)continue;var d=Math.hypot(q.x-x,(q.y-y)*0.6);if(d<bd){bd=d;best=s;}}
+  if(!best||bd>110)return;
+  if(best==='D'&&!lidOpen){tip('Open the desiccator lid first');return;}
+  if(best==='F'&&S.m>0.05){tip('Empty the paper first');return;}
+  var o=null;for(var k in IT)if(IT[k].slot===best&&k!==id)o=k;
+  if(o){if(from&&SL[from].k.indexOf(IT[o].k)>=0)IT[o].slot=from;else{tip('That spot is taken');return;}}
+  it.slot=best;
+}
+function tapItem(d){
+  if(d.t==='stir'){stir();return;}
+  if(BK[d.id]){var c=BK[d.id];togB(c);setSrc(c);tip(CH[c]+(open[c].on?' bottle open':' bottle closed'));return;}
+  if(d.id==='beaker'||d.id==='cyl'||d.id==='paper'){tgt=({beaker:'beaker',cyl:'cyl',paper:'paper'})[d.id];if(TG[src].indexOf(tgt)<0)src=(tgt==='paper')?'ni':(tgt==='cyl'?'w':'ni');chips();refresh();}
+}
+function endDrag(){
+  if(!dr)return;var d=dr;dr=null;
+  if(d.id==='sash')return;
+  var flowed=FL&&FL.id===d.id;FL=null;
+  if(!d.moved){tapItem(d);return;}
+  if(!flowed)snap(d.id);
+}
+svg.addEventListener('pointerup',endDrag);svg.addEventListener('pointercancel',endDrag);
+svg.addEventListener('click',function(e){
+  if(e.target.closest&&e.target.closest('[data-i]'))return;
+  var t=e.target.closest&&e.target.closest('[data-t]');if(!t)return;t=t.getAttribute('data-t');
+  if(t==='tap'){tapOn=!tapOn;acts();}
+  else if(t==='vac'){S.vac=!S.vac;acts();tip(S.vac?'Vacuum on':'Vacuum off');}
+  else if(t==='fan'){fanOn=!fanOn;tip(fanOn?'Extraction on':'Extraction off');}
+  else if(t==='lid'){lidOpen=!lidOpen;tip(lidOpen?'Desiccator open':'Desiccator closed');}
+  else if(t==='tare'){tare();}
+});
+document.querySelectorAll('[data-d]').forEach(function(b){b.onclick=function(){dose(parseFloat(b.getAttribute('data-d')));};});
+document.querySelectorAll('#nav [data-go]').forEach(function(b){b.onclick=function(){goTo(b.getAttribute('data-go'),true);};});
+$('tareBtn').onclick=tare;
+$('dMin').onclick=function(){dMin=!dMin;chips();};
+$('nbBtn').onclick=function(){$('nb').hidden=!$('nb').hidden;};
+$('nbx').onclick=function(){$('nb').hidden=true;};
+window.addEventListener('keydown',function(e){
+  if(e.ctrlKey||e.metaKey||e.altKey)return;var k=e.key;
+  if(k==='['||k===']'||k==='{'||k==='}'){dose(k==='['?-0.1:k===']'?0.1:k==='{'?-1:1);e.preventDefault();}
+  else if(k==='t'||k==='T')tare();
+  else if(k>='1'&&k<='5')setSrc(['ni','w','nh4','nh3','cy'][+k-1]);
+});
+/* ---- pouring: hold an item over a target and it tilts into place and pours ---- */
+var POSE={bw:108,b4:108,b3:108,cyl:134,beaker:92};
+function ti(k){
+  var i;
+  if(k==='cyl'){i=IT.cyl;return {k:k,x:i.x,y:i.y,top:i.y-136,surf:i.y-5-S.cyM*11.2,rx:105,hw:26};}
+  if(k==='beaker'){i=IT.beaker;var h=Math.min(70,Vt()*1.3);return {k:k,x:i.x,y:i.y,top:i.y-92,surf:i.y-3-h,rx:110,hw:44};}
+  if(k==='funnel')return {k:k,x:FUNX,y:BY,top:BY-200,surf:BY-155,rx:120,hw:62};
+  if(k==='waste')return {k:k,x:WX,y:BY,top:BY-100,surf:BY-60,rx:100,hw:44};
+  if(k==='sink')return {k:k,x:SKX,y:BY+86,top:BY+30,surf:BY+80,rx:140,hw:90};
+  if(k==='jar'){i=IT.bni;return {k:k,x:i.x,y:i.y,top:i.y-102,surf:i.y-44,rx:80,hw:46};}
+  if(k==='paper'){i=IT.paper;return {k:k,x:i.x,y:i.y,top:i.y-8,surf:i.y-6,rx:90,hw:50};}
+}
+function cand(id){
+  if(id==='bw'||id==='b4'||id==='b3')return ['cyl','beaker'];
+  if(id==='cyl')return S.cyM>0.02?['beaker','funnel','waste','sink']:[];
+  if(id==='beaker')return ['funnel','sink'];
+  if(id==='paper')return S.m>0.05?['beaker','waste']:[];
+  if(id==='rod')return ['beaker'];
+  if(id==='spt')return S.load>0.05?['jar','paper','beaker','waste']:['jar'];
+  return [];
+}
+function findTarget(id,prev){
+  var it=IT[id],best=null,bd=1e9,c=cand(id);
+  for(var i=0;i<c.length;i++){var t=ti(c[i]),f=(prev&&prev.k===t.k)?1.25:1;
+    if(Math.abs(it.x-t.x)<t.rx*f&&it.y>t.y-340&&it.y<t.y+90){var d=Math.abs(it.x-t.x);if(d<bd){bd=d;best=t;}}}
+  return best;
+}
+function pose(id,t){
+  var it=IT[id];
+  if(id==='spt'){var oy=(t.k==='jar')?t.top+14:t.top-18;return {x:t.x-24,y:oy,rot:-14,tx:t.x,ty:oy+2};}
+  if(id==='paper')return {x:t.x,y:t.top-36,rot:0,tx:t.x,ty:t.top-32};
+  if(id==='rod')return {x:t.x+8,y:t.top+10,rot:-35,tx:t.x,ty:t.top};
+  var side=(it.x<=t.x)?1:-1,L=POSE[id],th=68*side,r=th*Math.PI/180;
+  return {x:t.x-L*Math.sin(r),y:t.top-14+L*Math.cos(r),rot:th,tx:t.x,ty:t.top-14};
+}
+function flowAct(id,t,dt){
+  var a,k=t.k,r={on:false,msg:'',solid:false,color:'#8fd0ee'};
+  if(id==='bni')return r;
+  if(BK[id]){
+    var chem=BK[id];r.color=COLS[chem];
+    if(k==='cyl'){
+      if(S.cyT&&S.cyT!==chem&&S.cyM>0.05){tip('The cylinder holds '+CH[S.cyT]+': empty it first');return r;}
+      if(S.cyM>=10){tip('The cylinder is full (10 mL)');r.msg='Full';return r;}
+      useB(chem);if(chem==='nh3')nh3Check('cyl');
+      a=Math.min(qa('bc',1.5,dt),r1(10-S.cyM));if(a>0){S.cyT=chem;S.cyM=r1(S.cyM+a);ac('add',chem,'cyl',a);}
+      r.on=true;r.msg=S.cyM.toFixed(1)+' mL';
+    }else if(k==='beaker'){
+      if(Vt()>=45){tip('The beaker is full');return r;}
+      useB(chem);if(chem==='nh3')nh3Check('beaker');
+      a=qa('bb',1.5,dt);if(a>0){S[chem]=r1(S[chem]+a);ac('add',chem,'beaker',a);if(chem==='nh3')nhPend(a);}
+      r.on=true;r.msg='Beaker '+Vt().toFixed(1)+' mL';
+    }
+    return r;
+  }
+  if(id==='cyl'){
+    var ch=S.cyT;r.color=COLS[ch]||'#8fd0ee';
+    if(k==='beaker'){
+      if(Vt()>=45){tip('The beaker is full');return r;}
+      a=Math.min(qa('cb',2,dt),S.cyM);if(a>0){S.cyM=r1(S.cyM-a);S[ch]=r1(S[ch]+a);ac('add',ch,'beaker',a);if(ch==='nh3')nhPend(a);}
+      r.on=S.cyM>0.02;r.msg='Cylinder '+S.cyM.toFixed(1)+' mL';
+    }else if(k==='funnel'){
+      if(!S.fp){tip('Put the filter paper in the funnel first');return r;}
+      if(!S.vac){tip('Switch the vacuum on first: tap the valve');return r;}
+      a=Math.min(qa('cf',1.5,dt),S.cyM);
+      if(a>0){var dm=Math.min(S.pc,(WL[ch]||0.05)*a);S.pc-=dm;S.lost+=dm;S.cyM=r1(S.cyM-a);S.fL=r1(S.fL+a);S.washV=r1(S.washV+a);if(ch==='w')S.washW=r1(S.washW+a);ac('add',ch,'funnel',a);}
+      r.on=S.cyM>0.02;r.msg='Wash '+S.washV.toFixed(1)+' mL';
+    }else if(k==='waste'){
+      a=Math.min(qa('cw',3,dt),S.cyM);if(a>0){S.cyM=r1(S.cyM-a);ac('rem',ch,'cyl',a);}
+      r.on=S.cyM>0.02;r.msg='Cylinder '+S.cyM.toFixed(1)+' mL';
+    }else if(k==='sink'){
+      if(ch!=='w'){tip('Only plain water goes down the sink. Use the nickel waste jug.');return r;}
+      a=Math.min(qa('cs',3,dt),S.cyM);if(a>0)S.cyM=r1(S.cyM-a);
+      r.on=S.cyM>0.02;r.msg='Cylinder '+S.cyM.toFixed(1)+' mL';
+    }
+    if(S.cyM<0.05){S.cyM=0;S.cyT=null;}
+    return r;
+  }
+  if(id==='beaker'&&k==='sink'){
+    if(tapOn){
+      /* tap ON: water flows into the beaker to wash it */
+      if(S.mNi>0.05){tip('Rinse nickel residue into the waste jug first');return r;}
+      if(Vt()>=45){tip('Beaker is full');return r;}
+      r.color='#8fd0ee';
+      a=qa('bskw',2,dt);if(a>0)S.w=r1(S.w+a);
+      r.on=true;r.msg='Washing … '+r1(Vt()).toFixed(1)+' mL';
+    }else{
+      /* tap OFF: drain beaker contents down the sink */
+      var Vs=Vt();if(Vs<0.05&&S.mNi<0.05){tip('The beaker is already empty');return r;}
+      if(S.mNi>0.05){tip('Nickel waste must go in the Ni waste jug, not the sink');return r;}
+      r.color=col;
+      a=Math.min(qa('bskd',4,dt),Vs);
+      if(a>0){var fs=a/Vs;S.w*=1-fs;S.nh4*=1-fs;S.nh3*=1-fs;}
+      r.on=Vs>0.05;r.msg=r1(Vt()).toFixed(1)+' mL left';
+    }
+    return r;
+  }
+  if(id==='beaker'&&k==='funnel'){
+    if(!S.fp){tip('Put the filter paper in the funnel first');return r;}
+    if(!S.vac){tip('Switch the vacuum on first: tap the valve');return r;}
+    var V=Vt();if(S.crB===null)S.crB=S.seen?mCr():S.formed*0.85;
+    r.color='#cfe3ec';
+    if(S.vac&&S.washV<0.05&&S.fL<0.05&&!S.vacWarn){
+      S.vacWarn=1;note('Tip: wet the filter paper with a few drops of conc. NH₃ before turning on the vacuum, so it seals flat to the funnel.');
+    }
+    if(V>0.05){
+      a=Math.min(qa('fb',3,dt),V);
+      /* drain liquid only — crystals are solid and stay on the paper */
+      if(a>0){var f=a/V;S.w*=1-f;S.nh4*=1-f;S.nh3*=1-f;S.fL=r1(S.fL+a);S.filterTime=r1(S.filterTime+dt);}
+      r.on=true;r.msg='Filtrate '+S.fL.toFixed(1)+' mL';
+    }else{
+      /* liquid all gone — transfer the solid crystals that were sitting in the beaker onto the paper */
+      if(S.crB>0.01){S.pc=r1(S.pc+S.crB*0.97);S.lost=r1(S.lost+S.crB*0.03);S.crB=0;}
+      S.w=0;S.nh4=0;S.nh3=0;
+      r.on=false;r.msg='Crystals on paper: '+S.pc.toFixed(2)+' g';
+    }
+    return r;
+  }
+  if(id==='paper'){
+    r.solid=true;r.color=COLS.ni;
+    if(k==='beaker'){if(S.react){tip('The reaction is already done');return r;}a=Math.min(qa('pb',0.6,dt),S.m);if(a>0){S.m=r1(S.m-a);S.mNi=r1(S.mNi+a);ac('add','ni','beaker',a);}r.on=S.m>0.02;r.msg='Paper '+S.m.toFixed(1)+' g';}
+    else if(k==='waste'){a=Math.min(qa('pw',0.6,dt),S.m);if(a>0){S.m=r1(S.m-a);ac('rem','ni','paper',a);}r.on=S.m>0.02;r.msg='Paper '+S.m.toFixed(1)+' g';}
+    return r;
+  }
+  if(id==='rod'){
+    if(k==='beaker'){stir();r.on=true;r.solid=true;r.color='#a9bec6';r.msg='Stirring…';}
+    return r;
+  }
+  if(id==='spt'){
+    if(k==='jar'){useB('ni');a=Math.min(qa('ss',0.6,dt),r1(0.7-S.load));if(a>0)S.load=r1(S.load+a);r.msg='Spatula '+S.load.toFixed(1)+' g';return r;}
+    if(S.load<0.05)return r;
+    r.solid=true;r.color=COLS.ni;
+    if(k==='paper'){a=Math.min(qa('sd',0.5,dt),S.load);if(a>0){S.load=r1(S.load-a);S.m=r1(S.m+a);ac('add','ni','paper',a);}r.on=S.load>0.02;r.msg='Paper '+S.m.toFixed(1)+' g';}
+    else if(k==='beaker'){if(S.react){tip('The reaction is already done');return r;}a=Math.min(qa('sb',0.5,dt),S.load);if(a>0){S.load=r1(S.load-a);S.mNi=r1(S.mNi+a);ac('add','ni','beaker',a);}r.on=S.load>0.02;r.msg='Beaker '+S.mNi.toFixed(1)+' g';}
+    else if(k==='waste'){a=Math.min(qa('sw',0.6,dt),S.load);if(a>0){S.load=r1(S.load-a);ac('rem','ni','spatula',a);}r.on=S.load>0.02;r.msg='Spatula '+S.load.toFixed(1)+' g';}
+    return r;
+  }
+  return r;
+}
+function dragUpdate(){
+  if(!dr)return;var p=ptr(dr.cx,dr.cy);
+  if(dr.id==='sash'){sash=Math.max(140,Math.min(BY,p.y+dr.oy));return;}
+  if(!dr.moved)return;
+  var it=IT[dr.id];it.x=Math.max(30,Math.min(1370,p.x+dr.ox));it.y=Math.max(110,Math.min(530,p.y+dr.oy));
+  var r=main.getBoundingClientRect();if(dr.cx<r.left+46)main.scrollLeft-=12;else if(dr.cx>r.right-46)main.scrollLeft+=12;
+}
+function flowFrame(dt){
+  FL=null;
+  if(!dr||!dr.moved||dr.id==='sash'||!IT[dr.id])return;
+  var id=dr.id,t=findTarget(id,dr.pt);dr.pt=t;
+  if(!t)return;
+  var r=flowAct(id,t,dt);FL={id:id,t:t,pose:pose(id,t),on:r.on,msg:r.msg,solid:r.solid,color:r.color};
+}
+/* ---- simulation ---- */
+function mix(a,b,t){var A=[1,3,5].map(function(i){return parseInt(a.substr(i,2),16);}),B=[1,3,5].map(function(i){return parseInt(b.substr(i,2),16);});return '#'+A.map(function(v,i){var x=Math.round(v+(B[i]-v)*t);return (x<16?'0':'')+x.toString(16);}).join('');}
+function step(dt){
+  var t=now();
+  if(acc&&t-accT>1200)flushAcc();
+  if(nhP>0&&t-nhT>1200){nhP=0;react();}
+  S.fp=(slotOf('paper')==='F')?1:0;
+  ['ni','w','nh4','nh3'].forEach(function(k){var o=open[k],moving=dr&&dr.id===CK[k];if(o&&o.on&&!moving&&t-o.last>(o.used?2000:10000))o.on=0;capO[k]+=(((o&&o.on)?1:0)-capO[k])*Math.min(dt*7,1);});
+  if(S.react){
+    if(S.rise){S.T+=(S.Tgoal-S.T)*Math.min(dt*2,1);if(Math.abs(S.Tgoal-S.T)<0.4)S.rise=0;}
+    else{var cool=(slotOf('beaker')==='S'&&tapOn);S.T+=((cool?15:22)-S.T)*(1-Math.exp(-dt/(cool?10:150)));if(cool&&S.T<30)S.stand+=dt*0.2;}
+    if(!S.seen&&S.T<30&&S.formed>0.3){S.seen=1;note('Fine blue-violet crystals began to form at '+Math.round(S.T)+' °C. You can see them in the beaker — proceed to the stand step.');tip('Crystals forming in the beaker!');acts();}
+  }
+  /* notify when crystals are substantial enough to filter */
+  if(S.seen&&!S.crReady&&mCr()>=S.formed*0.7){S.crReady=1;note('Crystallisation is complete — '+mCr().toFixed(2)+' g of [Ni(NH₃)₆]Cl₂ crystals are sitting in the beaker. You can now filter.');tip('Ready to filter — crystals visible in beaker!');acts();}
+  if(S.filterTime>0&&!S.crNote){S.crNote=1;note('Crystals retained on the filter paper as the filtrate is drawn through by the vacuum.');acts();}
+  if(rodT>0)rodT-=dt;
+}
+function draw(){
+  var V=Vt(),k,it,s,mv,dx,dy,dRot;
+  for(k in IT){it=IT[k];mv=dr&&dr.moved&&dr.id===k;
+    if(!mv){s=it.slot?SL[it.slot]:{x:600,y:BY};it.x+=(s.x-it.x)*0.3;it.y+=(s.y-it.y)*0.3;}
+    if(FL&&FL.id===k){dx=FL.pose.x;dy=FL.pose.y;dRot=FL.pose.rot;}else{dx=it.x;dy=it.y-(mv?8:0);dRot=0;}
+    it.vx+=(dx-it.vx)*0.4;it.vy+=(dy-it.vy)*0.4;it.vr+=(dRot-it.vr)*0.35;
+    $('g_'+k).setAttribute('transform','translate('+it.vx.toFixed(1)+','+it.vy.toFixed(1)+') rotate('+it.vr.toFixed(1)+')');}
+  var st=$('stream'),hl=$('hl'),gg=$('gauge');
+  if(FL){
+    var t=FL.t;hl.setAttribute('x',t.x-t.hw);hl.setAttribute('y',t.top-8);hl.setAttribute('width',t.hw*2);hl.setAttribute('height',Math.max(20,t.y-t.top+10));hl.setAttribute('visibility','visible');
+    gg.textContent=FL.msg;gg.setAttribute('x',t.x);gg.setAttribute('y',t.top-24);gg.setAttribute('visibility',FL.msg?'visible':'hidden');
+    if(FL.on){var tx=FL.pose.tx,ty=FL.pose.ty,sy=Math.max(ty+14,t.surf);st.setAttribute('d','M'+tx+' '+ty+' Q'+(tx+6)+' '+((ty+sy)/2)+' '+tx+' '+sy);st.setAttribute('stroke',FL.color);st.setAttribute('stroke-width',FL.solid?4:6);st.setAttribute('class',FL.solid?'flow':'');st.setAttribute('visibility','visible');}
+    else st.setAttribute('visibility','hidden');
+  }else{hl.setAttribute('visibility','hidden');st.setAttribute('visibility','hidden');gg.setAttribute('visibility','hidden');}
+  var tg=S.mNi>0?Math.min(1,S.d/Math.max(S.mNi,0.1)):0,tc=mix('#cfe8ef','#5fb34f',tg);
+  if(S.react){tc=mix(tc,'#14288f',S.conv);tc=mix(tc,'#9fd18a',Math.min(0.7,S.hyd*0.7));}
+  col=mix(col,tc,0.08);
+  var h=Math.min(70,V*1.3);$('bk_l').setAttribute('y',-3-h);$('bk_l').setAttribute('height',h);$('bk_l').setAttribute('fill',col);
+  $('bk_m').setAttribute('visibility',V>0.1?'visible':'hidden');$('bk_m').setAttribute('cy',-3-h);
+  var mU=Math.max(0,S.mNi-S.d),sl=$('bk_s');sl.setAttribute('visibility',mU>0.01?'visible':'hidden');sl.setAttribute('ry',1+mU*2.2);
+  var crFrac=S.mTh>0?(S.seen?mCr()/S.mTh:S.react?Math.min(0.15,S.conv*0.18*(1-Math.min(1,(S.T-22)/Math.max(1,S.Tgoal-22)))):0):0;
+  var cr=Math.min(30,Math.round(30*crFrac*1.4)),cc=$('bk_c').children;
+  for(var i=0;i<cc.length;i++){cc[i].setAttribute('visibility',i<cr?'visible':'hidden');cc[i].setAttribute('r',i<cr?(S.seen?2.8:1.8).toString():'2.3');}
+  var crAmt=mCr();
+  var bkrodEl=$('bkrod');if(bkrodEl){var rodAway=dr&&dr.id==='rod'&&dr.moved;bkrodEl.setAttribute('visibility',rodAway?'hidden':'visible');bkrodEl.setAttribute('transform','rotate('+(rodT>0?Math.sin(rodT*30)*10:0)+' 9 -3)');}
+  $('bk_t').textContent=S.react?(Math.round(S.T)+' °C'+(crAmt>0.05?' • '+crAmt.toFixed(2)+'g ◆':'')):'';
+
+  var ch=S.cyM*11.2;$('cyl_l').setAttribute('y',-5-ch);$('cyl_l').setAttribute('height',ch);$('cyl_l').setAttribute('fill',COLS[S.cyT]||'#bfe3f2');
+  var pw=$('pw');pw.setAttribute('visibility',S.m>0.01?'visible':'hidden');pw.setAttribute('ry',1+S.m*3.5);pw.setAttribute('cy',-5-S.m*1.2);
+  var pc=$('pcr');pc.setAttribute('visibility',S.pc>0.02?'visible':'hidden');pc.setAttribute('ry',1+S.pc*2.6);pc.setAttribute('cy',-5-S.pc*0.9);pc.setAttribute('fill',mix('#4b2f99','#9a74d8',S.dry));
+  $('sp_l').setAttribute('visibility',S.load>0.01?'visible':'hidden');
+  var fh=Math.min(70,S.fL*2);$('flL').setAttribute('height',fh);$('flL').setAttribute('y',BY-fh);
+  $('vlev').setAttribute('transform','rotate('+(S.vac?-30:0)+' 1150 '+(BY-134)+')');
+  $('vneedle').setAttribute('transform','rotate('+(S.vac?80:-25)+' 1142 '+(BY-112)+')');
+  $('tlev').setAttribute('transform','rotate('+(tapOn?-35:25)+' 1180 405)');
+  $('waterG').setAttribute('visibility',tapOn?'visible':'hidden');
+  $('lid').setAttribute('transform','translate('+(lidOpen?100:0)+','+(lidOpen?-56:0)+') rotate('+(lidOpen?12:0)+' 320 392)');
+  for(k in capO)$('cap_'+k).setAttribute('transform','translate('+(20*capO[k]).toFixed(1)+','+(-38*capO[k]).toFixed(1)+') rotate('+(-50*capO[k]).toFixed(0)+' 0 -100)');
+  $('bal').textContent=reading().toFixed(1)+' g';
+  $('paneG').setAttribute('transform','translate(0,'+(sash-340)+')');$('sashH').setAttribute('y',sash-12);
+  var mm=hoodMM(),v=mm>0?0.225/(mm/1000):0,stt,mc;
+  if(!fanOn){stt='EXTRACTION OFF';mc='#ff5a4d';v=0;}else if(mm<7.5){stt='SASH CLOSED';mc='#ffc14d';v=0;}else if(mm>450){stt='SASH TOO HIGH';mc='#ff5a4d';}else{stt='NORMAL';mc='#5be08a';}
+  $('mon1').textContent='FACE VELOCITY · '+Math.round(mm)+' mm';$('mon2').textContent=(v>0?Math.min(v,1.5).toFixed(2)+' m/s ':'— ')+stt.split(' ')[0];$('mon2').setAttribute('fill',mc);
+  $('fanLed').setAttribute('fill',fanOn?'#5be08a':'#802a24');$('fanSw').setAttribute('y',fanOn?66:82);
+  refresh();
+}
+var last=0,errShown=0;
+function tick(ts){
+  var dt=Math.min((ts-last)/1000,0.1);last=ts;
+  try{dragUpdate();flowFrame(dt);step(dt);draw();}catch(e){if(!errShown){errShown=1;var d=document.createElement('div');d.id='err';d.textContent='Error: '+e.message;d.onclick=function(){d.remove();};document.body.appendChild(d);}}
+  requestAnimationFrame(tick);
+}
+chips();acts();refresh();requestAnimationFrame(tick);
+setTimeout(function(){goTo('balance');},60);
+setTimeout(function(){tip('Drag a bottle over the cylinder and hold to pour');},900);
+window.__lab={get S(){return S;},IT:IT,SL:SL,dose:dose,setSrc:setSrc,setTgt:function(t){tgt=t;},tare:tare,reading:reading,dry:dry,rec:rec,results:results,open:open,get FL(){return FL;},get sash(){return sash;}};
+
+})();
+</script>
+</body>
+</html>
