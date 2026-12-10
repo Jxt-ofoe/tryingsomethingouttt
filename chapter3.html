@@ -16,6 +16,7 @@ header{border-bottom:1px solid var(--line);display:flex;gap:6px;align-items:cent
 footer{border-top:1px solid var(--line)}
 header b{margin-right:4px;font-size:15px}
 #acts{display:flex;gap:6px;flex-wrap:wrap;flex:1}
+.step-hint{align-self:center;flex-basis:100%;color:var(--mute);font-size:12px}
 button{font:inherit;font-weight:500;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:7px 11px;cursor:pointer;-webkit-tap-highlight-color:transparent}
 button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 button.pri{background:var(--acc);border-color:var(--acc);color:#fff}
@@ -54,15 +55,15 @@ svg{height:100%;min-height:340px;display:block;margin:0 auto;user-select:none;-w
   <div class="row"><button id="dMin" aria-label="Show or hide choices">▾</button><span id="dv"></span><button data-d="-1">−1.0</button><button data-d="-0.1">−0.1</button><button data-d="0.1">+0.1</button><button data-d="1">+1.0</button><button id="tareBtn">Tare</button></div>
 </footer>
 <div id="toast"></div>
-<section class="panel" id="nb" hidden><h3>Notebook</h3><ol id="nbl"></ol><p style="color:var(--mute)">How to: drag a bottle over the cylinder or beaker and hold to pour. Hold the spatula over the jar to scoop, then over the paper or beaker. Keys: [ ] dose −0.1 / +0.1 · { } −1 / +1 · T tare.</p><button id="nbx">Close</button></section>
+<section class="panel" id="nb" hidden><h3>Notebook</h3><ol id="nbl"></ol><p style="color:var(--mute)">How to: drag a bottle over the cylinder or beaker and hold to pour. Drag the Ni waste jug to the marked tray by the sink. Hold the spatula over the jar to scoop, then over the paper or beaker. Keys: [ ] dose −0.1 / +0.1 · { } −1 / +1 · T tare.</p><button id="nbx">Close</button></section>
 <section class="panel" id="res" hidden></section>
 <script>
 (function(){
 var $=function(i){return document.getElementById(i);},BY=440,svg=$('svg'),main=$('main');
 var CH={ni:'NiCl₂·6H₂O',w:'distilled water',nh4:'saturated NH₄Cl',nh3:'conc. NH₃'},SH={ni:'NiCl₂',w:'Water',nh4:'NH₄Cl',nh3:'NH₃'};
 var BK={bw:'w',b4:'nh4',bni:'ni',b3:'nh3'},CK={w:'bw',nh4:'b4',ni:'bni',nh3:'b3'};
-var SL={H1:{x:60,y:BY,k:'bcpg'},H2:{x:130,y:BY,k:'bcpg'},H3:{x:205,y:BY,k:'bcpg'},P:{x:475,y:392,k:'bp'},B1:{x:690,y:BY,k:'bcpg'},B2:{x:750,y:BY,k:'bcpg'},B3:{x:810,y:BY,k:'bcpg'},B4:{x:870,y:BY,k:'rbcpg'},SH1:{x:620,y:190,k:'g'},SH2:{x:710,y:190,k:'g'},SH3:{x:800,y:190,k:'g'},SH4:{x:890,y:190,k:'g'},SH5:{x:980,y:190,k:'bcg'},SH6:{x:1060,y:190,k:'bcg'},F:{x:1040,y:BY-150,k:'p'},D:{x:320,y:392,k:'p'},S:{x:1255,y:BY+72,k:'bc'}};
-var IT={beaker:{k:'b',slot:'B1',x:690,y:BY},cyl:{k:'c',slot:'B2',x:750,y:BY},paper:{k:'p',slot:'B3',x:810,y:BY},rod:{k:'r',slot:'B4',x:870,y:BY},spt:{k:'s',slot:null,x:600,y:BY},bw:{k:'g',slot:'SH1',x:620,y:190},b4:{k:'g',slot:'SH2',x:710,y:190},bni:{k:'g',slot:'SH3',x:800,y:190},b3:{k:'g',slot:'H3',x:205,y:BY}};
+var SL={H1:{x:60,y:BY,k:'bcpg'},H2:{x:130,y:BY,k:'bcpg'},H3:{x:205,y:BY,k:'bcpg'},P:{x:475,y:392,k:'bp'},B1:{x:690,y:BY,k:'bcpg'},B2:{x:750,y:BY,k:'bcpg'},B3:{x:810,y:BY,k:'bcpg'},B4:{x:870,y:BY,k:'rbcpg'},SH1:{x:620,y:190,k:'g'},SH2:{x:710,y:190,k:'g'},SH3:{x:800,y:190,k:'g'},SH4:{x:890,y:190,k:'g'},SH5:{x:980,y:190,k:'bcg'},SH6:{x:1060,y:190,k:'bcg'},F:{x:1040,y:BY-150,k:'p'},D:{x:320,y:392,k:'p'},S:{x:1255,y:BY+72,k:'bc'},W0:{x:935,y:BY,k:'wj'},NW:{x:1325,y:BY,k:'wj'}};
+var IT={beaker:{k:'b',slot:'B1',x:690,y:BY},cyl:{k:'c',slot:'B2',x:750,y:BY},paper:{k:'p',slot:'B3',x:810,y:BY},rod:{k:'r',slot:'B4',x:870,y:BY},spt:{k:'s',slot:null,x:600,y:BY},bw:{k:'g',slot:'SH1',x:620,y:190},b4:{k:'g',slot:'SH2',x:710,y:190},bni:{k:'g',slot:'SH3',x:800,y:190},b3:{k:'g',slot:'H3',x:205,y:BY},waste:{k:'wj',slot:'W0',x:935,y:BY}};
 var WL={nh3:.02,nh4:.05,w:.3},TG={ni:['paper','beaker'],w:['cyl','beaker'],nh4:['cyl','beaker'],nh3:['cyl','beaker'],cy:['beaker']};
 var TN={paper:'paper',cyl:'cylinder',beaker:'beaker',spatula:'spatula',funnel:'funnel'},MB=31.7,MP=0.33,MMPX=2.5,FUNX=1040,WX=935,SKX=1255,SPX=1255;
 var COLS={w:'#8fd0ee',nh4:'#c3d9e2',nh3:'#d4eaf0',ni:'#7fb04a'};
@@ -111,9 +112,9 @@ function react(){
   if(conv<0.9)note('Colour is only partly blue: not enough NH₃ to replace all six aqua ligands.');
   if(S.step<4)S.step=4;acts();
 }
-function stir(){var cap=Math.min(S.mNi,S.w*2.5);S.d=Math.min(cap,S.d+0.4*S.mNi);
+function stir(){if(S.w<=0){tip('Add water to the beaker before stirring.');return;}var cap=Math.min(S.mNi,S.w*2.5);S.d=Math.min(cap,S.d+0.4*S.mNi);
   if(!S.dnote){if(S.d>=S.mNi-0.005){S.dnote=1;note('All the NiCl₂·6H₂O dissolved: clear green solution.');}else if(cap<S.mNi)note('Not enough water to dissolve all the salt: add more.');}
-  rodT=0.8;}
+  rodT=1.1;tip('Stirring: '+Math.round(S.d/Math.max(S.mNi,0.01)*100)+'% dissolved');}
 function nh3Check(c){if(!S.vn){S.vn=1;if(!(inHood(c)&&inHood('b3')&&hoodOK())){S.viol++;note('Safety: conc. NH₃ was dispensed outside the hood, with extraction off, or with the sash above 450 mm.');}}}
 /* the + / − buttons */
 function dose(d){
@@ -184,7 +185,7 @@ function results(){
 }
 function reset(){
   S=ns();open={};sash=BY;fanOn=1;tapOn=0;lidOpen=0;src='ni';tgt='paper';acc=null;nhP=0;col='#cfe8ef';dr=null;FL=null;
-  var home={beaker:'B1',cyl:'B2',paper:'B3',rod:'B4',bw:'SH1',b4:'SH2',bni:'SH3',b3:'H3'};for(var k in home){IT[k].slot=home[k];IT[k].x=SL[home[k]].x;IT[k].y=SL[home[k]].y;}
+  var home={beaker:'B1',cyl:'B2',paper:'B3',rod:'B4',bw:'SH1',b4:'SH2',bni:'SH3',b3:'H3',waste:'W0'};for(var k in home){IT[k].slot=home[k];IT[k].x=SL[home[k]].x;IT[k].y=SL[home[k]].y;}
   $('nbl').textContent='';$('res').hidden=true;lastStep=-1;chips();acts();
 }
 function goTo(name,smooth){
@@ -197,7 +198,7 @@ function acts(){
   if(s!==lastStep){lastStep=s;if(AUTO[s]&&svg.clientHeight)goTo(AUTO[s],true);}
   function B(t,fn,pri,dis){var b=document.createElement('button');b.textContent=t;if(pri)b.className='pri';if(dis)b.disabled=true;b.onclick=function(){fn();acts();};a.appendChild(b);}
   if(s===0)B('Record paper',function(){rec('P');});
-  else if(s===1){B('Stir',stir,false,S.w<=0);B('Continue',function(){if(S.d<S.mNi-0.01)note('Warning: not all of the solid has dissolved.');S.step=2;},true,S.w<=0);}
+  else if(s===1){B('Stir',stir);if(S.w<=0){var hint=document.createElement('span');hint.className='step-hint';hint.textContent='Add water to the beaker to start stirring.';a.appendChild(hint);}B('Continue',function(){if(S.d<S.mNi-0.01)note('Warning: not all of the solid has dissolved.');S.step=2;},true,S.w<=0);}
   else if(s===4){B(tapOn?'Tap off':'Tap on',function(){tapOn=!tapOn;});B('Cool in air 5 min',function(){coolAir(5);});B('Continue',function(){S.step=5;},true,!S.seen);}
   else if(s===5){B('Stand +5 min',function(){S.stand+=5;coolAir(5);});B(S.stand>=5?'Continue':'Continue (under 5 min)',function(){S.step=6;note('Left to stand for '+Math.round(S.stand)+' min'+(S.stand<5?' (under the 5 min minimum: crystallisation may be incomplete).':'.'));},true,S.stand<=0);}
   else if(s===6){B(S.vac?'Vacuum off':'Vacuum on',function(){S.vac=!S.vac;});B('Read before filtering',function(){var nb=$('nb');nb.hidden=false;var fi=document.createElement('div');fi.id='fiInfo';fi.innerHTML=FILTER_INFO;$('nbl').parentNode.insertBefore(fi,$('nbl'));$('fiClose').onclick=function(){fi.remove();nb.hidden=true;};});B('Continue',function(){S.step=7;},true,!(S.pc>0.05));}
@@ -264,7 +265,7 @@ var sceneHTML=defs()+
 /* balance */
 '<g><ellipse cx="475" cy="'+(BY+3)+'" rx="88" ry="5" fill="rgba(0,0,0,.25)"/><path d="M395 410 Q395 400 405 400 H545 Q555 400 555 410 V440 H395 Z" fill="url(#gsteel)" stroke="#6d777c" stroke-width="2"/><rect x="406" y="407" width="94" height="29" rx="4" fill="#0b1417" stroke="#000"/><text id="bal" x="494" y="430" font-size="21" font-weight="700" font-family="ui-monospace,Menlo,monospace" fill="#9fe8b0" text-anchor="end">0.0 g</text><g class="tap" data-t="tare"><rect x="508" y="408" width="38" height="26" rx="5" fill="#f2c230" stroke="#8a6d00"/><text x="527" y="425" font-size="10" font-weight="700" fill="#111" text-anchor="middle">TARE</text></g><rect x="409" y="392" width="132" height="8" rx="4" fill="url(#gchrome)" stroke="#6d777c"/></g>'+
 /* waste jug */
-'<g transform="translate('+WX+','+BY+')"><ellipse cx="0" cy="3" rx="36" ry="5" fill="rgba(0,0,0,.25)"/><path d="M-28 -6 Q-28 0 -22 0 H22 Q28 0 28 -6 V-70 Q28 -84 14 -86 H-14 Q-28 -84 -28 -70 Z" fill="#5f7a4e" stroke="#33442b" stroke-width="2"/><path d="M28 -66 Q46 -66 46 -48 Q46 -32 28 -32" fill="none" stroke="#33442b" stroke-width="5"/><rect x="-21" y="-62" width="42" height="40" rx="3" fill="#f6f6f1"/><path d="M-21 -62H21V-51H-21Z" fill="#b3261e"/><text x="0" y="-53.5" font-size="7" font-weight="700" fill="#fff" text-anchor="middle">DANGER</text><text x="0" y="-38" font-size="11" font-weight="700" text-anchor="middle">Ni WASTE</text><text x="0" y="-28" font-size="7" text-anchor="middle">nickel residues</text><rect x="-14" y="-98" width="28" height="12" rx="4" fill="#2a2f33"/></g>'+
+'<g visibility="hidden" transform="translate('+WX+','+BY+')"><ellipse cx="0" cy="3" rx="36" ry="5" fill="rgba(0,0,0,.25)"/><path d="M-28 -6 Q-28 0 -22 0 H22 Q28 0 28 -6 V-70 Q28 -84 14 -86 H-14 Q-28 -84 -28 -70 Z" fill="#5f7a4e" stroke="#33442b" stroke-width="2"/><path d="M28 -66 Q46 -66 46 -48 Q46 -32 28 -32" fill="none" stroke="#33442b" stroke-width="5"/><rect x="-21" y="-62" width="42" height="40" rx="3" fill="#f6f6f1"/><path d="M-21 -62H21V-51H-21Z" fill="#b3261e"/><text x="0" y="-53.5" font-size="7" font-weight="700" fill="#fff" text-anchor="middle">DANGER</text><text x="0" y="-38" font-size="11" font-weight="700" text-anchor="middle">Ni WASTE</text><text x="0" y="-28" font-size="7" text-anchor="middle">nickel residues</text><rect x="-14" y="-98" width="28" height="12" rx="4" fill="#2a2f33"/></g>'+
 /* filter station */
 '<g><ellipse cx="1040" cy="'+(BY+3)+'" rx="66" ry="5" fill="rgba(0,0,0,.25)"/><path d="M1012 '+(BY-132)+' H1068 L1099 '+(BY-6)+' Q1100 '+BY+' 1094 '+BY+' H986 Q980 '+BY+' 981 '+(BY-6)+' Z" fill="url(#gg)" stroke="#5f8190" stroke-width="2"/><rect id="flL" x="985" y="'+BY+'" width="110" height="0" fill="#cfe7ef" opacity=".9"/><path d="M1086 '+(BY-110)+' H1112" stroke="#6d8c96" stroke-width="7" stroke-linecap="round"/><path d="M1108 '+(BY-110)+' H1128" stroke="#1d1f22" stroke-width="6" stroke-linecap="round"/><rect x="1030" y="'+(BY-150)+'" width="20" height="24" fill="#f5f2ea" stroke="#999"/><path d="M990 '+(BY-150)+' H1090 L1050 '+(BY-134)+' H1030 Z" fill="#f5f2ea" stroke="#999" stroke-width="2"/><path d="M988 '+(BY-196)+' H1092 V'+(BY-150)+' H988 Z" fill="#fbf9f3" stroke="#999" stroke-width="2"/><rect x="994" y="'+(BY-155)+'" width="92" height="6" rx="2" fill="#d6d1c3"/><text x="1040" y="'+(BY-174)+'" font-size="10" fill="#555" text-anchor="middle">Büchner funnel</text>'+
 '<g class="tap" data-t="vac"><rect x="1126" y="'+(BY-130)+'" width="32" height="46" rx="5" fill="url(#gcab)" stroke="#4a545b"/><circle cx="1142" cy="'+(BY-112)+'" r="9" fill="#f6f8f9" stroke="#333"/><path id="vneedle" d="M1142 '+(BY-112)+' L1142 '+(BY-119)+'" stroke="#c0392b" stroke-width="2"/><rect id="vlev" x="1130" y="'+(BY-138)+'" width="40" height="8" rx="4" fill="url(#gchrome)" stroke="#555"/><text x="1142" y="'+(BY-92)+'" font-size="8" font-weight="700" fill="#fff" text-anchor="middle">VAC</text></g></g>'+
@@ -272,12 +273,14 @@ var sceneHTML=defs()+
 '<path d="M1195 '+BY+' V'+(BY+90)+' Q1195 '+(BY+98)+' 1203 '+(BY+98)+' H1377 Q1385 '+(BY+98)+' 1385 '+(BY+90)+' V'+BY+' Z" fill="url(#gsteel)" stroke="#6d777c" stroke-width="3"/><rect x="1195" y="'+BY+'" width="190" height="20" fill="#8e999f"/><rect x="1290" y="'+(BY+88)+'" width="60" height="7" rx="3" fill="#3b4348"/>'+
 '<path d="M1180 '+BY+' V360 Q1180 310 1210 310 Q1255 310 1255 355" fill="none" stroke="#5c666b" stroke-width="15" stroke-linecap="round"/><path d="M1180 '+BY+' V360 Q1180 310 1210 310 Q1255 310 1255 355" fill="none" stroke="url(#gchrome)" stroke-width="11" stroke-linecap="round"/><rect x="1247" y="351" width="16" height="12" rx="3" fill="#8d979c"/>'+
 '<g class="tap" data-t="tap"><rect id="tlev" x="1180" y="400" width="38" height="10" rx="5" fill="url(#gchrome)" stroke="#555" transform="rotate(25 1180 405)"/><rect x="1164" y="320" width="60" height="120" fill="transparent"/></g>'+
+'<g id="wasteStation" pointer-events="none"><title>Dedicated nickel waste bottle parking tray by the sink</title><rect x="1271" y="'+(BY-112)+'" width="108" height="114" rx="8" fill="#718b62" fill-opacity=".12" stroke="#607b58" stroke-width="2" stroke-dasharray="6 4"/><text x="1325" y="'+(BY-120)+'" font-size="8" font-weight="700" fill="#435b3d" text-anchor="middle">Ni WASTE ONLY</text></g>'+
 '<g id="waterG" visibility="hidden"><line x1="1255" y1="362" x2="1255" y2="'+(BY+82)+'" stroke="#7cc6ee" stroke-width="9" stroke-linecap="round" opacity=".9"/><line class="water" x1="1255" y1="364" x2="1255" y2="'+(BY+78)+'" stroke="#fff" stroke-width="2.5" opacity=".9"/><ellipse cx="1255" cy="'+(BY+86)+'" rx="30" ry="6" fill="#7cc6ee" opacity=".7"/><ellipse class="rip" cx="1255" cy="'+(BY+86)+'" rx="28" ry="6" fill="none" stroke="#bfe6f7" stroke-width="2"/></g>'+
 /* movable items */
 bottle('bw',62,'#d9eef7',0,'#2a7a4b','NOT HAZARDOUS','H₂O','Distilled water','Distilled')+
 bottle('b4',62,'#e4eff3',0,'#c97d00','WARNING','NH₄Cl','Ammonium chloride','Saturated ≈5.2 M')+
 bottle('bni',80,'#7db447',1,'#b3261e','DANGER','NiCl₂·6H₂O','Nickel(II) chloride','Solid')+
 bottle('b3',66,'#e6f1f4',0,'#b3261e','DANGER','NH₃ (aq)','Ammonia solution','Conc., 18.09 M')+
+'<g id="g_waste" class="item" data-i="waste" aria-label="Drag the nickel waste jug to the marked tray by the sink"><title>Nickel waste jug — drag to the marked tray by the sink</title><ellipse cx="0" cy="3" rx="36" ry="5" fill="rgba(0,0,0,.25)"/><path d="M-28 -6 Q-28 0 -22 0 H22 Q28 0 28 -6 V-70 Q28 -84 14 -86 H-14 Q-28 -84 -28 -70 Z" fill="#5f7a4e" stroke="#33442b" stroke-width="2"/><path d="M28 -66 Q46 -66 46 -48 Q46 -32 28 -32" fill="none" stroke="#33442b" stroke-width="5"/><rect x="-21" y="-62" width="42" height="40" rx="3" fill="#f6f6f1"/><path d="M-21 -62H21V-51H-21Z" fill="#b3261e"/><text x="0" y="-53.5" font-size="7" font-weight="700" fill="#fff" text-anchor="middle">DANGER</text><text x="0" y="-38" font-size="11" font-weight="700" text-anchor="middle">Ni WASTE</text><text x="0" y="-28" font-size="7" text-anchor="middle">nickel residues</text><rect x="-14" y="-98" width="28" height="12" rx="4" fill="#2a2f33"/><rect x="-40" y="-104" width="80" height="110" fill="transparent"/></g>'+
 '<g id="g_paper" class="item" data-i="paper"><ellipse cx="0" cy="2" rx="44" ry="4" fill="rgba(0,0,0,.22)"/><path d="M-40 -5 H40 L36 0 H-36 Z" fill="#fff" stroke="#9aa"/><ellipse id="pw" cx="0" cy="-5" rx="24" ry="1" fill="#7fb04a" visibility="hidden"/><ellipse id="pcr" cx="0" cy="-5" rx="22" ry="1" fill="#4b2f99" visibility="hidden"/><rect x="-44" y="-28" width="88" height="34" fill="transparent"/></g>'+
 '<g id="g_cyl" class="item" data-i="cyl"><ellipse cx="0" cy="3" rx="26" ry="4" fill="rgba(0,0,0,.25)"/><path d="M-20 0 Q-20 -5 -12 -6 H12 Q20 -5 20 0 Z" fill="#b9ccd3" stroke="#6d8c96"/><rect id="cyl_l" x="-9" y="-5" width="18" height="0" fill="#bfe3f2" opacity=".9"/><path d="M-12 -132 H12 V-6 H-12 Z" fill="url(#gg)" stroke="#5f8190" stroke-width="2"/><path d="M-12 -132 L-16 -136" stroke="#5f8190" stroke-width="2"/><rect x="-8" y="-126" width="4" height="116" rx="2" fill="#fff" opacity=".5"/><g stroke="#2e444d" stroke-width="1">'+(function(){var s='';for(var i=1;i<=10;i++)s+='<line x1="-12" x2="'+(i%2?-4:0)+'" y1="'+(-5-i*11.2)+'" y2="'+(-5-i*11.2)+'"/>';return s;})()+'</g><text x="15" y="-37" font-size="8" fill="#2e444d">2</text><text x="15" y="-82" font-size="8" fill="#2e444d">6</text><text x="15" y="-124" font-size="8" fill="#2e444d">10</text><rect x="-28" y="-140" width="56" height="146" fill="transparent"/></g>'+
 '<g id="g_rod" class="item" data-i="rod" visibility="hidden"><ellipse cx="0" cy="1" rx="46" ry="3" fill="rgba(0,0,0,.18)"/><line x1="-38" y1="-2" x2="36" y2="-2" stroke="#a9bec6" stroke-width="5" stroke-linecap="round"/><ellipse cx="36" cy="-2" rx="7" ry="3" fill="#7b868c" stroke="#5f6e75" stroke-width="1"/><rect x="-46" y="-12" width="92" height="18" fill="transparent"/></g>'+
@@ -542,7 +545,7 @@ function draw(){
   var cr=Math.min(30,Math.round(30*crFrac*1.4)),cc=$('bk_c').children;
   for(var i=0;i<cc.length;i++){cc[i].setAttribute('visibility',i<cr?'visible':'hidden');cc[i].setAttribute('r',i<cr?(S.seen?2.8:1.8).toString():'2.3');}
   var crAmt=mCr();
-  var bkrodEl=$('bkrod');if(bkrodEl){bkrodEl.setAttribute('visibility','visible');bkrodEl.setAttribute('transform','rotate('+(rodT>0?Math.sin(rodT*30)*10:0)+' 9 -3)');}
+  var bkrodEl=$('bkrod');if(bkrodEl){bkrodEl.setAttribute('visibility','visible');bkrodEl.setAttribute('transform','rotate('+(rodT>0?Math.sin(rodT*22)*18:0)+' 9 -3)');}
   $('bk_t').textContent=S.react?(Math.round(S.T)+' °C'+(crAmt>0.05?' • '+crAmt.toFixed(2)+'g ◆':'')):'';
 
   var ch=S.cyM*11.2;$('cyl_l').setAttribute('y',-5-ch);$('cyl_l').setAttribute('height',ch);$('cyl_l').setAttribute('fill',COLS[S.cyT]||'#bfe3f2');
