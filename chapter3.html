@@ -67,12 +67,15 @@ var IT={beaker:{k:'b',slot:'B1',x:690,y:BY},cyl:{k:'c',slot:'B2',x:750,y:BY},pap
 var WL={nh3:.02,nh4:.05,w:.3},TG={ni:['paper','beaker'],w:['cyl','beaker'],nh4:['cyl','beaker'],nh3:['cyl','beaker'],cy:['beaker']};
 var TN={paper:'paper',cyl:'cylinder',beaker:'beaker',spatula:'spatula',funnel:'funnel'},MB=31.7,MP=0.33,MMPX=2.5,FUNX=1040,WX=935,SKX=1255,SPX=1255;
 var COLS={w:'#8fd0ee',nh4:'#c3d9e2',nh3:'#d4eaf0',ni:'#7fb04a'};
+var MW_NICL2_6H2O=237.69,MW_HEXAAMMINE=231.78,NH3_MOLES_PER_ML=0.01809;
+var BASE_PRODUCT_SOLUBILITY_G_PER_ML=0.01,EXCESS_NH3_SOLUBILITY_SCALE_MOL_PER_ML=0.00375;
 var TITLES=['1/9 Weigh','2/9 Dissolve','3/9 Add NH₄Cl','4/9 Add NH₃ (hood)','5/9 Cool','6/9 Stand','7/9 Filter and wash','8/9 Dry','9/9 Weigh and results'];
 var GO={hood:130,desiccator:320,balance:470,bench:790,filter:1040,sink:1290};
-var FILTER_INFO='<h3>Before you filter — read this</h3><ul style="padding-left:18px;margin:4px 0"><li style="font-size:13px;margin:4px 0">Wet the filter paper with a few drops of conc. NH₃ <em>before</em> pouring, so it seals flat to the funnel.</li><li style="font-size:13px;margin:4px 0">Turn the vacuum on <em>after</em> wetting the paper — if the paper is dry, suction lifts it and the precipitate passes straight through into the filtrate. This is exactly what you observed!</li><li style="font-size:13px;margin:4px 0">Pour slowly and keep the crystals in the centre of the paper.</li><li style="font-size:13px;margin:4px 0">Wash with ≤6 mL of conc. NH₃, not water — water dissolves the product.</li></ul><button id="fiClose">Got it — start filtering</button>';
-function ns(){return {step:0,m:0,mNi:0,w:0,nh4:0,nh3:0,d:0,T:22,Tgoal:22,rise:0,conv:0,hyd:0,formed:0,mTh:0,react:0,seen:0,stand:0,tare:0,pc:0,dry:0,lost:0,crB:null,viol:0,recP:null,recPS:null,vn:0,fp:0,vac:0,fL:0,washV:0,washW:0,load:0,cyT:null,cyM:0,dnote:0,vacWarn:0,filterTime:0,crNote:0,crReady:0,notes:[],qa:{}};}
+var FILTER_INFO='<h3>Before you filter — read this</h3><ul style="padding-left:18px;margin:4px 0"><li style="font-size:13px;margin:4px 0">Wet the filter paper with a few drops of conc. NH₃ <em>before</em> pouring, so it seals flat to the funnel.</li><li style="font-size:13px;margin:4px 0">Turn the vacuum on <em>after</em> wetting the paper — if the paper is dry, suction lifts it and the precipitate passes straight through into the filtrate. This is exactly what you observed!</li><li style="font-size:13px;margin:4px 0">Pour slowly and keep the crystals in the centre of the paper.</li><li style="font-size:13px;margin:4px 0">Wash with ≤6 mL of conc. NH₃, not water — both can dissolve product, and the lost amount depends on the solution volume and composition.</li><li style="font-size:13px;margin:4px 0">The predicted dissolved-product mass is an estimate based on mother-liquor volume and excess NH₃, not a measured solubility value.</li></ul><button id="fiClose">Got it — start filtering</button>';
+function ns(){return {step:0,m:0,mNi:0,w:0,nh4:0,nh3:0,d:0,T:22,Tgoal:22,rise:0,conv:0,hyd:0,formed:0,mTh:0,react:0,seen:0,stand:0,tare:0,pc:0,dry:0,lost:0,filtrateProduct:0,filterTransferred:0,crB:null,viol:0,recP:null,recPS:null,vn:0,fp:0,vac:0,fL:0,washV:0,washW:0,load:0,cyT:null,cyM:0,dnote:0,vacWarn:0,filterTime:0,crNote:0,crReady:0,notes:[],qa:{}};}
 var S=ns(),open={},sash=BY,fanOn=1,tapOn=0,lidOpen=0,src='ni',tgt='paper',acc=null,accT=0,nhP=0,nhT=0,dr=null,FL=null,dMin=window.innerWidth<640,col='#cfe8ef',capO={ni:0,w:0,nh4:0,nh3:0},toastT=0,rodT=0,lastTip='',lastTipT=0,lastStep=-1;
 function r1(x){return Math.round(x*10)/10;}
+function r2(x){return Math.round(x*100)/100;}
 function Vt(){return S.w+S.nh4+S.nh3;}
 function now(){return performance.now();}
 function tip(t){var n=now();if(t===lastTip&&n-lastTipT<1500)return;lastTip=t;lastTipT=n;var e=$('toast');e.textContent=t;e.style.display='block';clearTimeout(toastT);toastT=setTimeout(function(){e.style.display='none';},2600);}
@@ -99,14 +102,24 @@ function crystalMass(){return S.pc*(1+0.7*(1-S.dry));}
 function panMass(){var m=0,a=slotOf('paper'),b=slotOf('beaker');
   if(a==='P')m+=MP+S.m+crystalMass();
   if(b==='P')m+=MB+S.mNi+S.w+S.nh4*1.07+S.nh3*0.88;return m;}
-function reading(){return r1(panMass()-S.tare);}
+function reading(){return r2(panMass()-S.tare);}
 function tare(){S.tare=panMass();tip('Balance zeroed');}
-function mCr(){if(S.crB!==null)return S.crB;var V=Vt(),ex=Math.max(0,S.nh3*0.01809-6*S.mNi/237.69),s=0.07/(1+ex/0.03),g=1-Math.exp(-S.stand/25);return S.seen?Math.max(0,S.formed-s*V)*g:0;}
+function dissolvedProductCapacity(){
+  var volume=Vt();
+  if(volume<=0)return 0;
+  var ex=Math.max(0,S.nh3*NH3_MOLES_PER_ML-6*S.mNi/MW_NICL2_6H2O);
+  return BASE_PRODUCT_SOLUBILITY_G_PER_ML*(1+ex/volume/EXCESS_NH3_SOLUBILITY_SCALE_MOL_PER_ML)*volume;
+}
+function mCr(){
+  if(S.crB!==null)return S.crB;
+  var precipitable=Math.max(0,S.formed-dissolvedProductCapacity());
+  return r2(precipitable*(1-Math.exp(-S.stand/5)));
+}
 function react(){
   if(S.mNi<0.05){note('There is no nickel salt in the beaker yet.');return;}
   if(!(inHood('beaker')&&hoodOK())){S.viol++;note('Safety: NH₃ went into a beaker outside the hood, or with extraction off or the sash above 450 mm.');}
-  var nNi=S.mNi/237.69,ratio=S.nh3*0.01809/(6*nNi),conv=ratio<1?ratio*0.92:0.92+0.08*(1-Math.exp(-4*(ratio-1))),hyd=Math.max(0,Math.min(1,1-S.nh4*0.0052/nNi));
-  conv*=(1-0.6*hyd);S.conv=conv;S.hyd=hyd;S.mTh=nNi*231.79;S.formed=conv*S.mTh;S.Tgoal=22+4*S.nh3*conv;S.rise=1;S.react=1;
+  var nNi=S.mNi/MW_NICL2_6H2O,ratio=S.nh3*NH3_MOLES_PER_ML/(6*nNi),conv=ratio<1?ratio*0.92:0.92+0.08*(1-Math.exp(-4*(ratio-1))),hyd=Math.max(0,Math.min(1,1-S.nh4*0.0052/nNi));
+  conv*=(1-0.6*hyd);S.conv=conv;S.hyd=hyd;S.mTh=nNi*MW_HEXAAMMINE;S.formed=conv*S.mTh;S.Tgoal=22+4*S.nh3*conv;S.rise=1;S.react=1;
   note('NH₃ added: the solution turned '+(conv>0.6?'dark blue':'partly blue')+' and warmed to about '+Math.round(S.Tgoal)+' °C (exothermic).');
   if(hyd>0.15)note('A pale green precipitate (Ni(OH)₂) appeared: too little NH₄Cl to suppress the OH⁻ concentration.');
   if(conv<0.9)note('Colour is only partly blue: not enough NH₃ to replace all six aqua ligands.');
@@ -159,16 +172,18 @@ function dose(d){
   refresh();
 }
 function dry(min){
-  if(!(S.pc>0.05)){tip('No crystals to dry yet');return;}
+  if(!(S.pc>0.005)){tip('No crystals to dry yet');return;}
   if(slotOf('paper')!=='D'){tip('Put the paper with the crystals in the desiccator');return;}
   if(lidOpen){tip('Close the desiccator lid first');return;}
-  S.dry=Math.min(1,S.dry+min/60);note('Dried over silica gel for '+Math.round(S.dry*60)+' min'+(S.dry<1?' (still damp).':' (dry).'));
+  var massBefore=crystalMass();S.dry=1-(1-S.dry)*Math.exp(-min/10);var waterLost=massBefore-crystalMass();
+  note('Dried over silica gel for '+min+' min; '+waterLost.toFixed(2)+' g of retained water evaporated. Return the paper to the balance to see its lower mass.');
+  tip('Drying reduced the sample mass by '+waterLost.toFixed(2)+' g.');
 }
 function coolAir(min){S.T=22+(S.T-22)*Math.exp(-min*60/150);}
-function rec(w){var r=reading();if(r<=0){tip('Put the paper on the balance first');return;}if(w==='P')S.recP=r;else S.recPS=r;note('Recorded '+(w==='P'?'paper':'paper + product')+': '+r.toFixed(1)+' g.');acts();}
+function rec(w){var r=reading();if(r<=0){tip('Put the paper on the balance first');return;}if(w==='P')S.recP=r;else S.recPS=r;note('Recorded '+(w==='P'?'paper':'paper + product')+': '+r.toFixed(2)+' g.');acts();}
 function results(){
-  var th=S.mNi/237.69*231.79,act=r1(S.recPS-S.recP),ua=0.14,ut=th*0.1/Math.max(S.mNi,0.1),y=act/th*100,uy=y*Math.sqrt(Math.pow(ua/Math.max(act,0.1),2)+Math.pow(ut/th,2));
-  var Ls=['Mass of NiCl₂·6H₂O: '+S.mNi.toFixed(1)+' g','Theoretical yield: '+th.toFixed(2)+' g','Paper: '+S.recP.toFixed(1)+' g; paper + product: '+S.recPS.toFixed(1)+' g','Actual yield: '+act.toFixed(1)+' ± '+ua.toFixed(2)+' g','Percentage yield: '+y.toFixed(1)+' ± '+uy.toFixed(1)+' %'],W=[];
+  var th=S.mNi/MW_NICL2_6H2O*MW_HEXAAMMINE,act=r2(S.recPS-S.recP),ua=0.14,ut=th*0.1/Math.max(S.mNi,0.1),y=act/th*100,uy=y*Math.sqrt(Math.pow(ua/Math.max(act,0.1),2)+Math.pow(ut/th,2));
+  var Ls=['Mass of NiCl₂·6H₂O: '+S.mNi.toFixed(1)+' g','Theoretical yield: '+th.toFixed(2)+' g','Product in filtrate: '+S.filtrateProduct.toFixed(2)+' g','Paper: '+S.recP.toFixed(2)+' g; paper + product: '+S.recPS.toFixed(2)+' g','Actual yield: '+act.toFixed(2)+' ± '+ua.toFixed(2)+' g','Percentage yield: '+y.toFixed(1)+' ± '+uy.toFixed(1)+' %'],W=[];
   if(S.dry<0.95)W.push('The sample was not fully dry, so the mass includes solvent.');
   if(S.stand<5)W.push('It stood for under 5 min, so crystallisation was incomplete.');
   if(S.hyd>0.15)W.push('Ni(OH)₂ formed: too little NH₄Cl.');
@@ -176,12 +191,12 @@ function results(){
   if(S.washV<=0)W.push('The crystals were not washed with conc. NH₃.');
   if(S.washW>0)W.push('Washing with water dissolved some product.');
   if(S.washV>6)W.push('A large wash volume dissolved some product.');
-  if(S.lost>0.05)W.push('Lost in transfers and washing: '+S.lost.toFixed(2)+' g.');
+  if(S.lost>0.005)W.push('Total product not recovered (filtrate and handling): '+S.lost.toFixed(2)+' g.');
   if(S.viol)W.push('Safety: '+S.viol+' hood or handling violation(s) were logged.');
   var r=$('res');r.textContent='';var h=document.createElement('h3');h.textContent='Results';r.appendChild(h);
-  Ls.concat(W).forEach(function(t,i){var p=document.createElement('p');p.textContent=(i>=Ls.length?'• ':'')+t;if(i===4)p.style.fontWeight='600';r.appendChild(p);});
+  Ls.concat(W).forEach(function(t,i){var p=document.createElement('p');p.textContent=(i>=Ls.length?'• ':'')+t;if(i===5)p.style.fontWeight='600';r.appendChild(p);});
   var b=document.createElement('button');b.textContent='Close';b.onclick=function(){r.hidden=true;};r.appendChild(b);r.hidden=false;
-  note('Percentage yield '+y.toFixed(1)+' ± '+uy.toFixed(1)+' % (actual '+act.toFixed(1)+' g, theoretical '+th.toFixed(2)+' g).');
+  note('Percentage yield '+y.toFixed(1)+' ± '+uy.toFixed(1)+' % (actual '+act.toFixed(2)+' g, theoretical '+th.toFixed(2)+' g).');
 }
 function reset(){
   S=ns();open={};sash=BY;fanOn=1;tapOn=0;lidOpen=0;src='ni';tgt='paper';acc=null;nhP=0;col='#cfe8ef';dr=null;FL=null;
@@ -201,8 +216,8 @@ function acts(){
   else if(s===1){B('Stir',stir);if(S.w<=0){var hint=document.createElement('span');hint.className='step-hint';hint.textContent='Add water to the beaker to start stirring.';a.appendChild(hint);}B('Continue',function(){if(S.d<S.mNi-0.01)note('Warning: not all of the solid has dissolved.');S.step=2;},true,S.w<=0);}
   else if(s===4){B(tapOn?'Tap off':'Tap on',function(){tapOn=!tapOn;});B('Cool in air 5 min',function(){coolAir(5);});B('Continue',function(){S.step=5;},true,!S.seen);}
   else if(s===5){B('Stand +5 min',function(){S.stand+=5;coolAir(5);});B(S.stand>=5?'Continue':'Continue (under 5 min)',function(){S.step=6;note('Left to stand for '+Math.round(S.stand)+' min'+(S.stand<5?' (under the 5 min minimum: crystallisation may be incomplete).':'.'));},true,S.stand<=0);}
-  else if(s===6){B(S.vac?'Vacuum off':'Vacuum on',function(){S.vac=!S.vac;});B('Read before filtering',function(){var nb=$('nb');nb.hidden=false;var fi=document.createElement('div');fi.id='fiInfo';fi.innerHTML=FILTER_INFO;$('nbl').parentNode.insertBefore(fi,$('nbl'));$('fiClose').onclick=function(){fi.remove();nb.hidden=true;};});B('Continue',function(){S.step=7;},true,!(S.pc>0.05));}
-  else if(s===7){B('Dry +15 min',function(){dry(15);});B('Continue',function(){S.step=8;},true,!(S.dry>0));}
+  else if(s===6){B(S.vac?'Vacuum off':'Vacuum on',function(){S.vac=!S.vac;});B('Read before filtering',function(){var nb=$('nb');nb.hidden=false;var fi=document.createElement('div');fi.id='fiInfo';fi.innerHTML=FILTER_INFO;$('nbl').parentNode.insertBefore(fi,$('nbl'));$('fiClose').onclick=function(){fi.remove();nb.hidden=true;};});B('Continue',function(){S.step=7;},true,!(S.pc>0.005));}
+  else if(s===7){B('Dry +1 min',function(){dry(1);});B('Continue',function(){S.step=8;},true,!(S.dry>0));var hint=document.createElement('span');hint.className='step-hint';hint.textContent='Open the desiccator, place the filter paper inside, then close it. Each dry click simulates 1 minute.';a.appendChild(hint);}
   else if(s===8){B('Record paper',function(){rec('P');});B('Record paper + product',function(){rec('PS');});if(S.recP===null)B('Paper was 0.3 g',function(){S.recP=0.3;note('Paper mass not weighed: used 0.3 g (manual: 0.33 g).');});B('Results',results,true,S.recP===null||S.recPS===null);}
   if(s<8)B('Restart',reset);
 }
@@ -415,7 +430,7 @@ function flowAct(id,t,dt){
       if(!S.fp){tip('Put the filter paper in the funnel first');return r;}
       if(!S.vac){tip('Switch the vacuum on first: tap the valve');return r;}
       a=Math.min(qa('cf',1.5,dt),S.cyM);
-      if(a>0){var dm=Math.min(S.pc,(WL[ch]||0.05)*a);S.pc-=dm;S.lost+=dm;S.cyM=r1(S.cyM-a);S.fL=r1(S.fL+a);S.washV=r1(S.washV+a);if(ch==='w')S.washW=r1(S.washW+a);ac('add',ch,'funnel',a);}
+      if(a>0){var dm=Math.min(S.pc,(WL[ch]||0.05)*a);S.pc=r2(S.pc-dm);S.lost=r2(S.lost+dm);S.filtrateProduct=r2(S.filtrateProduct+dm);S.cyM=r1(S.cyM-a);S.fL=r1(S.fL+a);S.washV=r1(S.washV+a);if(ch==='w')S.washW=r1(S.washW+a);ac('add',ch,'funnel',a);}
       r.on=S.cyM>0.02;r.msg='Wash '+S.washV.toFixed(1)+' mL';
     }else if(k==='waste'){
       a=Math.min(qa('cw',3,dt),S.cyM);if(a>0){S.cyM=r1(S.cyM-a);ac('rem',ch,'cyl',a);}
@@ -450,7 +465,7 @@ function flowAct(id,t,dt){
   if(id==='beaker'&&k==='funnel'){
     if(!S.fp){tip('Put the filter paper in the funnel first');return r;}
     if(!S.vac){tip('Switch the vacuum on first: tap the valve');return r;}
-    var V=Vt();if(S.crB===null)S.crB=S.seen?mCr():S.formed*0.85;
+    var V=Vt();if(S.crB===null)S.crB=mCr();
     r.color='#cfe3ec';
     if(S.vac&&S.washV<0.05&&S.fL<0.05&&!S.vacWarn){
       S.vacWarn=1;note('Tip: wet the filter paper with a few drops of conc. NH₃ before turning on the vacuum, so it seals flat to the funnel.');
@@ -459,10 +474,17 @@ function flowAct(id,t,dt){
       a=Math.min(qa('fb',3,dt),V);
       /* drain liquid only — crystals are solid and stay on the paper */
       if(a>0){var f=a/V;S.w*=1-f;S.nh4*=1-f;S.nh3*=1-f;S.fL=r1(S.fL+a);S.filterTime=r1(S.filterTime+dt);}
-      r.on=true;r.msg='Filtrate '+S.fL.toFixed(1)+' mL';
+      r.on=true;r.msg='Filtrate '+S.fL.toFixed(1)+' mL · product '+Math.max(0,S.formed-S.crB).toFixed(2)+' g';
     }else{
       /* liquid all gone — transfer the solid crystals that were sitting in the beaker onto the paper */
-      if(S.crB>0.01){S.pc=r1(S.pc+S.crB*0.97);S.lost=r1(S.lost+S.crB*0.03);S.crB=0;}
+      if(!S.filterTransferred){
+        var dissolved=Math.max(0,S.formed-S.crB),handlingLoss=S.crB*0.03;
+        S.pc=r2(S.pc+S.crB-handlingLoss);
+        S.filtrateProduct=r2(S.filtrateProduct+dissolved);
+        S.lost=r2(S.lost+dissolved+handlingLoss);
+        S.filterTransferred=1;
+        note('Filtration mass balance: '+(S.crB-handlingLoss).toFixed(2)+' g retained on the paper; '+dissolved.toFixed(2)+' g remained in the filtrate; '+handlingLoss.toFixed(2)+' g was lost during transfer.');
+      }
       S.w=0;S.nh4=0;S.nh3=0;
       r.on=false;r.msg='Crystals on paper: '+S.pc.toFixed(2)+' g';
     }
@@ -514,10 +536,10 @@ function step(dt){
   if(S.react){
     if(S.rise){S.T+=(S.Tgoal-S.T)*Math.min(dt*2,1);if(Math.abs(S.Tgoal-S.T)<0.4)S.rise=0;}
     else{var cool=(slotOf('beaker')==='S'&&tapOn);S.T+=((cool?15:22)-S.T)*(1-Math.exp(-dt/(cool?10:150)));if(cool&&S.T<30)S.stand+=dt*0.2;}
-    if(!S.seen&&S.T<30&&S.formed>0.3){S.seen=1;note('Fine blue-violet crystals began to form at '+Math.round(S.T)+' °C. You can see them in the beaker — proceed to the stand step.');tip('Crystals forming in the beaker!');acts();}
+    if(!S.seen&&S.T<30&&S.formed>0.01){S.seen=1;note('Fine blue-violet crystals began to form at '+Math.round(S.T)+' °C. You can see them in the beaker — proceed to the stand step.');tip('Crystals forming in the beaker!');acts();}
   }
   /* notify when crystals are substantial enough to filter */
-  if(S.seen&&!S.crReady&&mCr()>=S.formed*0.7){S.crReady=1;note('Crystallisation is complete — '+mCr().toFixed(2)+' g of [Ni(NH₃)₆]Cl₂ crystals are sitting in the beaker. You can now filter.');tip('Ready to filter — crystals visible in beaker!');acts();}
+  if(S.seen&&!S.crReady&&S.stand>=5&&mCr()>0.01){S.crReady=1;note('Crystallisation has progressed — '+mCr().toFixed(2)+' g of [Ni(NH₃)₆]Cl₂ crystals are sitting in the beaker. You can now filter.');tip('Ready to filter — crystals visible in beaker!');acts();}
   if(S.filterTime>0&&!S.crNote){S.crNote=1;note('Crystals retained on the filter paper as the filtrate is drawn through by the vacuum.');acts();}
   if(rodT>0)rodT-=dt;
 }
@@ -550,7 +572,7 @@ function draw(){
 
   var ch=S.cyM*11.2;$('cyl_l').setAttribute('y',-5-ch);$('cyl_l').setAttribute('height',ch);$('cyl_l').setAttribute('fill',COLS[S.cyT]||'#bfe3f2');
   var pw=$('pw');pw.setAttribute('visibility',S.m>0.01?'visible':'hidden');pw.setAttribute('ry',1+S.m*3.5);pw.setAttribute('cy',-5-S.m*1.2);
-  var pc=$('pcr');pc.setAttribute('visibility',S.pc>0.02?'visible':'hidden');pc.setAttribute('ry',1+S.pc*2.6);pc.setAttribute('cy',-5-S.pc*0.9);pc.setAttribute('fill',mix('#4b2f99','#9a74d8',S.dry));
+  var pc=$('pcr');pc.setAttribute('visibility',S.pc>0.005?'visible':'hidden');pc.setAttribute('ry',1+S.pc*2.6);pc.setAttribute('cy',-5-S.pc*0.9);pc.setAttribute('fill',mix('#4b2f99','#9a74d8',S.dry));
   $('sp_l').setAttribute('visibility',S.load>0.01?'visible':'hidden');
   var fh=Math.min(70,S.fL*2);$('flL').setAttribute('height',fh);$('flL').setAttribute('y',BY-fh);
   $('vlev').setAttribute('transform','rotate('+(S.vac?-30:0)+' 1150 '+(BY-134)+')');
@@ -559,7 +581,7 @@ function draw(){
   $('waterG').setAttribute('visibility',tapOn?'visible':'hidden');
   $('lid').setAttribute('transform','translate('+(lidOpen?100:0)+','+(lidOpen?-56:0)+') rotate('+(lidOpen?12:0)+' 320 392)');
   for(k in capO)$('cap_'+k).setAttribute('transform','translate('+(20*capO[k]).toFixed(1)+','+(-38*capO[k]).toFixed(1)+') rotate('+(-50*capO[k]).toFixed(0)+' 0 -100)');
-  $('bal').textContent=reading().toFixed(1)+' g';
+  $('bal').textContent=reading().toFixed(2)+' g';
   $('paneG').setAttribute('transform','translate(0,'+(sash-340)+')');$('sashH').setAttribute('y',sash-12);
   var mm=hoodMM(),v=mm>0?0.225/(mm/1000):0,stt,mc;
   if(!fanOn){stt='EXTRACTION OFF';mc='#ff5a4d';v=0;}else if(mm<7.5){stt='SASH CLOSED';mc='#ffc14d';v=0;}else if(mm>450){stt='SASH TOO HIGH';mc='#ff5a4d';}else{stt='NORMAL';mc='#5be08a';}
