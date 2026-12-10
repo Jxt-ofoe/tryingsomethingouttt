@@ -1,0 +1,872 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Kinetics Lab</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;700&display=swap">
+<style>
+/* Layout: one wide scrolling bench you handle directly; tiny top bar; notebook slides over it. */
+:root{
+  --bg:#e4ecef;--fg:#14232a;--ink:#14232a;--muted:#52646c;--panel:#fff;--line:#c9d6db;
+  --accent:#0c7683;--accent-ink:#fff;--accent-soft:#d6edf0;
+  --wall:#d6e3e8;--tile:#c2d1d8;--shelf:#b48f66;--shelfback:#bfc9ce;
+  --bench:#27333a;--cab:#cbd5d9;--cabline:#a5b1b7;--floor:#87949a;
+  --steel:#b3bcc2;--steel2:#7d8a92;--water:#7cc3dc;--tank:#a9ccd8;
+  --glass:rgba(214,238,247,.42);--glassline:#6b94a4;--label:#f6f8f9;--labelink:#1f2f37;
+  --board:#f5f8f9;--boardink:#17262d;
+  --head:"Space Grotesk",system-ui,sans-serif;--body:"Inter",system-ui,sans-serif;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#0f171b;--fg:#e4edf0;--ink:#e4edf0;--muted:#98aab2;--panel:#18242a;--line:#2c3b43;
+  --accent:#4cc3cf;--accent-ink:#06191c;--accent-soft:#17353a;
+  --wall:#1b272d;--tile:#25353c;--shelf:#7a5e3f;--shelfback:#243239;
+  --bench:#0e1519;--cab:#2a373e;--cabline:#1b262b;--floor:#0b1114;
+  --steel:#8b979e;--steel2:#5d6a72;--water:#2f86a3;--tank:#1b3a46;
+  --glass:rgba(150,200,220,.17);--glassline:#7aa6b6;--label:#dfe7ea;--labelink:#17262d;
+  --board:#cfd9dd;--boardink:#10202a;color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0f171b;--fg:#e4edf0;--ink:#e4edf0;--muted:#98aab2;--panel:#18242a;--line:#2c3b43;
+  --accent:#4cc3cf;--accent-ink:#06191c;--accent-soft:#17353a;
+  --wall:#1b272d;--tile:#25353c;--shelf:#7a5e3f;--shelfback:#243239;
+  --bench:#0e1519;--cab:#2a373e;--cabline:#1b262b;--floor:#0b1114;
+  --steel:#8b979e;--steel2:#5d6a72;--water:#2f86a3;--tank:#1b3a46;
+  --glass:rgba(150,200,220,.17);--glassline:#7aa6b6;--label:#dfe7ea;--labelink:#17262d;
+  --board:#cfd9dd;--boardink:#10202a;color-scheme:dark}
+
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.45 var(--body);
+  padding-block:12px 20px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));
+  -webkit-user-select:none;user-select:none}
+.bar{flex-wrap:wrap;display:flex;align-items:center;gap:8px;max-width:1700px;margin:0 auto 10px;min-width:0}
+.bar h1{font:700 17px var(--head);margin:0;white-space:nowrap}
+#hint{flex:1;min-width:0;color:var(--muted);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transition:opacity .3s}
+.ib{flex:none;display:inline-flex;align-items:center;gap:6px;font:600 12.5px var(--body);padding:7px 11px;border-radius:999px;border:1px solid var(--line);background:var(--panel);color:var(--fg);cursor:pointer}
+.ib:hover{border-color:var(--accent)}
+.ib.pri{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.ib:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.zones{display:flex;gap:6px}
+.stage{max-width:1700px;margin:0 auto;border-radius:14px;border:1px solid var(--line);overflow-x:auto;overflow-y:hidden;height:clamp(420px,calc((100vw - 32px)*.4),78vh);background:var(--wall);scroll-behavior:smooth}
+@media(max-width:800px){.stage{height:min(74vh,640px)}}
+.stage.nosmooth{scroll-behavior:auto}
+svg#lab{display:block;height:100%;width:auto;aspect-ratio:2700/640}
+
+/* scene */
+.wall{fill:var(--wall)}.tileline{stroke:var(--tile);stroke-width:2;fill:none}
+.shelf{fill:var(--shelf)}.shelfback{fill:var(--shelfback)}
+.benchtop{fill:var(--bench)}.cab{fill:var(--cab)}.cabline{stroke:var(--cabline);stroke-width:2;fill:none}
+.floor{fill:var(--floor)}.steel{fill:var(--steel);stroke:var(--steel2);stroke-width:1}.steel2{fill:var(--steel2)}
+.tank{fill:var(--tank)}.watr{fill:var(--water)}
+.gl{fill:var(--glass);stroke:var(--glassline);stroke-width:1.5}
+.lab{fill:var(--label)}.lt{fill:var(--labelink);font:600 9px var(--body);text-anchor:middle}
+.rd{fill:var(--ink);font:600 10px var(--body)}
+.board{fill:var(--board);stroke:var(--steel2);stroke-width:2}.bt{fill:var(--boardink);font-family:var(--body)}
+.plaque{fill:var(--muted);font:600 11px var(--body);letter-spacing:.22em;text-anchor:middle}
+.hit{fill:transparent}.shd{fill:rgba(0,0,0,.2)}
+.obj{cursor:grab;touch-action:none}.obj.fixed{cursor:default}.obj.can{cursor:pointer}
+.obj.drag{cursor:grabbing}
+.obj:hover .gl{stroke:var(--accent)}
+.rec{cursor:pointer}
+#fx{pointer-events:none}#fx .rec{pointer-events:all}
+@media (prefers-reduced-motion:reduce){.stage{scroll-behavior:auto}}
+
+/* notebook */
+.modal{position:fixed;inset:0;background:rgba(5,12,16,.55);display:flex;align-items:center;justify-content:center;padding:16px;z-index:20}
+.modal[hidden]{display:none}
+.card{width:min(560px,100%);max-height:90vh;overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px}
+.card .top{display:flex;align-items:center;gap:8px;margin-bottom:10px}
+.seg{display:flex;background:var(--bg);border-radius:999px;padding:3px;gap:2px;flex:1}
+.seg button{flex:1;border:0;background:transparent;color:var(--muted);font:600 13px var(--body);padding:6px 10px;border-radius:999px;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--panel);color:var(--fg);box-shadow:0 1px 2px rgba(0,0,0,.2)}
+table{width:100%;border-collapse:collapse;margin:6px 0 12px;font-variant-numeric:tabular-nums}
+th,td{padding:6px 8px;text-align:right;border-bottom:1px solid var(--line);font-size:13px}
+th:first-child,td:first-child{text-align:left}
+th{color:var(--muted);font-weight:600;font-size:12px}
+td button{border:0;background:transparent;color:var(--fg);font:inherit;cursor:pointer;padding:0}
+td button:hover{color:var(--accent)}
+.sum{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px}
+.sum div{background:var(--bg);border-radius:10px;padding:8px 10px}
+.sum b{display:block;font:700 17px var(--head)}
+.sum span{font-size:12px;color:var(--muted)}
+.empty{color:var(--muted);text-align:center;padding:6px}
+.tip{position:fixed;z-index:15;max-width:250px;background:var(--panel);color:var(--fg);border:1px solid var(--line);border-radius:10px;padding:8px 10px;font:500 12.5px/1.4 var(--body);pointer-events:none;box-shadow:0 4px 14px rgba(0,0,0,.25)}
+.tip b{display:block;margin-bottom:2px}
+</style>
+<style>
+#hint{flex:1 1 200px}
+.ib[aria-pressed="true"]{background:var(--accent-soft);border-color:var(--accent)}
+.chart{width:100%;height:auto;display:block;margin:2px 0 8px;background:var(--bg);border-radius:10px}
+.chart text{fill:var(--muted);font:500 11px var(--body)}
+.note{font-size:12.5px;color:var(--muted);margin:0 0 10px}
+.skip{display:flex;gap:4px;align-items:center}
+.skip span{font-size:12px;color:var(--muted);font-weight:600}
+.card{width:min(620px,100%)}
+.card h3{font:700 14px var(--head);margin:12px 0 4px}
+.charts{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:8px}
+.charts figure{margin:0}.charts figcaption{font-size:12px;color:var(--muted);margin-bottom:2px}
+.ans{font-size:13px;line-height:1.5;margin:4px 0}
+.ans b{font-weight:700}
+</style>
+
+<div class="bar">
+  <h1>Kinetics Lab</h1>
+  <span id="hint" aria-live="polite"></span>
+  <span class="zones">
+    <button class="ib" data-go="0" aria-label="Go to the shelves">Shelves</button>
+    <button class="ib" data-go="1" aria-label="Go to the thermostat">Bath</button>
+    <button class="ib" data-go="2" aria-label="Go to the burette">Burette</button>
+    <button class="ib" data-go="3" aria-label="Go to the open work area">Work area</button>
+  </span>
+  <span class="skip"><span>Wait</span><button class="ib" data-skip="60" aria-label="Skip one minute">+1 min</button><button class="ib" data-skip="300" aria-label="Skip five minutes">+5 min</button><button class="ib" data-skip="600" aria-label="Skip ten minutes">+10 min</button></span>
+  <button class="ib" id="autoBtn" aria-pressed="true" aria-label="Start the watch automatically at mixing">Auto-start</button>
+  <button class="ib pri" id="nbBtn" aria-label="Open notebook">Notebook</button>
+  <button class="ib" id="resetBtn" aria-label="Reset the lab">Reset</button>
+</div>
+<div class="stage" id="stage"><svg id="lab" viewBox="0 0 2700 640" role="img" aria-label="Interactive reaction kinetics laboratory bench"></svg></div>
+
+<div class="modal" id="nb" hidden>
+  <div class="card" role="dialog" aria-label="Notebook">
+    <div class="top"><b style="font:700 16px var(--head);flex:1">Notebook</b><button class="ib" id="nbClear" aria-label="Clear all readings">Clear all</button><button class="ib" id="nbClose" aria-label="Close notebook">Close</button></div>
+    <div id="nbBody"></div>
+  </div>
+</div>
+
+<div class="tip" id="tip" hidden></div>
+<script>
+/* ================= basics ================= */
+const NS='http://www.w3.org/2000/svg',$=s=>document.querySelector(s);
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),lerp=(a,b,t)=>a+(b-a)*t;
+const hexA=c=>[1,3,5].map(i=>parseInt(c.slice(i,i+2),16)),mixA=(a,b,t)=>a.map((x,i)=>x+(b[i]-x)*t),rgb=a=>'rgb('+a.map(x=>Math.round(x)).join(',')+')';
+const BENCH=440,S1=160,S2=300,WORLD=2700,SHR=736,BX=1330,SLOTS=[1160,1270,1380,1490],BATH_T=30,AMB=27,TILEX=1760;
+const svg=$('#lab'),stage=$('#stage');
+
+/* ================= chemistry =================
+   S2O8(2-) + 2 I(-) -> I2 + 2 SO4(2-)        rate = k [S2O8][I-]  (free iodide)
+   I2 + I- <=> I3-                             K = 698 at 25 C, dH = -17 kJ/mol
+   I2 + 2 S2O3(2-) -> 2 I- + S4O6(2-)          instantaneous
+   k(T, I): Arrhenius (Ea 52 kJ/mol) times the Bronsted-Bjerrum salt effect, 2 A zA zB f(I), zA zB = +2.
+   Every vessel keeps amounts in mmol: s persulphate, b iodide (I- plus I3-), a iodine (I2 plus I3-), t thiosulphate,
+   so4, s4 tetrathionate, cat cations, st starch drops. Volume V in mL, temperature T in C. */
+const GAS=8.314,K0_25=1.6e-3,EA=52000,KI3_25=698,DH_I3=-17000;
+const CSAT=.22,CTH=.1017,CKI=.2,FILM={flask:.3,cyl:.2,pip:0};
+const Adh=Tc=>.509+.0006*(Tc-25);
+function kRate(Tc,I){const T=Tc+273.15,sI=Math.sqrt(I),f=sI/(1+sI)-.3*I;return K0_25*Math.exp(-EA/GAS*(1/T-1/298.15))*Math.pow(10,4*Adh(Tc)*f)}
+const KI3=Tc=>KI3_25*Math.exp(-(DH_I3/GAS)*(1/(Tc+273.15)-1/298.15));
+function freeI(A,B,K){const b=1+K*(A+B),y=2*K*A*B/(b+Math.sqrt(Math.max(b*b-4*K*K*A*B,0)));return[B-y,y]}
+const NK=['s','b','a','t','so4','s4','cat','st'];
+const emptyN=()=>({s:0,b:0,a:0,t:0,so4:0,s4:0,cat:0,st:0});
+const initS=o=>{o.V=0;o.n=emptyN();o.T=AMB};
+const STK={ki:{n:{b:CKI,cat:CKI}},ps:{n:{s:CSAT,cat:2*CSAT}},th:{n:{t:CTH,cat:2*CTH}},w:{n:{}},st:{n:{st:20}},ice:{n:{},T:1}};
+/* the 24 h solutions: persulphate fully reacted, made from the same ratios as the two runs */
+function infStock(vKI,vPS){const tot=vKI+vPS,S0=CSAT*(30/120)*vPS/tot,B0=CKI*vKI/tot;return{n:{a:S0,b:B0-2*S0,so4:2*S0,cat:2*S0+B0}}}
+STK.i1=infStock(75,50);STK.i2=infStock(100,50);
+const C_WATER=hexA('#d3e8f1'),C_YEL=hexA('#e9cf6a'),C_BRN=hexA('#5a2a08'),C_BLUE=hexA('#171335');
+/* iodine is yellow to brown; with starch it turns blue-black until the thiosulphate has taken it all */
+function liqColor(V,n){
+  if(V<=0)return'#d3e8f1';
+  const c=n.a/V;let col=C_WATER;
+  if(c>1e-9){
+    col=mixA(C_WATER,mixA(C_YEL,C_BRN,Math.pow(clamp(c/.018,0,1),.7)),1-Math.exp(-c/.0004));
+    if(n.st>0)col=mixA(col,C_BLUE,.95*Math.pow(clamp((c-2e-6)/8e-6,0,1),.7));
+  }
+  return rgb(col);
+}
+function scav(n){if(n.a>1e-12&&n.t>1e-12){const d=Math.min(n.a,n.t/2);n.a-=d;n.t-=2*d;n.b+=2*d;n.s4+=d;return true}return false}
+/* advance one vessel by dt simulated seconds */
+function react(o,dt){
+  const V=o.V,n=o.n;if(V<=.01)return;
+  if(scav(n))o.chg=1;
+  if(n.s>1e-9&&n.b>1e-9){
+    let left=dt;
+    while(left>1e-9&&n.s>1e-9&&n.b>1e-9){
+      const h=Math.min(left,2);left-=h;
+      const S=n.s/V,[If]=freeI(n.a/V,n.b/V,KI3(o.T)),I=.5*(n.cat+4*(n.s+n.so4+n.t+n.s4)+n.b)/V;
+      const x=Math.min(kRate(o.T,Math.max(I,1e-4))*S*If*h*V,n.s,n.b/2);
+      n.s-=x;n.b-=2*x;n.a+=x;n.so4+=2*x;scav(n);
+    }
+    o.chg=1;
+  }
+}
+
+/* ================= objects ================= */
+const objs=[],byId={};let nid=0;const layers={};
+const CAP={flask:250,cyl:101,burette:50.5};
+const RB={
+  ki:{w:56,h:96,col:'#e6eef1',capc:'#3a3f46',tag:['KI','0.20 M'],vol:500},
+  ps:{w:56,h:96,col:'#e6eef1',capc:'#b1403a',tag:['K₂S₂O₈','saturated'],vol:500,crys:1},
+  th:{w:56,h:96,col:'#e3eef1',capc:'#0c7683',tag:['Na₂S₂O₃','0.1017 M'],vol:500},
+  st:{w:46,h:78,col:'#eeeee4',capc:'#3a3f46',tag:['Starch'],vol:30,drop:1},
+  w:{w:62,h:104,col:'#cde5ef',capc:'#3a3f46',tag:['Distilled','H₂O'],vol:1e9,inf:1},
+  i1:{w:54,h:90,col:'#7a4a1c',capc:'#3a3f46',tag:['t∞ run 1','75+50 mL'],vol:150},
+  i2:{w:54,h:90,col:'#7a4a1c',capc:'#3a3f46',tag:['t∞ run 2','100+50 mL'],vol:150},
+  ice:{w:104,h:100,col:'#cde5ef',vol:1e9,inf:1,beaker:1,open:true}
+};
+for(const k of['i1','i2'])RB[k].col=liqColor(1,STK[k].n);
+function mk(type,x,y,p={}){
+  const o=Object.assign({id:++nid,type,x,y,ta:0,tilt:0,wob:0,dirty:1,open:false},p);
+  if(['flask','cyl','waste','pip'].includes(type))initS(o);
+  byId[o.id]=o;objs.push(o);
+  o.g=document.createElementNS(NS,'g');
+  o.g.setAttribute('class','obj'+(o.fixed?' fixed':'')+(o.tap?' can':''));o.g.dataset.id=o.id;
+  layers.items.appendChild(o.g);return o;
+}
+const GEO={rb:o=>o.h+(o.beaker?4:14),flask:()=>112,cyl:()=>103,pip:o=>o.L};
+const mouthH=o=>o.rb?GEO.rb(o):(GEO[o.type]?GEO[o.type](o):0);
+const HGT={flask:112,cyl:100},WID={flask:80,cyl:34,pip:26};
+const hOf=o=>o.rb?o.h:(o.L||HGT[o.type]||60),wOf=o=>o.rb?o.w:(WID[o.type]||40);
+function place(o){
+  let tr=`translate(${o.x.toFixed(1)} ${o.y.toFixed(1)})`;
+  if(Math.abs(o.ta)>.3)tr+=` rotate(${o.ta.toFixed(1)} 0 ${-mouthH(o)})`;
+  o.g.setAttribute('transform',tr);
+}
+
+/* ---------- drawing ---------- */
+const gloss=(x,y,w,h,r=6)=>`<rect x="${x+3}" y="${y+4}" width="${Math.max(4,w*.22)}" height="${h-8}" rx="${r}" fill="url(#gloss)" pointer-events="none"/>`;
+const lblBox=(x,y,w,lines)=>`<rect class="lab" x="${x}" y="${y}" width="${w}" height="${lines.length*11+5}" rx="2"/>`+lines.map((t,i)=>`<text class="lt" x="${x+w/2}" y="${y+11+i*11}">${t}</text>`).join('');
+const fm=v=>v<10?v.toFixed(2):v.toFixed(1);
+function drawIce(o){
+  const w=o.w,h=o.h;
+  let s=`<rect class="hit" x="${-w/2-8}" y="${-h-20}" width="${w+16}" height="${h+22}"/><ellipse class="shd" cx="0" cy="1" rx="${w*.55}" ry="4"/>`;
+  s+=`<rect x="${-w/2+3}" y="${-h*.8}" width="${w-6}" height="${h*.8-2}" rx="4" fill="#cde5ef" opacity=".9"/>`;
+  [[-26,-86,22,16,-8],[4,-90,26,18,12],[-12,-74,20,15,5],[24,-80,18,14,-14],[-34,-66,18,13,10]].forEach(([x,y,a,b,r])=>s+=`<rect x="${x}" y="${y}" width="${a}" height="${b}" rx="3" fill="#f2fafd" stroke="#9cc6d8" stroke-width="1.2" opacity=".95" transform="rotate(${r} ${x+a/2} ${y+b/2})"/>`);
+  s+=`<path class="gl" d="M${-w/2} ${-h}V-4Q${-w/2} 0 ${-w/2+5} 0H${w/2-5}Q${w/2} 0 ${w/2} -4V${-h}"/>`+lblBox(-30,-34,60,['ICE','WATER']);
+  return s+gloss(-w/2,-h,w,h,6);
+}
+function drawRB(o){
+  if(o.beaker)return drawIce(o);
+  const w=o.w,h=o.h,nw=Math.max(18,w*.42),lv=o.inf?.82:clamp(o.vol/(o.vol0||500),0,1)*.86,lh=lv*(h-8);
+  let s=`<rect class="hit" x="${-w/2-8}" y="${-h-30}" width="${w+16}" height="${h+32}"/><ellipse class="shd" cx="0" cy="1" rx="${w*.55}" ry="4"/>`;
+  if(lh>.5)s+=`<rect x="${-w/2+3}" y="${-lh-2}" width="${w-6}" height="${lh}" rx="5" fill="${o.col}" opacity=".95"/>`;
+  if(o.crys)for(let i=0;i<9;i++)s+=`<rect x="${-w/2+6+i*5}" y="${-9-(i%3)*3}" width="${4+(i%2)*2}" height="${3+(i%3)}" fill="#fff" opacity=".92" stroke="#c9d4d8" stroke-width=".6" transform="rotate(${i*17} ${-w/2+8+i*5} -8)"/>`;
+  s+=`<rect class="gl" x="${-w/2}" y="${-h}" width="${w}" height="${h}" rx="10"/><rect class="gl" x="${-nw/2}" y="${-h-12}" width="${nw}" height="13"/>`;
+  s+=lblBox(-w/2+4,-h*.66,w-8,o.tag);
+  if(o.open)s+=`<g transform="translate(${w/2+14},${-h-30}) rotate(32)"><rect x="${-nw/2-2}" y="-6" width="${nw+4}" height="12" rx="3" fill="${o.capc}"/></g>`;
+  else s+=`<rect x="${-nw/2-2}" y="${-h-22}" width="${nw+4}" height="11" rx="3" fill="${o.capc}"/>`;
+  return s+gloss(-w/2,-h,w,h,8);
+}
+function flaskPath(w,h){const nw=w*.26,bh=h*.68;return`M${-nw/2} ${-h}H${nw/2}V${-bh}L${w/2} -2Q${w/2} 0 ${w/2-3} 0H${-w/2+3}Q${-w/2} 0 ${-w/2} -2L${-nw/2} ${-bh}Z`}
+function flaskLiq(w,h,lvl){const nw=w*.26,bh=h*.68,yl=-lvl*bh,hw=nw/2+(w/2-nw/2)*((yl+bh)/bh);return`${-hw},${yl} ${hw},${yl} ${w/2-1},-2 ${-w/2+1},-2`}
+/* exact volume-to-height for the 250 mL conical flask body (frustum): 250 mL sits at the top of the body */
+const CON={R:38,r:9.88,bh:76.16};
+const conVol=y=>{const d=CON.R-CON.r;return Math.PI*y*(CON.R*CON.R-CON.R*d*y/CON.bh+d*d*y*y/(3*CON.bh*CON.bh))};
+const CON_MAX=conVol(CON.bh);
+function conY(v){const t=clamp(v/250,0,1)*CON_MAX;let lo=0,hi=CON.bh;for(let i=0;i<40;i++){const m=(lo+hi)/2;conVol(m)>t?hi=m:lo=m}return lo}
+const CYL_PX=.92;                                     /* px per mL in the 100 mL cylinder */
+function drawFlask(o){
+  const w=76,h=112,y=conY(o.V);
+  let s=`<rect class="hit" x="-44" y="-120" width="88" height="124"/><ellipse class="shd" cx="0" cy="1" rx="44" ry="4"/>`;
+  if(o.V>.005)s+=`<polygon points="${flaskLiq(w,h,Math.max(y/CON.bh,.02))}" fill="${liqColor(o.V,o.n)}" opacity=".96"/>`;
+  s+=`<path class="gl" d="${flaskPath(w,h)}"/>`;
+  [50,100,150,200,250].forEach(v=>{const yy=-conY(v),hw=CON.R-(CON.R-CON.r)*(-yy)/CON.bh;s+=`<path d="M${-hw+2} ${yy}h8" stroke="var(--glassline)" stroke-width="1.2"/>`+(v%100===50||v===250?`<text class="rd" x="${-hw+13}" y="${yy+3}" style="font-size:7.5px;opacity:.7">${v}</text>`:'')});
+  return s+gloss(-w/2,-h,w,h,10);
+}
+function drawCyl(o){
+  const h=100,lh=o.V*CYL_PX;
+  let s=`<rect class="hit" x="-24" y="-128" width="48" height="132"/><ellipse class="shd" cx="0" cy="1" rx="18" ry="3"/>`;
+  if(o.V>.005)s+=`<rect x="-8" y="${-lh-3}" width="16" height="${lh}" fill="${liqColor(o.V,o.n)}" opacity=".94"/>`;
+  s+=`<rect class="gl" x="-10" y="${-h-3}" width="20" height="${h+3}" rx="2"/><ellipse class="gl" cx="0" cy="-1" rx="17" ry="3.5"/>`;
+  for(let v=10;v<=100;v+=10){const y=-v*CYL_PX-3;s+=`<path d="M1 ${y}H10" stroke="var(--glassline)" stroke-width="1"/><text class="rd" x="-13" y="${y+3}" text-anchor="end" style="font-size:7.5px;opacity:.75">${v}</text>`}
+  for(let v=5;v<100;v+=10){const y=-v*CYL_PX-3;s+=`<path d="M6 ${y}H10" stroke="var(--glassline)" stroke-width="1"/>`}
+  if(o.V>0)s+=`<text class="rd" x="14" y="${-lh-2}" style="font-size:11px">${o.V.toFixed(1)}</text>`;
+  return s+gloss(-10,-h-3,20,h,3);
+}
+
+/* ---------- pipette, burette, watch, book, waste ---------- */
+const sw={run:0,t:0,auto:1,started:0,mix:null},SIM={t:0};
+const TIMES=[2,4,7,10,15,30,40,50,60],TILEY=436,BU_Y0=112,BU_PX=3;
+const mmss=s=>{const a=Math.max(0,s),m=Math.floor(a/60),r=a-m*60;return String(m).padStart(2,'0')+':'+(r<10?'0':'')+r.toFixed(1)};
+function drawPip(o){
+  const L=o.L,f=o.V;
+  let s=`<rect class="hit" x="-12" y="${-L-18}" width="24" height="${L+22}"/>`;
+  if(f>.001){const c=liqColor(f,o.n),yt=-12-10.4*f;
+    s+=`<rect x="-2.6" y="${yt}" width="5.2" height="${Math.max(0,-yt-5)}" fill="${c}" opacity=".95"/><path d="M-2.6 -5L0 1L2.6 -5Z" fill="${c}"/><text class="rd" x="8" y="${yt+3}" style="font-size:9px">${f.toFixed(2)}</text>`}
+  s+=`<rect class="gl" x="-3.4" y="${-L+8}" width="6.8" height="${L-14}"/><path class="gl" d="M-3.4 -6L0 2L3.4 -6Z"/><ellipse cx="0" cy="${-L+1}" rx="6" ry="9" fill="#c0392b"/>`;
+  for(let m=0;m<=10;m++){const y=-116+m*10.4;s+=`<path d="M3.4 ${y}h${m%5?3:6}" stroke="var(--glassline)" stroke-width="1"/>`+(m%5===0?`<text class="rd" x="-5" y="${y+3}" text-anchor="end" style="font-size:7px;opacity:.8">${10-m}</text>`:'')}
+  return s;
+}
+function drawBurette(o){
+  const cx=TILEX,r=clamp(50-o.v,-1.5,50),ty=BU_Y0+r*BU_PX,yb=BU_Y0+50*BU_PX;
+  let s=`<rect class="steel2" x="${cx-128}" y="96" width="8" height="338"/><rect class="steel2" x="${cx-140}" y="426" width="270" height="14" rx="4"/>`+
+  `<rect class="steel" x="${cx-132}" y="150" width="16" height="14" rx="2"/><rect class="steel2" x="${cx-116}" y="154" width="100" height="5"/><rect class="steel" x="${cx-24}" y="148" width="36" height="18" rx="3"/>`;
+  if(o.v>0)s+=`<rect x="${cx-7}" y="${ty}" width="14" height="${yb-ty}" fill="#e7f0f2" opacity=".96"/><path d="M${cx-7} ${ty}Q${cx} ${ty+3} ${cx+7} ${ty}" fill="none" stroke="#9fb4bc" stroke-width="1.2"/>`;
+  s+=`<rect class="gl" x="${cx-9}" y="104" width="18" height="${yb-104}" rx="2"/><path class="gl" d="M${cx-24} 88H${cx+24}L${cx+9} 106H${cx-9}Z"/>`;
+  for(let i=0;i<=50;i++){const y=BU_Y0+i*BU_PX,l=i%10===0?9:(i%5===0?6:3.5);s+=`<path d="M${cx+9} ${y}H${cx+9-l}" stroke="var(--glassline)" stroke-width="${i%10?.9:1.3}"/>`;if(i%10===0)s+=`<text class="rd" x="${cx+13}" y="${y+3}" style="font-size:8.5px;opacity:.8">${i}</text>`}
+  s+=`<rect x="${cx-14}" y="${yb+2}" width="28" height="7" rx="2" fill="var(--accent)"/><path class="gl" d="M${cx-4} ${yb+9}H${cx+4}L${cx+1.5} ${yb+24}H${cx-1.5}Z"/>`+
+  `<g data-act="tap" style="cursor:pointer"><circle cx="${cx}" cy="${yb+5}" r="22" fill="transparent"/><rect x="${cx+12}" y="${yb+2}" width="26" height="6" rx="3" fill="var(--accent)"/></g>`;
+  const rd=Math.round(clamp(50-o.v,0,50)*20)/20;
+  s+=`<rect x="${cx+36}" y="190" width="62" height="24" rx="5" fill="#0b1519"/><text x="${cx+67}" y="207" text-anchor="middle" style="font:600 13px ui-monospace,monospace;fill:#8be0a0">${rd.toFixed(2)}</text>`;
+  return s;
+}
+function drawWatch(){
+  const run=sw.run,nx=TIMES.find(t=>t*60>sw.t+1),hasT=sw.started||sw.t>0;
+  return`<rect class="steel" x="748" y="396" width="150" height="44" rx="7"/><rect x="755" y="402" width="88" height="28" rx="4" fill="#0b1519"/>`+
+  `<text x="799" y="422" text-anchor="middle" style="font:600 15px ui-monospace,monospace;fill:#8be0a0">${mmss(sw.t)}</text>`+
+  `<g data-act="sw" style="cursor:pointer"><circle cx="860" cy="418" r="10" fill="${run?'#d1453b':'#2e9e5b'}"/>${run?'<rect x="855.5" y="413.5" width="9" height="9" fill="#fff"/>':'<path d="M857 413L866 418L857 423Z" fill="#fff"/>'}<circle cx="860" cy="418" r="14" fill="transparent"/></g>`+
+  `<g data-act="swr" style="cursor:pointer"><circle cx="884" cy="418" r="8" class="steel2"/><path d="M880 418a4 4 0 1 1 1.5 3.2" stroke="#fff" stroke-width="1.8" fill="none"/><circle cx="884" cy="418" r="12" fill="transparent"/></g>`+
+  (hasT&&run&&nx?`<text class="rd" x="823" y="391" text-anchor="middle" style="font-size:10px;opacity:.8">next sample ${nx} min</text>`:'');
+}
+function drawBook(){
+  return`<g transform="translate(205 0)"><rect class="hit" x="702" y="396" width="80" height="44"/><path d="M706 438L742 426V402L706 410Z" fill="var(--board)" stroke="var(--steel2)" stroke-width="1.5"/><path d="M778 438L742 426V402L778 410Z" fill="var(--board)" stroke="var(--steel2)" stroke-width="1.5"/>`+
+  `<path d="M714 414L734 408M714 421L734 415M714 428L734 422M750 408L770 414M750 415L770 421" stroke="var(--steel)" stroke-width="1.3"/><path d="M756 402v-8l5 4 5-4v10" fill="var(--accent)"/></g>`;
+}
+function drawWaste(o){
+  const lh=Math.min(90,o.V*.4);
+  let s=`<rect class="hit" x="-40" y="-130" width="80" height="132"/><ellipse class="shd" cx="0" cy="1" rx="38" ry="4"/>`;
+  if(lh>1)s+=`<rect x="-30" y="${-lh-2}" width="60" height="${lh}" rx="10" fill="#9ec2cf" opacity=".8"/>`;
+  s+=`<rect class="gl" x="-32" y="-104" width="64" height="104" rx="12"/><rect class="gl" x="-14" y="-116" width="28" height="13"/><rect x="-18" y="-126" width="36" height="12" rx="3" fill="#3a6f9a"/>`;
+  s+=lblBox(-26,-50,52,['AQUEOUS','WASTE']);
+  return s+gloss(-32,-104,64,104,10);
+}
+const DRAW={rb:drawRB,flask:drawFlask,cyl:drawCyl,pip:drawPip,watch:drawWatch,book:drawBook,waste:drawWaste,burette:drawBurette};
+function redraw(o){o.g.innerHTML=(o.rb?DRAW.rb:DRAW[o.type])(o);place(o);o.dirty=0}
+
+/* ================= static background ================= */
+const WY=300,WH=120,WW=480;
+function bgSvg(){
+  let s=`<defs><linearGradient id="gloss" x1="0" x2="1"><stop offset="0" stop-color="#fff" stop-opacity=".6"/><stop offset=".6" stop-color="#fff" stop-opacity="0"/></linearGradient>`+
+  `<pattern id="tiles" width="64" height="40" patternUnits="userSpaceOnUse"><rect width="64" height="40" class="wall"/><path d="M0 0H64M0 0V40" class="tileline"/></pattern></defs>`;
+  s+=`<rect width="${WORLD}" height="440" fill="url(#tiles)"/>`;
+  s+=`<rect x="22" y="22" width="${SHR-30}" height="290" class="shelfback"/><rect x="16" y="10" width="${SHR-8}" height="12" rx="2" class="shelf"/><rect x="16" y="10" width="9" height="302" class="shelf"/><rect x="${SHR-17}" y="10" width="9" height="302" class="shelf"/>`+
+     `<rect x="16" y="${S1}" width="${SHR-8}" height="8" class="shelf"/><rect x="16" y="${S2}" width="${SHR-8}" height="8" class="shelf"/><text class="plaque" x="${SHR/2}" y="20" style="fill:var(--label);font-size:9px">REAGENTS &amp; GLASSWARE</text>`;
+  s+=`<rect class="board" x="778" y="30" width="292" height="118" rx="4"/><text class="bt" x="796" y="54" font-size="11" font-weight="700" letter-spacing="1.5">EXPERIMENT VII</text>`+
+     `<text class="bt" x="796" y="80" font-size="14">S₂O₈²⁻ + 2I⁻ → I₂ + 2SO₄²⁻</text><text class="bt" x="796" y="104" font-size="14">rate = k [S₂O₈²⁻]ᵐ [I⁻]ⁿ</text><text class="bt" x="796" y="130" font-size="14">I₂ + 2S₂O₃²⁻ → 2I⁻ + S₄O₆²⁻</text>`;
+  s+=`<rect class="board" x="${BX-250}" y="30" width="500" height="92" rx="4"/><text class="bt" x="${BX-232}" y="54" font-size="11" font-weight="700" letter-spacing="1.5">SAMPLE AT (MIN)</text>`+
+     TIMES.map((t,i)=>`<text class="bt" x="${BX-232+i*52}" y="86" font-size="20" font-weight="600">${t}</text>`).join('')+
+     `<text class="bt" x="${BX-232}" y="110" font-size="12">then t∞: 10.0 mL of the 24 h solution</text>`;
+  s+=`<rect class="benchtop" x="0" y="440" width="${WORLD}" height="26"/><rect class="cab" x="0" y="466" width="${WORLD}" height="154"/><rect class="floor" x="0" y="620" width="${WORLD}" height="20"/>`;
+  for(let i=0;i<14;i++){const x=i*200;s+=`<rect class="cabline" x="${x+6}" y="472" width="188" height="28" rx="2"/><rect class="steel2" x="${x+78}" y="482" width="44" height="5" rx="2"/><rect class="cabline" x="${x+6}" y="506" width="188" height="106" rx="2"/><rect class="steel2" x="${x+92}" y="516" width="16" height="5" rx="2"/>`}
+  /* thermostat */
+  s+=`<rect class="steel" x="${BX-250}" y="236" width="500" height="204" rx="12"/><rect class="tank" x="${BX-240}" y="${WY}" width="${WW}" height="${WH}" rx="8"/><rect class="steel2" x="${BX-232}" y="418" width="464" height="5" rx="2"/>`+
+     `<rect x="${BX-232}" y="244" width="100" height="22" rx="3" fill="#0b1519"/><text id="bathT" x="${BX-182}" y="260" text-anchor="middle" style="font:600 13px ui-monospace,monospace;fill:#ff9a5c">${BATH_T.toFixed(1)} °C</text>`+
+     `<circle cx="${BX+170}" cy="255" r="4.5" fill="#ff6a3d"/><circle class="steel2" cx="${BX+222}" cy="255" r="11"/><path d="M${BX+222} 255L${BX+217} 246" stroke="var(--label)" stroke-width="2.2"/><text class="lt" x="${BX}" y="260" style="font-size:10px;letter-spacing:.16em;fill:var(--ink);opacity:.55">THERMOSTAT</text>`;
+  s+=`<rect x="${TILEX-70}" y="436" width="140" height="5" rx="1" fill="#f3f6f7" stroke="var(--steel2)"/>`;
+  s+=`<rect x="2000" y="436" width="620" height="5" rx="2" fill="var(--steel)" opacity=".55"/><text class="plaque" x="2310" y="428" style="opacity:.55">WORK AREA</text>`;
+  return s;
+}
+const frontSvg=()=>`<rect x="${BX-240}" y="${WY+30}" width="${WW}" height="${WH-30}" rx="6" fill="var(--water)" opacity=".4"/><path d="M${BX-240} ${WY+30}H${BX+240}" stroke="#fff" stroke-opacity=".55" stroke-width="2"/><rect x="${BX-240}" y="${WY}" width="${WW}" height="${WH}" rx="8" fill="none" stroke="var(--steel2)" stroke-width="3"/>`;
+
+/* ================= build ================= */
+let watchO=null,bookO=null,buO=null,firstOpen=false,firstPour=false;
+function mkRB(kind,x,y){return mk('rb',x,y,Object.assign({rb:kind,tap:1,vol0:RB[kind].vol},RB[kind]))}
+layers.bg=document.createElementNS(NS,'g');layers.items=document.createElementNS(NS,'g');layers.front=document.createElementNS(NS,'g');layers.fx=document.createElementNS(NS,'g');layers.fx.id='fx';
+[layers.bg,layers.items,layers.front,layers.fx].forEach(g=>svg.appendChild(g));layers.front.setAttribute('pointer-events','none');
+function buildLab(){
+  layers.bg.innerHTML=bgSvg();layers.front.innerHTML=frontSvg();layers.items.innerHTML='';layers.fx.innerHTML='';
+  objs.length=0;Object.keys(byId).forEach(k=>delete byId[k]);
+  sw.run=0;sw.t=0;sw.started=0;sw.mix=null;SIM.t=0;
+  watchO=mk('watch',0,0,{fixed:1});bookO=mk('book',0,0,{fixed:1,tap:1});buO=mk('burette',0,0,{fixed:1,v:0});
+  mk('waste',1035,BENCH,{fixed:1});
+  ['ki','ps','th','st','w','i1','i2'].forEach((k,i)=>mkRB(k,70+i*95,S1));
+  [70,165,260,355].forEach(x=>mk('flask',x,S2));
+  [455,500].forEach(x=>mk('cyl',x,S2));
+  [575,625].forEach(x=>mk('pip',x,S2,{L:126,vol:10,src:null,meta:null,lock:0,still:0}));
+  [90,190,2000,2100].forEach(x=>mk('flask',x,BENCH));
+  mkRB('ice',2250,BENCH);
+}
+
+/* ================= pouring ================= */
+const isCont=o=>o.type==='flask'||o.type==='cyl',BOARDS=[S1,S2],OMEGA=170;
+function openingOf(t){
+  switch(t.type){
+    case'flask':return{x:t.x,y:t.y-112,w:26};
+    case'cyl':return{x:t.x,y:t.y-103,w:18};
+    case'waste':return{x:t.x,y:t.y-116,w:34};
+    case'burette':return{x:TILEX,y:88,w:44};
+  }
+  return null;
+}
+const shelfBetween=(x,y0,y1)=>x>=14&&x<=SHR+10&&BOARDS.some(b=>y0<=b&&y1>=b+2);
+const hasContent=o=>o.rb?(o.inf||o.vol>.01):isCont(o)&&o.V>.01;
+function canPour(s,t){
+  if(t===s||!openingOf(t))return false;
+  if(s.rb&&!s.open)return false;
+  if(t.type==='waste')return!s.rb;
+  if(t.type==='burette')return s.rb==='th';
+  return true;
+}
+const GEOM={flask:[38,112],cyl:[10,100]},POUR_Q={ki:22,ps:22,th:22,st:.6,w:24,i1:22,i2:22,ice:26,flask:24,cyl:10};
+function geomOf(s){
+  if(s.rb)return{r:s.w/2,H:s.h,fill:s.inf?80:s.vol,cap:s.inf?100:s.vol0,q:POUR_Q[s.rb]};
+  const D=GEOM[s.type];return{r:D[0],H:D[1],fill:s.V,cap:CAP[s.type],q:POUR_Q[s.type]};
+}
+/* the liquid reaches the rim when tan(theta) = (1-f)H/r; past that angle the flow grows with the head */
+const critAngle=g=>{const f=clamp(g.fill/g.cap,0,1);return Math.min(85,Math.atan(((1-f)*g.H)/g.r)*180/Math.PI)};
+function pourFlow(s){
+  const g=geomOf(s),thc=critAngle(g),th=Math.abs(s.ta);
+  if(Math.sign(s.ta)!==s.dir||th<=thc+1)return 0;
+  if(!s.rb&&s.V-FILM[s.type]<=.001)return 0;
+  const x=clamp((th-thc)/(105-thc),0,1);
+  return g.q*Math.pow(x,.6)*Math.min(1,.2+Math.sqrt(Math.max(g.fill,0)/6));
+}
+function tiltTarget(s,r,dir){
+  const thc=critAngle(geomOf(s)),my=s.y-mouthH(s),d=clamp((my-(r.y-110))/90,0,1);
+  return dir*Math.min(105,thc+14+55*d);
+}
+function lipOf(s,dir,th){
+  const nw=s.rb?Math.max(18,s.w*.42):({flask:18,cyl:20}[s.type]||20),a=th*Math.PI/180;
+  return{x:s.x+dir*(nw/2)*Math.cos(a),y:s.y-mouthH(s)+(nw/2)*Math.sin(a)};
+}
+const isDrag=o=>drag&&drag.o===o;
+function findTarget(s){
+  const mx=s.x,my=s.y-mouthH(s);let best=null,bd=1e9;
+  for(const t of objs){
+    if(t===s||isDrag(t))continue;const r=openingOf(t);if(!r)continue;
+    const dx=Math.abs(mx-r.x);
+    if(dx>r.w/2+16||my>r.y+16||my<r.y-(t.type==='burette'?120:100)||dx>=bd||!canPour(s,t)||shelfBetween(mx,my,r.y))continue;
+    best=t;bd=dx;
+  }
+  return best;
+}
+function whyNot(s){
+  const mx=s.x,my=s.y-mouthH(s);
+  for(const t of objs){
+    if(t===s||isDrag(t))continue;const r=openingOf(t);if(!r)continue;
+    if(Math.abs(mx-r.x)>r.w/2+16||my>r.y+16||my<r.y-(t.type==='burette'?120:100))continue;
+    if(s.rb&&!s.open)return'Tap the bottle to open it first';
+    if(shelfBetween(mx,my,r.y))return'The shelf is in the way';
+    if(t.type==='waste'&&s.rb)return'Pour stock into a flask, not the waste bottle';
+    if(t.type==='burette'&&s.rb!=='th')return'Only the thiosulphate stock goes in the burette';
+    if(!canPour(s,t))return'That can’t be poured in there';
+    if(!s.rb&&s.V-FILM[s.type]<=.001)return'Only a clinging film is left in there';
+  }
+  return null;
+}
+const freeOf=t=>t.type==='waste'?1e9:t.type==='burette'?CAP.burette-t.v:CAP[t.type]-t.V;
+function resetSmp(o){o.smp=null;o.rec=0;o.smpN=0;o.thV=0;o.hinted=0}
+/* pour out from the top: the mixture leaves in proportion, except for a thin film that clings to the glass */
+function take(s,dv){
+  if(s.rb){
+    const st=STK[s.rb],t=s.inf?dv:Math.min(dv,s.vol);if(t<=0)return null;if(!s.inf)s.vol-=t;
+    const n={};for(const k of NK)n[k]=(st.n[k]||0)*t;return{V:t,n,T:st.T!=null?st.T:AMB};
+  }
+  const V=s.V,av=V-(FILM[s.type]||0);if(av<=1e-6)return null;
+  const t=Math.min(dv,av),f=t/V,n={};for(const k of NK){n[k]=s.n[k]*f;s.n[k]-=n[k]}
+  s.V=V-t;if(s.V<=FILM[s.type]+.05&&s.type==='flask')resetSmp(s);
+  return{V:t,n,T:s.T};
+}
+function give(t,c){
+  if(t.type==='burette'){t.v+=c.V;t.dirty=1;return}
+  const V1=t.V+c.V;t.T=V1>0?(t.T*t.V+c.T*c.V)/V1:c.T;t.V=V1;
+  for(const k of NK)t.n[k]+=c.n[k]||0;
+  scav(t.n);t.dirty=1;
+  if(t.type==='flask')mixCheck(t);
+}
+function moveLiquid(s,t,dv){
+  dv=Math.min(dv,freeOf(t));if(dv<=1e-6)return 0;
+  const c=take(s,dv);if(!c)return 0;give(t,c);s.dirty=t.dirty=1;return c.V;
+}
+function streamColor(s){return s.rb?(s.rb==='ice'?'#cde5ef':s.col):liqColor(s.V,s.n)}
+function surfaceY(t){
+  if(t.type==='waste')return t.y-(t.V>.01?Math.min(90,t.V*.4)+2:6);
+  if(t.type==='burette')return BU_Y0+clamp(50-t.v,-1.5,50)*BU_PX;
+  if(t.V<=.01)return t.y-2;
+  if(t.type==='flask')return t.y-conY(t.V);
+  if(t.type==='cyl')return t.y-3-t.V*CYL_PX;
+  return t.y-2;
+}
+const streams=[],dropFx=[],fxInfo=[];
+function doPour(s,t,r,dir,dt,now){
+  s.dir=dir;let Q=pourFlow(s);if(Q<=0)return;
+  Q=Math.min(Q,t.type==='burette'?25:t.type==='cyl'?12:99);
+  const lip=lipOf(s,dir,Math.abs(s.ta)),landX=clamp(lip.x+dir*clamp(Q*.35,2,14),r.x-r.w/2+3,r.x+r.w/2-3),y1=Math.max(surfaceY(t),lip.y+8),col=streamColor(s);
+  let moved=0;
+  if(s.rb&&s.drop){
+    s.dropAcc=(s.dropAcc||0)+Q*dt;
+    while(s.dropAcc>=.05){
+      if(s.vol<.05||freeOf(t)<.05){s.dropAcc=0;if(freeOf(t)<.05)fxInfo.push({t,full:1});break}
+      s.dropAcc-=.05;const c=take(s,.05);if(!c)break;give(t,c);moved+=.05;
+      s.dirty=t.dirty=1;dropFx.push({x0:lip.x,y0:lip.y,x1:landX,y1,t0:now,col});
+    }
+  }else{
+    if(freeOf(t)<1e-3){fxInfo.push({t,full:1});return}
+    moved=moveLiquid(s,t,Q*dt);
+    if(moved>0)streams.push({x0:lip.x,y0:lip.y,x1:landX,y1,w:clamp(1.6+Q/12,2,7),col,Q});
+  }
+  if(moved>0){
+    s.pouredNow=(s.pouredNow||0)+moved;fxInfo.push({t,s,full:0});
+    if(sw.mix&&sw.mix.o===t)sw.mix.last=SIM.t;
+    if(!firstPour){firstPour=true;hint('')}
+  }
+}
+
+/* ================= support and collisions ================= */
+function supportY(o,x=o.x,y=o.y){
+  if(o.type==='flask'&&Math.abs(x-TILEX)<46)return TILEY;
+  if(x<=SHR){if(y<=S1+6)return S1;if(y<=S2+6)return S2}
+  return BENCH;
+}
+/* bench stretches that cannot hold an object: stopwatch, notebook, waste bottle, thermostat, burette stand */
+function keepOut(o){
+  const z=[[744,900],[906,992],[1000,1072],[BX-252,BX+252]];
+  if(o.type==='flask')z.push([TILEX-146,TILEX-62],[TILEX+62,TILEX+100]);else z.push([TILEX-146,TILEX+100]);
+  return z;
+}
+function freeX(o){
+  const w=wOf(o),onShelf=supportY(o)<BENCH-15&&o.x<=SHR,lo=onShelf?28+w/2:8+w/2,hi=onShelf?SHR-12-w/2:WORLD-8-w/2;
+  const others=objs.filter(p=>p!==o&&!p.fixed&&p.type!=='pip'&&!isDrag(p));
+  const ok=x=>{
+    if(x<lo||x>hi)return false;
+    const sy=supportY(o,x);
+    for(const p of others){const px=p.tx!=null?p.tx:p.x;if(p.bath)continue;if(Math.abs(supportY(p,px,p.y)-sy)>6)continue;if(Math.abs(x-px)<(w+wOf(p))/2+2)return false}
+    if(sy>=BENCH-15)for(const[a,b]of keepOut(o)){if(x+w/2>a&&x-w/2<b)return false}
+    return true};
+  for(let k=0;k<700;k++){for(const sg of[1,-1]){const x=o.x+sg*k*5;if(ok(x))return x}}
+  return o.x;
+}
+function settle(o){const fx=freeX(o);if(Math.abs(fx-o.x)>.5)o.tx=fx}
+
+/* ================= input ================= */
+let drag=null,tapHold=null,lpT=0,hov=null,hovT=0,lastX=0,lastY=0,tipHide=0;
+const tip=$('#tip');
+function toWorld(cx,cy){const p=svg.createSVGPoint();p.x=cx;p.y=cy;const m=svg.getScreenCTM();return m?p.matrixTransform(m.inverse()):{x:0,y:0}}
+const front=o=>layers.items.appendChild(o.g);
+svg.addEventListener('touchstart',e=>{if(e.target.closest('.obj:not(.fixed)')||e.target.closest('[data-act]'))e.preventDefault()},{passive:false});
+function hideTip(){tip.hidden=true;clearTimeout(hovT);clearTimeout(tipHide)}
+function showTip(o,x,y){
+  const L=describe(o);if(!L)return;
+  tip.innerHTML=`<b>${L[0]}</b>`+L.slice(1).map(l=>`<div>${l}</div>`).join('');tip.hidden=false;
+  tip.style.left=Math.max(8,Math.min(innerWidth-tip.offsetWidth-8,x+14))+'px';tip.style.top=Math.max(8,Math.min(innerHeight-tip.offsetHeight-8,y+18))+'px';
+}
+function act(k,e){
+  if(k==='sw')toggleSW();
+  else if(k==='swr')resetSW();
+  else if(k==='rec')recordTitre();
+  else if(k==='tap'){tapHold={t0:performance.now(),down:true};try{svg.setPointerCapture(e.pointerId)}catch(_){}}
+}
+svg.addEventListener('pointerdown',e=>{
+  hideTip();
+  const a=e.target.closest('[data-act]');if(a){act(a.dataset.act,e);return}
+  const g=e.target.closest('.obj');if(!g)return;const o=byId[g.dataset.id];if(!o)return;
+  const w=toWorld(e.clientX,e.clientY);
+  drag={o,id:e.pointerId,ox:o.x-w.x,oy:o.y-w.y,cx:e.clientX,cy:e.clientY,sx:e.clientX,sy:e.clientY,t0:performance.now(),moved:false,speed:0,fixed:!!o.fixed};
+  try{svg.setPointerCapture(e.pointerId)}catch(_){}
+  clearTimeout(lpT);lpT=setTimeout(()=>{if(drag&&drag.o===o&&!drag.moved)showTip(o,drag.cx,drag.cy)},550);
+  if(!o.fixed){front(o);o.g.classList.add('drag');o.tx=null;o.pouredNow=0}
+});
+svg.addEventListener('pointermove',e=>{
+  lastX=e.clientX;lastY=e.clientY;
+  if(drag&&e.pointerId===drag.id){drag.cx=e.clientX;drag.cy=e.clientY;if(Math.hypot(e.clientX-drag.sx,e.clientY-drag.sy)>7){drag.moved=true;clearTimeout(lpT);hideTip()}return}
+  if(!drag&&e.pointerType==='mouse'){
+    const g=e.target.closest&&e.target.closest('.obj'),o=g?byId[g.dataset.id]:null;
+    if(o!==hov){hov=o;hideTip();if(o)hovT=setTimeout(()=>{if(hov===o&&!drag)showTip(o,lastX,lastY)},380)}
+  }
+});
+svg.addEventListener('pointerleave',()=>{hov=null;if(!drag)hideTip()});
+const otherOnTile=o=>objs.some(p=>p!==o&&p.type==='flask'&&Math.abs(p.x-TILEX)<8&&Math.abs(p.y-TILEY)<8);
+function endPtr(e){
+  clearTimeout(lpT);
+  if(tapHold&&tapHold.down){tapHold.down=false;if(performance.now()-tapHold.t0<260)dropOne();tapHold=null;return}
+  if(!drag||e.pointerId!==drag.id)return;
+  const d=drag;drag=null;const o=d.o;o.g.classList.remove('drag');
+  if(!tip.hidden){clearTimeout(tipHide);tipHide=setTimeout(hideTip,2500)}
+  if(!d.moved&&performance.now()-d.t0<400){tapObj(o);return}
+  if(d.fixed)return;
+  o.tilt=0;o.wob=0;o.still=0;o.dirty=1;o.dropAcc=0;
+  if(o.type==='pip'){if(o.V<=.001)o.src=null;return}
+  if(o.type==='flask'){
+    if(o.x>BX-260&&o.x<BX+260&&o.y>250&&o.y<=BENCH+2){
+      const taken=x=>objs.some(p=>p!==o&&p.bath&&Math.abs(p.x-x)<2),free=SLOTS.filter(x=>!taken(x));
+      if(free.length){o.x=free.reduce((a,b)=>Math.abs(b-o.x)<Math.abs(a-o.x)?b:a);o.y=416;o.bath=1;o.vy=0;if(!firstBath){firstBath=true;hint('The flask warms to 30 °C in the thermostat. Give it a few minutes (use Wait)')}return}
+    }
+    if(Math.abs(o.x-TILEX)<46&&!otherOnTile(o)){o.x=TILEX;return}
+  }
+  settle(o);
+}
+let firstBath=false;
+svg.addEventListener('pointerup',endPtr);svg.addEventListener('pointercancel',endPtr);
+const FNAME={flask:'250 mL conical flask',cyl:'100 mL measuring cylinder'};
+function describe(o){
+  if(o.rb){const N={ki:'KI solution, 0.20 M',ps:'Saturated K₂S₂O₈ solution',th:'Na₂S₂O₃ solution, 0.1017 M',st:'Starch indicator (dropper)',w:'Distilled water',i1:'t∞ solution, run 1 (75 mL KI + 50 mL persulphate, reacted 24 h)',i2:'t∞ solution, run 2 (100 mL KI + 50 mL persulphate, reacted 24 h)',ice:'Ice water, about 1 °C'};return[N[o.rb],o.inf?'Refills as you pour':`${fm(o.vol)} mL left`]}
+  const what=n=>{const L=[];if(n.s>1e-6)L.push('persulphate');if(n.b>1e-6)L.push('iodide');if(n.a>1e-5)L.push('iodine');if(n.t>1e-6)L.push('thiosulphate');if(n.st>.5)L.push(`starch (${Math.round(n.st)} drop${Math.round(n.st)===1?'':'s'})`);return L};
+  if(o.type==='pip'){return['10 mL pipette',o.V>.001?`${fm(o.V)} mL inside · ${o.T.toFixed(1)} °C`:'Empty',...(o.V>.001&&what(o.n).length?['Contains '+what(o.n).join(', ')]:[])]}
+  if(o.type==='waste')return['Aqueous waste',`${fm(o.V)} mL collected`];
+  if(o.type==='burette')return['50 mL burette','Na₂S₂O₃ 0.1017 M',`${fm(o.v)} mL loaded`];
+  if(isCont(o)){
+    const L=[`${FNAME[o.type]} · ${fm(o.V)} / ${CAP[o.type]} mL`];
+    if(o.V<=.005)L.push('Empty');else{L.push(`${o.T.toFixed(1)} °C`);const w=what(o.n);if(w.length)L.push('Contains '+w.join(', '));if(o.bath)L.push('In the 30 °C thermostat')}
+    return L;
+  }
+  return null;
+}
+function tapObj(o){
+  if(o.type==='book'){openNB();return}
+  if(o.rb&&!o.beaker){o.open=!o.open;o.dirty=1;if(o.open&&!firstOpen){firstOpen=true;hint('Drag it over a flask to pour')}}
+}
+
+/* ================= stopwatch ================= */
+function toggleSW(){if(sw.run)sw.run=0;else{sw.run=1;sw.started=1}watchO.dirty=1}
+function resetSW(){sw.run=0;sw.t=0;sw.started=0;sw.mix=null;watchO.dirty=1}
+/* auto-start: the watch starts when persulphate and iodide first meet, and t = 0 is moved to the middle of the addition */
+function mixCheck(t){
+  if(t.n.s<1e-6||t.n.b<1e-6||t.V<20)return;
+  if(!t.mixed){t.mixed=1;if(sw.auto&&sw.started&&!sw.mix)hintOnce('The watch is still on from an earlier run. Reset it (round arrow), then mix again for a fresh start')}
+  if(!sw.auto||sw.started)return;
+  sw.started=1;sw.run=1;sw.t=0;sw.mix={o:t,start:SIM.t,last:SIM.t};watchO.dirty=1;
+  hint('Watch started. Swirl, then sample at 2, 4, 7, 10 min… (use Wait to pass time)');
+}
+
+/* ================= burette and titration ================= */
+const END_C=2e-6;
+const flaskUnder=()=>objs.find(o=>o.type==='flask'&&!isDrag(o)&&Math.abs(o.x-TILEX)<8&&Math.abs(o.y-TILEY)<8);
+const titrEnd=f=>!!(f.smp&&f.thV>0&&f.n.st>.5&&f.n.a/f.V<END_C);
+function runBurette(dv){
+  const bu=buO;if(bu.v<=0){hintOnce('The burette is empty. Pour thiosulphate in at the top');return}
+  const f=flaskUnder();if(!f){hintOnce('Put a flask on the white tile under the burette');return}
+  dv=Math.min(dv,bu.v,freeOf(f));if(dv<=1e-6){if(freeOf(f)<=1e-6)hintOnce('The flask is full');return}
+  bu.v-=dv;bu.dirty=1;give(f,{V:dv,n:{t:dv*CTH,cat:2*dv*CTH},T:AMB});f.thV=(f.thV||0)+dv;
+  if(titrEnd(f)&&!f.hinted){f.hinted=1;hint('End point. Tap the check to record')}
+}
+let dropQ=0;const dropOne=()=>{dropQ+=.05};
+function recordTitre(){
+  const f=flaskUnder();if(!f||!f.smp||f.rec)return;
+  if(!titrEnd(f)){hintOnce('Not at the end point yet');return}
+  if(f.smpN!==1){hintOnce('This flask holds more than one sample. Empty and rinse it');return}
+  const m=f.smp;if(m.kind==='other'){hintOnce('That sample did not come from a run flask or a t∞ bottle');return}
+  NB.rows.push({run:m.run,kind:m.kind,t:m.t==null?null:+(m.t/60).toFixed(2),V:Math.round(f.thV*20)/20,I0:m.I0});
+  f.rec=1;f.dirty=1;saveNB();hint('Saved to the notebook. Empty the flask into the waste and rinse it');
+}
+
+/* ================= pipette ================= */
+let metaId=0;
+function metaOf(c){
+  if(c.rb){const inf=c.rb==='i1'||c.rb==='i2';return{id:++metaId,kind:inf?'inf':'other',run:c.rb==='i1'?1:c.rb==='i2'?2:0,t:null,I0:null}}
+  const I0=(c.n.b+c.n.so4)/Math.max(c.V,1e-9),S0=(c.n.s+c.n.so4/2)/Math.max(c.V,1e-9);
+  const ok=S0>.005&&c.n.t<1e-6&&I0>.09&&I0<.16;
+  return{id:++metaId,kind:ok?'rx':'other',run:ok?(I0<.1267?1:2):0,t:ok&&sw.started?sw.t:null,I0};
+}
+const PIPQ=6,owOf=c=>c.rb?9:({flask:12,cyl:8})[c.type]||6;
+function surfOf(c){
+  if(c.rb)return c.y-(c.inf?.82:clamp(c.vol/(c.vol0||500),0,1)*.86)*(c.h-8)-2;
+  return surfaceY(c);
+}
+function inside(c,p){
+  if(c===p)return false;
+  if(c.rb){if(!c.open)return false}else if(!isCont(c))return false;
+  return Math.abs(p.x-c.x)<=owOf(c)&&p.y<=c.y&&p.y>=c.y-hOf(c)-6;
+}
+function pipLogic(p,dt){
+  /* glass collision: the tip cannot pass through a wall */
+  for(const c of objs){
+    if(c===p||isDrag(c)||!(c.rb||isCont(c)))continue;
+    const h=hOf(c),ow=owOf(c),l=c.x-wOf(c)/2,r=c.x+wOf(c)/2,closed=c.rb&&!c.open;
+    if(p.x>l&&p.x<r&&p.y>c.y-h&&p.y<c.y&&(Math.abs(p.x-c.x)>ow||closed))p.y=c.y-h-1;
+    else if(!closed&&Math.abs(p.x-c.x)<=ow&&p.y>=c.y&&p.y<c.y+40)p.y=c.y-1;
+  }
+  const c=objs.find(o=>inside(o,p)),f=p.V;
+  p.still=drag.speed<70?p.still+dt:0;
+  if(!c){p.lock=0;return}
+  if(p.still<.3)return;
+  if(f>0&&p.src&&p.src!==c&&isCont(c)){
+    const free=freeOf(c);if(free<=.001){hintOnce('That vessel is full');return}
+    const dv=Math.min(PIPQ*dt,f,free),fr=dv/f,q={V:dv,n:{},T:p.T};
+    for(const k of NK){q.n[k]=p.n[k]*fr;p.n[k]-=q.n[k]}p.V-=dv;
+    give(c,q);
+    if(p.meta&&c.smpTag!==p.meta.id){c.smpTag=p.meta.id;c.smp=p.meta;c.smpN=(c.smpN||0)+1}
+    if(p.V<=.002){const r={V:p.V,n:p.n,T:p.T};give(c,r);p.V=0;p.n=emptyN();p.src=null;p.lock=1;p.meta=null}
+    p.dirty=1;return;
+  }
+  if(!p.lock&&f<p.vol-.001&&p.y>=surfOf(c)-1&&hasContent(c)){
+    const dv=Math.min(PIPQ*dt,p.vol-f),t=take(c,dv);
+    if(!t){hintOnce('Nothing more can be drawn from there');return}
+    if(f<=.001)p.meta=metaOf(c);
+    const V1=p.V+t.V;p.T=V1>0?(p.T*p.V+t.T*t.V)/V1:t.T;p.V=V1;
+    for(const k of NK)p.n[k]+=t.n[k];scav(p.n);
+    p.src=c;c.dirty=1;p.dirty=1;
+  }
+}
+
+function dragLogic(o,dt){
+  if(o.type==='pip'){pipLogic(o,dt);return}
+  if(hasContent(o)&&(o.rb||isCont(o))){
+    const t=findTarget(o);
+    if(t){
+      const r=openingOf(t),dir=o.x<=r.x?1:-1;
+      o.dir=dir;o.tilt=tiltTarget(o,r,dir);
+      doPour(o,t,r,dir,dt,performance.now());
+    }else{o.dropAcc=0;if(drag.speed<180){const w=whyNot(o);if(w)hintOnce(w)}}
+  }
+}
+
+/* ================= simulated time ================= */
+/* every vessel relaxes to the bath or the room, and its chemistry runs on in steps of at most 10 s (the reaction itself sub-steps to 2 s) */
+function relaxT(o,h){
+  const tg=o.bath?BATH_T:AMB,tau=o.bath?100:(o.type==='pip'?60:1200);
+  if(o.V<.05){o.T=tg;return}
+  o.T+=(tg-o.T)*(1-Math.exp(-h/tau));
+}
+const hasLedger=o=>o.type==='flask'||o.type==='cyl'||o.type==='pip';
+function advance(sec){
+  let left=sec;
+  while(left>1e-9){
+    const h=Math.min(left,10);left-=h;SIM.t+=h;if(sw.run)sw.t+=h;
+    for(const o of objs)if(hasLedger(o)){relaxT(o,h);react(o,h)}
+  }
+  for(const o of objs)if(hasLedger(o)&&o.chg){o.ct=(o.ct||0)+sec;if(o.ct>.3||sec>=1){o.dirty=1;o.chg=0;o.ct=0}}
+}
+function skipTime(sec){advance(sec);watchO.dirty=1;hint(`${sec/60} min passed`)}
+
+/* ================= tick ================= */
+let last=performance.now(),wKey='';
+function tick(now){
+  requestAnimationFrame(tick);
+  const dt=Math.min(.05,(now-last)/1000);last=now;
+  try{step(dt,now)}catch(err){console.error(err)}
+}
+const pill=(x,y,a,b,bad)=>`<g><rect x="${x}" y="${y}" width="${b?80:62}" height="${b?36:22}" rx="11" fill="var(--panel)" stroke="${bad?'#d1453b':'var(--line)'}"/><text x="${x+(b?40:31)}" y="${y+15}" text-anchor="middle" style="font:700 12px var(--body);fill:${bad?'#d1453b':'var(--ink)'}">${a}</text>${b?`<text x="${x+40}" y="${y+29}" text-anchor="middle" style="font:500 10.5px var(--body);fill:var(--muted)">${b}</text>`:''}</g>`;
+function step(dt,now){
+  streams.length=0;fxInfo.length=0;
+  if(drag&&!drag.fixed){
+    const o=drag.o,w=toWorld(drag.cx,drag.cy),nx=clamp(w.x+drag.ox,24,WORLD-24),ny=clamp(w.y+drag.oy,40,BENCH);
+    const mv=Math.hypot(nx-o.x,ny-o.y);drag.speed=lerp(drag.speed,mv/Math.max(dt,.001),.25);
+    o.x=nx;o.y=ny;o.vy=0;o.tilt=0;o.tx=null;o.bath=0;
+    const r=stage.getBoundingClientRect();
+    if(drag.cx<r.left+56)stage.scrollLeft-=18;else if(drag.cx>r.right-56)stage.scrollLeft+=18;
+    dragLogic(o,dt);
+    o.ta+=clamp(o.tilt-o.ta,-OMEGA*dt,OMEGA*dt);o.dirty=1;
+  }else if(drag){drag.speed=0}
+  for(const o of objs){
+    if(o.fixed)continue;
+    if(isDrag(o)){place(o);if(o.dirty)redraw(o);continue}
+    o.ta=lerp(o.ta,0,Math.min(1,dt*10));
+    if(o.tx!=null){o.x=lerp(o.x,o.tx,Math.min(1,dt*12));if(Math.abs(o.x-o.tx)<.4){o.x=o.tx;o.tx=null}}
+    if(o.bath){o.y=416;o.vy=0}
+    else{const sy=supportY(o);if(o.y<sy-.5){o.vy=(o.vy||0)+1500*dt;o.y=Math.min(sy,o.y+o.vy*dt)}else{o.y=sy;o.vy=0}}
+    place(o);if(o.dirty)redraw(o);
+  }
+  /* the burette: hold the tap to run, tap for a single drop */
+  if(tapHold&&tapHold.down){const t=(now-tapHold.t0)/1000;if(t>.26)runBurette(lerp(.15,1.7,clamp((t-.26)/1.6,0,1))*dt)}
+  if(dropQ>0){runBurette(dropQ);dropQ=0}
+  advance(dt);
+  if(sw.mix&&SIM.t-sw.mix.last>1.2){const dur=sw.mix.last-sw.mix.start;sw.t=Math.max(0,sw.t-dur/2);sw.mix=null;watchO.dirty=1}
+  const nx=TIMES.find(t=>t*60>sw.t+1),k=sw.t.toFixed(1)+sw.run+nx;if(k!==wKey){wKey=k;watchO.dirty=1}
+  [watchO,buO,...objs.filter(o=>o.type==='waste')].forEach(o=>{if(o.dirty)redraw(o)});
+  /* effects: arc streams from the lip into the opening, ripples, drops, quantity pills, the record check */
+  let fx='';
+  for(const q of streams){
+    const xm=(q.x0+q.x1)/2,d=`M${q.x0.toFixed(1)} ${q.y0.toFixed(1)}Q${xm.toFixed(1)} ${q.y0.toFixed(1)} ${q.x1.toFixed(1)} ${q.y1.toFixed(1)}`;
+    fx+=`<path d="${d}" stroke="var(--glassline)" stroke-width="${(q.w+1.6).toFixed(1)}" fill="none" stroke-linecap="round" opacity=".35"/><path d="${d}" stroke="${q.col}" stroke-width="${q.w.toFixed(1)}" fill="none" stroke-linecap="round" opacity=".95"/>`;
+    const rr=5+q.Q*.12+Math.sin(now/90)*1.2;
+    fx+=`<ellipse cx="${q.x1.toFixed(1)}" cy="${q.y1.toFixed(1)}" rx="${rr.toFixed(1)}" ry="2.2" fill="none" stroke="${q.col}" stroke-width="1.5" opacity=".7"/>`;
+  }
+  for(let i=dropFx.length-1;i>=0;i--){
+    const d=dropFx[i],a=(now-d.t0)/320;if(a>=1){dropFx.splice(i,1);continue}
+    fx+=`<circle cx="${lerp(d.x0,d.x1,a).toFixed(1)}" cy="${lerp(d.y0,d.y1,a*a).toFixed(1)}" r="3.2" fill="${d.col}" stroke="var(--glassline)" stroke-width=".8"/>`;
+  }
+  const seen=new Set();
+  for(const m of fxInfo){
+    const t=m.t;if(seen.has(t.id))continue;seen.add(t.id);const r=openingOf(t);if(!r)continue;
+    if(m.full){fx+=pill(r.x+r.w/2+12,r.y-30,'Full','',1);continue}
+    if(t.type==='waste'||t.type==='burette')continue;
+    fx+=pill(r.x+r.w/2+12,r.y-38,`${t.V.toFixed(1)} mL`,m.s&&m.s.pouredNow?`+${m.s.pouredNow.toFixed(1)}`:'');
+  }
+  const fl=flaskUnder();
+  if(tapHold&&tapHold.down&&(now-tapHold.t0)>260&&buO.v>0&&fl&&freeOf(fl)>1e-6)fx+=`<path d="M${TILEX} ${BU_Y0+50*BU_PX+24}V${Math.max(BU_Y0+50*BU_PX+30,surfaceY(fl)).toFixed(1)}" stroke="#e7f0f2" stroke-width="3" fill="none" stroke-linecap="round" opacity=".9"/>`;
+  if(fl&&fl.smp&&!fl.rec&&titrEnd(fl)&&fl.smpN===1)fx+=`<g class="rec" data-act="rec"><circle cx="${TILEX+66}" cy="300" r="20" fill="var(--accent)"/><path d="M${TILEX+57} 300l7 8 12-15" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/></g>`;
+  layers.fx.innerHTML=fx;
+}
+
+/* ================= UI ================= */
+let hintT=0,lastHintM='',lastHintT=0;
+function hint(t){const h=$('#hint');h.textContent=t;h.style.opacity=t?1:0;clearTimeout(hintT);if(t)hintT=setTimeout(()=>{h.style.opacity=0},9000)}
+function hintOnce(m){const n=performance.now();if(m===lastHintM&&n-lastHintT<4000)return;lastHintM=m;lastHintT=n;hint(m)}
+$('#resetBtn').onclick=()=>{buildLab();firstOpen=firstPour=firstBath=false;hint('Tap a bottle to open it')};
+document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{
+  const w=svg.getBoundingClientRect().width,xs=[0,BX-420,TILEX-420,2000];stage.scrollLeft=w*(xs[+b.dataset.go]/WORLD);
+});
+document.querySelectorAll('[data-skip]').forEach(b=>b.onclick=()=>skipTime(+b.dataset.skip));
+$('#autoBtn').onclick=()=>{sw.auto=sw.auto?0:1;$('#autoBtn').setAttribute('aria-pressed',String(!!sw.auto));hint(sw.auto?'The watch starts by itself when the two solutions meet':'Manual timing: press start yourself')};
+
+/* ================= notebook ================= */
+let NB={rows:[]};
+const saveNB=()=>{try{sessionStorage.setItem('kinnb',JSON.stringify(NB))}catch(_){}};
+try{const j=JSON.parse(sessionStorage.getItem('kinnb')||'null');if(j&&Array.isArray(j.rows))NB=j}catch(_){}
+const mean=a=>a.reduce((s,x)=>s+x,0)/a.length;
+const f3=x=>isFinite(x)?String(Number(x.toPrecision(3))):'–';
+const RUNS={1:'75 mL KI + 50 mL persulphate',2:'100 mL KI + 50 mL persulphate'};
+function lin(xs,ys){
+  const n=xs.length;if(n<2)return null;const mx=mean(xs),my=mean(ys);let sxx=0,sxy=0,syy=0;
+  for(let i=0;i<n;i++){sxx+=(xs[i]-mx)**2;sxy+=(xs[i]-mx)*(ys[i]-my);syy+=(ys[i]-my)**2}
+  if(sxx<=0)return null;const m=sxy/sxx;return{m,c:my-m*mx,r2:syy>0?sxy*sxy/(sxx*syy):1};
+}
+function crossT(pts,V){const q=[{t:0,V:0},...pts];for(let i=1;i<q.length;i++){const a=q[i-1],b=q[i];if(a.V<V&&b.V>=V)return a.t+(V-a.V)/(b.V-a.V)*(b.t-a.t)}return NaN}
+/* the persulphate left, a - x, is proportional to V∞ - Vt: 10 mL of solution holds (V∞ - Vt)·c(thio)/2 mmol of S2O8(2-) */
+function runStats(run){
+  const rows=NB.rows.map((r,i)=>Object.assign({i},r)).filter(r=>r.run===run);
+  const inf=rows.filter(r=>r.kind==='inf'),rx=rows.filter(r=>r.kind==='rx'&&r.t!=null).sort((a,b)=>a.t-b.t);
+  const Vi=inf.length?mean(inf.map(r=>r.V)):NaN,S={run,rows,inf,rx,Vinf:Vi,I0:rx.length?mean(rx.map(r=>r.I0)):NaN};
+  S.a=Vi*CTH/20;
+  S.pts=isFinite(Vi)?rx.map(r=>({t:r.t,V:r.V,d:Vi-r.V,C:(Vi-r.V)*CTH/20})):[];
+  const ok=S.pts.filter(p=>p.d>.02);
+  S.ln=ok.length>=3?lin(ok.map(p=>p.t),ok.map(p=>Math.log(p.d))):null;
+  S.inv=ok.length>=3?lin(ok.map(p=>p.t),ok.map(p=>1/p.d)):null;
+  S.Kp=S.ln?-S.ln.m:NaN;S.k2=S.Kp/S.I0;
+  S.th=crossT(S.pts,Vi/2);S.tq=crossT(S.pts,.75*Vi);
+  const e=rx.filter(r=>r.t<=10.5);S.r0=NaN;
+  if(e.length>=3){
+    let a11=0,a12=0,a22=0,b1=0,b2=0;
+    e.forEach(r=>{const t=r.t,t2=t*t;a11+=t2;a12+=t2*t;a22+=t2*t2;b1+=t*r.V;b2+=t2*r.V});
+    const det=a11*a22-a12*a12;if(Math.abs(det)>1e-9)S.r0=(b1*a22-b2*a12)/det*CTH/20;
+  }
+  return S;
+}
+let cid=0;
+function nice(lo,hi){const sp=Math.max(hi-lo,1e-9),p=Math.pow(10,Math.floor(Math.log10(sp))),st=[1,2,2.5,5,10].map(m=>m*p).find(s=>sp/s<=5)||10*p;return[Math.floor(lo/st+1e-9)*st,Math.ceil(hi/st-1e-9)*st,st]}
+function chartXY(pts,o){
+  const W=300,H=190,L=46,B=30,T=24,R=10;
+  const xs=pts.map(p=>p[0]),ys=pts.map(p=>p[1]),[x0,x1,sx]=nice(0,Math.max(...xs)*1.05),[y0,y1,sy]=nice(Math.min(...ys,o.fit?o.fit.c:1e9),Math.max(...ys));
+  const X=x=>L+(x-x0)/(x1-x0)*(W-L-R),Y=y=>H-B-(y-y0)/(y1-y0||1)*(H-B-T),id='cc'+(++cid);
+  let s=`<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="${o.title}"><clipPath id="${id}"><rect x="${L}" y="${T}" width="${W-L-R}" height="${H-B-T}"/></clipPath><path d="M${L} ${T}V${H-B}H${W-R}" stroke="var(--line)" fill="none"/>`;
+  for(let x=x0;x<=x1+1e-9;x+=sx)s+=`<text x="${X(x)}" y="${H-B+13}" text-anchor="middle">${f3(x)}</text>`;
+  for(let y=y0;y<=y1+1e-9;y+=sy)s+=`<text x="${L-5}" y="${Y(y)+3}" text-anchor="end">${f3(+y.toFixed(6))}</text><path d="M${L} ${Y(y)}H${W-R}" stroke="var(--line)" stroke-width=".6" opacity=".6"/>`;
+  s+=`<text x="${(L+W)/2}" y="${H-3}" text-anchor="middle">t (min)</text><text x="6" y="14" style="font-weight:600">${o.yl}</text>`;
+  if(o.fit){const xa=Math.min(...xs),xb=Math.max(...xs);s+=`<path clip-path="url(#${id})" d="M${X(xa)} ${Y(o.fit.m*xa+o.fit.c)}L${X(xb)} ${Y(o.fit.m*xb+o.fit.c)}" stroke="var(--accent)" stroke-width="2" fill="none"/><text x="${W-R}" y="14" text-anchor="end" style="font-weight:600;fill:var(--ink)">R² = ${o.fit.r2.toFixed(3)}</text>`}
+  pts.forEach(p=>s+=`<circle cx="${X(p[0])}" cy="${Y(p[1])}" r="3.5" fill="var(--panel)" stroke="var(--fg)" stroke-width="1.6"/>`);
+  return s+'</svg>';
+}
+const ans=t=>`<p class="ans">${t}</p>`;
+function renderRun(S){
+  let h=`<h3>Run ${S.run} · ${RUNS[S.run]}</h3>`;
+  h+=`<table><tr><th>t (min)</th><th>titre (mL)</th><th>V∞ − Vt</th><th>[S₂O₈²⁻] mM</th></tr>`;
+  S.rx.forEach(r=>{const p=S.pts.find(q=>q.t===r.t&&q.V===r.V);h+=`<tr><td><button data-del="${r.i}" title="Delete this reading">${r.t.toFixed(2)}</button></td><td>${r.V.toFixed(2)}</td><td>${p?p.d.toFixed(2):'–'}</td><td>${p?f3(p.C*1000):'–'}</td></tr>`});
+  S.inf.forEach(r=>h+=`<tr><td><button data-del="${r.i}" title="Delete this reading">t∞</button></td><td>${r.V.toFixed(2)}</td><td>–</td><td>–</td></tr>`);
+  h+='</table>';
+  if(!isFinite(S.Vinf))return h+`<p class="note">Titrate 10.0 mL of the t∞ solution for this run (bottle on the top shelf) to get V∞.</p>`;
+  if(S.pts.length<3)return h+`<p class="note">Take at least three timed samples to see the graphs.</p>`;
+  h+=`<div class="charts">`+
+    `<figure><figcaption>Persulphate against time</figcaption>${chartXY([[0,S.a*1000],...S.pts.map(p=>[p.t,p.C*1000])],{yl:'[S₂O₈²⁻] (mM)',title:'Persulphate concentration against time'})}</figure>`;
+  const ok=S.pts.filter(p=>p.d>.02);
+  if(S.ln)h+=`<figure><figcaption>First-order test</figcaption>${chartXY(ok.map(p=>[p.t,Math.log(p.d)]),{yl:'ln(V∞ − Vt)',fit:S.ln,title:'ln of V infinity minus Vt against time'})}</figure>`;
+  if(S.inv)h+=`<figure><figcaption>Second-order test</figcaption>${chartXY(ok.map(p=>[p.t,1/p.d]),{yl:'1/(V∞ − Vt)',fit:S.inv,title:'Reciprocal of V infinity minus Vt against time'})}</figure>`;
+  h+='</div>';
+  if(S.ln&&S.inv){
+    const first=S.ln.r2>=S.inv.r2,ratio=(S.tq-S.th)/S.th;
+    h+=ans(`<b>Order in persulphate:</b> ln plot R² = ${S.ln.r2.toFixed(3)}, 1/x plot R² = ${S.inv.r2.toFixed(3)}. The straighter graph is the ${first?'<b>ln plot, so first order</b>':'<b>1/x plot, so second order</b>'}.`);
+    if(isFinite(S.th))h+=ans(`<b>Half-life from the graph:</b> t½ = ${f3(S.th)} min${isFinite(S.tq)?`; t½ → t¼ takes ${f3(S.tq-S.th)} min (ratio ${f3(ratio)}). ${ratio<1.45?'About the same time to halve again, so the half-life is roughly independent of concentration: first order.':ratio>1.7?'Each halving takes longer, as for second order (where it would double).':'Between the two limiting cases (first order gives 1, second order gives 2).'}`:'.'}`);
+    if(first)h+=ans(`<b>Rate constant:</b> K′ = −slope = ${f3(S.Kp)} min⁻¹ (pseudo first order). With [I⁻]₀ = ${f3(S.I0)} M, k = K′/[I⁻]₀ = ${f3(S.k2)} M⁻¹ min⁻¹ = ${f3(S.k2/60*1000)}×10⁻³ M⁻¹ s⁻¹. <b>Half-life from K′:</b> ln 2 / K′ = ${f3(Math.LN2/S.Kp)} min.`);
+  }
+  return h;
+}
+function renderNB(){
+  const A=[1,2].map(runStats),any=NB.rows.some(r=>r.run===1||r.run===2);let h='';
+  if(!any)h+=`<p class="empty">Nothing recorded yet. Sample the run at the times on the board, titrate each aliquot, and tap the check at the end point. Then do the t∞ aliquots.</p>`;
+  A.forEach(S=>{if(S.rows.length)h+=renderRun(S)});
+  const [S1s,S2s]=A;
+  if(isFinite(S1s.r0)&&isFinite(S2s.r0)&&isFinite(S1s.a)&&isFinite(S2s.a)){
+    const m=Math.log((S2s.r0/S1s.r0)/(S2s.a/S1s.a))/Math.log(S2s.I0/S1s.I0);
+    h+=`<h3>Order in iodide (initial rates)</h3>`+ans(`Initial rate (first 10 min): run 1 ${f3(S1s.r0*1000)} mM/min, run 2 ${f3(S2s.r0*1000)} mM/min. With rate = k[S₂O₈²⁻][I⁻]ⁿ, n = ln[(r₂/r₁)/(a₂/a₁)] / ln([I⁻]₂/[I⁻]₁) = <b>${f3(m)}</b>.`)+
+      `<p class="note">[I⁻] changes by only ${f3((S2s.I0/S1s.I0-1)*100)} % between the runs, so n is uncertain. A small error in either rate moves it a lot.</p>`;
+  }
+  h+=`<p class="note" style="margin-top:10px">a − x is proportional to V∞ − Vt: each 10 mL aliquot holds (V∞ − Vt)·c(Na₂S₂O₃)/2 mmol of persulphate. Run is recognised from the iodide concentration in the sampled flask.</p>`;
+  $('#nbBody').innerHTML=h;
+}
+function openNB(){renderNB();$('#nb').hidden=false}
+$('#nb').addEventListener('click',e=>{
+  if(e.target.id==='nb'||e.target.id==='nbClose'){$('#nb').hidden=true;return}
+  if(e.target.id==='nbClear'){NB.rows=[];saveNB();renderNB();return}
+  const d=e.target.closest('[data-del]');if(d){NB.rows.splice(+d.dataset.del,1);saveNB();renderNB()}
+});
+$('#nbBtn').onclick=openNB;
+
+buildLab();hint('Tap a bottle to open it');
+requestAnimationFrame(tick);
+</script>
+
+</body></html>
