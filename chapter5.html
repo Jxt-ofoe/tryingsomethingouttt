@@ -1,0 +1,745 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Viscosity Lab</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;700&display=swap">
+<style>
+/* Layout: one wide scrolling bench you handle directly; tiny top bar; notebook slides over it. */
+:root{
+  --bg:#e4ecef;--fg:#14232a;--ink:#14232a;--muted:#52646c;--panel:#fff;--line:#c9d6db;
+  --accent:#0c7683;--accent-ink:#fff;--accent-soft:#d6edf0;
+  --wall:#d6e3e8;--tile:#c2d1d8;--shelf:#b48f66;--shelfback:#bfc9ce;
+  --bench:#27333a;--cab:#cbd5d9;--cabline:#a5b1b7;--floor:#87949a;
+  --steel:#b3bcc2;--steel2:#7d8a92;--water:#7cc3dc;--tank:#a9ccd8;
+  --glass:rgba(214,238,247,.42);--glassline:#6b94a4;--label:#f6f8f9;--labelink:#1f2f37;
+  --board:#f5f8f9;--boardink:#17262d;
+  --head:"Space Grotesk",system-ui,sans-serif;--body:"Inter",system-ui,sans-serif;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#0f171b;--fg:#e4edf0;--ink:#e4edf0;--muted:#98aab2;--panel:#18242a;--line:#2c3b43;
+  --accent:#4cc3cf;--accent-ink:#06191c;--accent-soft:#17353a;
+  --wall:#1b272d;--tile:#25353c;--shelf:#7a5e3f;--shelfback:#243239;
+  --bench:#0e1519;--cab:#2a373e;--cabline:#1b262b;--floor:#0b1114;
+  --steel:#8b979e;--steel2:#5d6a72;--water:#2f86a3;--tank:#1b3a46;
+  --glass:rgba(150,200,220,.17);--glassline:#7aa6b6;--label:#dfe7ea;--labelink:#17262d;
+  --board:#cfd9dd;--boardink:#10202a;color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0f171b;--fg:#e4edf0;--ink:#e4edf0;--muted:#98aab2;--panel:#18242a;--line:#2c3b43;
+  --accent:#4cc3cf;--accent-ink:#06191c;--accent-soft:#17353a;
+  --wall:#1b272d;--tile:#25353c;--shelf:#7a5e3f;--shelfback:#243239;
+  --bench:#0e1519;--cab:#2a373e;--cabline:#1b262b;--floor:#0b1114;
+  --steel:#8b979e;--steel2:#5d6a72;--water:#2f86a3;--tank:#1b3a46;
+  --glass:rgba(150,200,220,.17);--glassline:#7aa6b6;--label:#dfe7ea;--labelink:#17262d;
+  --board:#cfd9dd;--boardink:#10202a;color-scheme:dark}
+
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.45 var(--body);
+  padding-block:12px 20px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));
+  -webkit-user-select:none;user-select:none}
+.bar{flex-wrap:wrap;display:flex;align-items:center;gap:8px;max-width:1700px;margin:0 auto 10px;min-width:0}
+.bar h1{font:700 17px var(--head);margin:0;white-space:nowrap}
+#hint{flex:1;min-width:0;color:var(--muted);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transition:opacity .3s}
+.ib{flex:none;display:inline-flex;align-items:center;gap:6px;font:600 12.5px var(--body);padding:7px 11px;border-radius:999px;border:1px solid var(--line);background:var(--panel);color:var(--fg);cursor:pointer}
+.ib:hover{border-color:var(--accent)}
+.ib.pri{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.ib:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.zones{display:flex;gap:6px}
+.stage{max-width:1700px;margin:0 auto;border-radius:14px;border:1px solid var(--line);overflow-x:auto;overflow-y:hidden;height:clamp(420px,calc((100vw - 32px)*.4),78vh);background:var(--wall);scroll-behavior:smooth}
+@media(max-width:800px){.stage{height:min(74vh,640px)}}
+.stage.nosmooth{scroll-behavior:auto}
+svg#lab{display:block;height:100%;width:auto;aspect-ratio:2200/640}
+
+/* scene */
+.wall{fill:var(--wall)}.tileline{stroke:var(--tile);stroke-width:2;fill:none}
+.shelf{fill:var(--shelf)}.shelfback{fill:var(--shelfback)}
+.benchtop{fill:var(--bench)}.cab{fill:var(--cab)}.cabline{stroke:var(--cabline);stroke-width:2;fill:none}
+.floor{fill:var(--floor)}.steel{fill:var(--steel);stroke:var(--steel2);stroke-width:1}.steel2{fill:var(--steel2)}
+.tank{fill:var(--tank)}.watr{fill:var(--water)}
+.gl{fill:var(--glass);stroke:var(--glassline);stroke-width:1.5}
+.lab{fill:var(--label)}.lt{fill:var(--labelink);font:600 9px var(--body);text-anchor:middle}
+.rd{fill:var(--ink);font:600 10px var(--body)}
+.board{fill:var(--board);stroke:var(--steel2);stroke-width:2}.bt{fill:var(--boardink);font-family:var(--body)}
+.plaque{fill:var(--muted);font:600 11px var(--body);letter-spacing:.22em;text-anchor:middle}
+.hit{fill:transparent}.shd{fill:rgba(0,0,0,.2)}
+.obj{cursor:grab;touch-action:none}.obj.fixed{cursor:default}.obj.can{cursor:pointer}
+.obj.drag{cursor:grabbing}
+.obj:hover .gl{stroke:var(--accent)}
+.rec{cursor:pointer}
+#fx{pointer-events:none}#fx .rec{pointer-events:all}
+@media (prefers-reduced-motion:reduce){.stage{scroll-behavior:auto}}
+
+/* notebook */
+.modal{position:fixed;inset:0;background:rgba(5,12,16,.55);display:flex;align-items:center;justify-content:center;padding:16px;z-index:20}
+.modal[hidden]{display:none}
+.card{width:min(560px,100%);max-height:90vh;overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px}
+.card .top{display:flex;align-items:center;gap:8px;margin-bottom:10px}
+.seg{display:flex;background:var(--bg);border-radius:999px;padding:3px;gap:2px;flex:1}
+.seg button{flex:1;border:0;background:transparent;color:var(--muted);font:600 13px var(--body);padding:6px 10px;border-radius:999px;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--panel);color:var(--fg);box-shadow:0 1px 2px rgba(0,0,0,.2)}
+table{width:100%;border-collapse:collapse;margin:6px 0 12px;font-variant-numeric:tabular-nums}
+th,td{padding:6px 8px;text-align:right;border-bottom:1px solid var(--line);font-size:13px}
+th:first-child,td:first-child{text-align:left}
+th{color:var(--muted);font-weight:600;font-size:12px}
+td button{border:0;background:transparent;color:var(--fg);font:inherit;cursor:pointer;padding:0}
+td button:hover{color:var(--accent)}
+.sum{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px}
+.sum div{background:var(--bg);border-radius:10px;padding:8px 10px}
+.sum b{display:block;font:700 17px var(--head)}
+.sum span{font-size:12px;color:var(--muted)}
+.empty{color:var(--muted);text-align:center;padding:6px}
+.tip{position:fixed;z-index:15;max-width:250px;background:var(--panel);color:var(--fg);border:1px solid var(--line);border-radius:10px;padding:8px 10px;font:500 12.5px/1.4 var(--body);pointer-events:none;box-shadow:0 4px 14px rgba(0,0,0,.25)}
+.tip b{display:block;margin-bottom:2px}
+</style>
+<style>
+#hint{flex:1 1 220px}
+.ib[aria-pressed="true"]{background:var(--accent-soft);border-color:var(--accent)}
+.chart{width:100%;height:auto;display:block;margin:4px 0 10px;background:var(--bg);border-radius:10px}
+.chart text{fill:var(--muted);font:500 11px var(--body)}
+.note{font-size:12.5px;color:var(--muted);margin:0 0 10px}
+</style>
+
+<div class="bar">
+  <h1>Viscosity Lab</h1>
+  <span id="hint" aria-live="polite"></span>
+  <span class="zones">
+    <button class="ib" data-go="0" aria-label="Go to the shelves">Shelves</button>
+    <button class="ib" data-go="1" aria-label="Go to the viscometer">Viscometer</button>
+    <button class="ib" data-go="2" aria-label="Go to the open work area">Work area</button>
+  </span>
+  <button class="ib" id="tsBtn" aria-label="Time speed">Time ×5</button>
+  <button class="ib" id="autoBtn" aria-pressed="false" aria-label="Automatic timer">Auto timer</button>
+  <button class="ib pri" id="nbBtn" aria-label="Open notebook">Notebook</button>
+  <button class="ib" id="resetBtn" aria-label="Reset the lab">Reset</button>
+</div>
+<div class="stage" id="stage"><svg id="lab" viewBox="0 0 2200 640" role="img" aria-label="Interactive viscosity laboratory bench"></svg></div>
+
+<div class="modal" id="nb" hidden>
+  <div class="card" role="dialog" aria-label="Notebook">
+    <div class="top"><b style="font:700 16px var(--head);flex:1">Notebook</b><button class="ib" id="nbClear" aria-label="Clear all readings">Clear all</button><button class="ib" id="nbClose" aria-label="Close notebook">Close</button></div>
+    <div id="nbBody"></div>
+  </div>
+</div>
+
+<div class="tip" id="tip" hidden></div>
+<script>
+/* ================= basics ================= */
+const NS='http://www.w3.org/2000/svg',$=s=>document.querySelector(s);
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),lerp=(a,b,t)=>a+(b-a)*t;
+const hex=c=>[1,3,5].map(i=>parseInt(c.slice(i,i+2),16));
+const BENCH=440,S1=160,S2=300,STANDX=1280,WORLD=2200;
+const svg=$('#lab'),stage=$('#stage');
+
+/* ================= chemistry ================= */
+/* Real glycerol-water data at 20 C by mass %: viscosity (mPa s) and density (g/cm3). ln(eta) and rho are interpolated linearly. */
+const GW_E=[1.002,1.31,1.76,2.5,3.72,6,10.8,22.5,60.1,219,1410];
+const GW_R=[.9982,1.0221,1.0467,1.0719,1.0977,1.1239,1.1504,1.1769,1.2034,1.2299,1.2613];
+function gwProps(w){const x=clamp(w*100,0,100),i=Math.min(9,Math.floor(x/10)),t=(x-i*10)/10;
+  return{eta:Math.exp(lerp(Math.log(GW_E[i]),Math.log(GW_E[i+1]),t)),rho:lerp(GW_R[i],GW_R[i+1],t)}}
+const SP={g:{n:'Glycerol',rho:1.2613,eta:1410,M:92.09,col:'#e6eef1'},w:{n:'Water',rho:.9982,eta:1.002,col:'#cbe6f1'},
+  c:{n:'Chromic–sulphuric acid',rho:1.8,eta:15,col:'#a34d10'},a:{n:'Acetone',rho:.79,eta:.32,col:'#e3eef2'}};
+const KS=['g','w','c','a'];
+const vol=sp=>KS.reduce((s,k)=>s+sp[k],0);
+const emptySp=()=>({g:0,w:0,c:0,a:0});
+function colorOf(sp,V){
+  let w=[0,0,0],tot=0;
+  KS.forEach(k=>{const f=sp[k]/V*(k==='c'?12:1),c=hex(SP[k].col);for(let i=0;i<3;i++)w[i]+=c[i]*f;tot+=f});
+  return'rgb('+w.map(x=>Math.round(x/tot)).join(',')+')';
+}
+/* what a vessel holds: volume, viscosity, density, glycerol molarity, colour. Volumes are taken as additive. */
+function props(sp){
+  const V=vol(sp);
+  if(V<=1e-9)return{V:0,eta:1.002,rho:.9982,C:0,col:SP.w.col};
+  const mg=sp.g*SP.g.rho,mw=sp.w*SP.w.rho,aq=sp.g+sp.w,gw=gwProps(mg+mw>0?mg/(mg+mw):0),parts=[];
+  if(aq>0)parts.push([aq,gw.eta,gw.rho]);
+  ['c','a'].forEach(k=>{if(sp[k]>0)parts.push([sp[k],SP[k].eta,SP[k].rho])});
+  let le=0,rho=0;for(const[v,e,r]of parts){le+=v/V*Math.log(e);rho+=v/V*r}
+  return{V,eta:Math.exp(le),rho,C:mg/SP.g.M/(V/1000),col:colorOf(sp,V)};
+}
+/* ---- Ostwald viscometer ----
+   t = k * eta / rho (flow time between the two marks). A greasy, unwashed tube scatters the time. */
+const T_REF=60,TS_LIST=[1,5,10];let TS=5;
+function flowTime(o){
+  const p=props(o.sp);
+  return T_REF*(p.eta/1.002)/(p.rho/.9982)*(1-.012*(p.V-10))*(1+o.dirt*(.06+.1*o.rnd));
+}
+/* left-arm meniscus u (mL held in the left arm) and right-arm volume map to heights; marks A (top of bulb) and B (bottom of bulb) */
+const VU={A:3.5,B:.5,MAX:3.9,L0:.35},YA=-172,YB=-108,YCH=-13;
+const yL=u=>u<=VU.B?lerp(YCH,YB,u/VU.B):u<=VU.A?lerp(YB,YA,(u-VU.B)/(VU.A-VU.B)):lerp(YA,-232,(u-VU.A)/.7);
+const yR=v=>v<=9?-8-v*6.2:-63.8-(v-9)*16;
+function restU(V){
+  let lo=0,hi=Math.max(0,V-VU.L0);
+  for(let i=0;i<40;i++){const m=(lo+hi)/2;(yL(m)<yR(V-VU.L0-m))?hi=m:lo=m}
+  return(lo+hi)/2;
+}
+
+/* ================= objects ================= */
+const objs=[],byId={};let nid=0;const layers={};
+const CAP={flask:100,cyl:26,vis:15},FILM={flask:.3,cyl:.2,vis:.4};
+const RB={
+  g:{k:'g',w:56,h:96,col:SP.g.col,capc:'#3a3f46',tag:['Glycerol'],vol:500},
+  c:{k:'c',w:56,h:96,col:SP.c.col,capc:'#b1403a',tag:['Chromic–','sulphuric','acid'],vol:500,haz:1},
+  a:{k:'a',w:56,h:96,col:SP.a.col,capc:'#3a3f46',tag:['Acetone'],vol:500},
+  w:{k:'w',w:62,h:104,col:SP.w.col,capc:'#3a3f46',tag:['Distilled','H₂O'],vol:1e9,inf:1}
+};
+function mk(type,x,y,p={}){
+  const o=Object.assign({id:++nid,type,x,y,ta:0,tilt:0,wob:0,dirty:1,open:false},p);
+  if(['flask','cyl','vis'].includes(type))o.sp=emptySp();
+  byId[o.id]=o;objs.push(o);
+  o.g=document.createElementNS(NS,'g');
+  o.g.setAttribute('class','obj'+(o.fixed?' fixed':'')+(o.tap?' can':''));o.g.dataset.id=o.id;
+  layers.items.appendChild(o.g);return o;
+}
+const GEO={rb:o=>o.h+14,flask:()=>76,cyl:()=>103,vis:()=>248,pip:o=>o.L};
+const mouthH=o=>o.rb?GEO.rb(o):(GEO[o.type]?GEO[o.type](o):0);
+const HGT={flask:76,cyl:100,vis:248},WID={flask:58,cyl:30,vis:110,pip:26};
+const hOf=o=>o.rb?o.h:(o.L||HGT[o.type]||60),wOf=o=>o.rb?o.w:(WID[o.type]||40);
+function place(o){
+  let tr=`translate(${o.x.toFixed(1)} ${o.y.toFixed(1)})`;
+  if(Math.abs(o.ta)>.3)tr+=` rotate(${o.ta.toFixed(1)} 0 ${-mouthH(o)})`;
+  o.g.setAttribute('transform',tr);
+}
+
+/* ---------- drawing ---------- */
+const gloss=(x,y,w,h,r=6)=>`<rect x="${x+3}" y="${y+4}" width="${Math.max(4,w*.22)}" height="${h-8}" rx="${r}" fill="url(#gloss)" pointer-events="none"/>`;
+const lblBox=(x,y,w,lines)=>`<rect class="lab" x="${x}" y="${y}" width="${w}" height="${lines.length*11+5}" rx="2"/>`+lines.map((t,i)=>`<text class="lt" x="${x+w/2}" y="${y+11+i*11}">${t}</text>`).join('');
+function hazard(x,y,s=1){return`<path d="M${x} ${y-9*s}L${x+10*s} ${y+8*s}H${x-10*s}Z" fill="#f1c40f" stroke="#222" stroke-width="1.6" stroke-linejoin="round"/><text x="${x}" y="${y+6*s}" text-anchor="middle" style="font:700 ${11*s}px var(--head);fill:#222">!</text>`}
+function drawRB(o){
+  const w=o.w,h=o.h,nw=Math.max(18,w*.42),lv=o.inf?.82:clamp(o.vol/500,0,1)*.86,lh=lv*(h-8);
+  let s=`<rect class="hit" x="${-w/2-8}" y="${-h-30}" width="${w+16}" height="${h+32}"/><ellipse class="shd" cx="0" cy="1" rx="${w*.55}" ry="4"/>`;
+  if(lh>.5)s+=`<rect x="${-w/2+3}" y="${-lh-2}" width="${w-6}" height="${lh}" rx="5" fill="${o.col}" opacity=".95"/>`;
+  s+=`<rect class="gl" x="${-w/2}" y="${-h}" width="${w}" height="${h}" rx="10"/><rect class="gl" x="${-nw/2}" y="${-h-12}" width="${nw}" height="13"/>`;
+  s+=lblBox(-w/2+4,-h*.66,w-8,o.tag);
+  if(o.haz)s+=hazard(0,-h*.2,.9);
+  if(o.open)s+=`<g transform="translate(${w/2+14},${-h-30}) rotate(32)"><rect x="${-nw/2-2}" y="-6" width="${nw+4}" height="12" rx="3" fill="${o.capc}"/></g>`;
+  else s+=`<rect x="${-nw/2-2}" y="${-h-22}" width="${nw+4}" height="11" rx="3" fill="${o.capc}"/>`;
+  return s+gloss(-w/2,-h,w,h,8);
+}
+function flaskPath(w,h){const nw=w*.26,bh=h*.68;return`M${-nw/2} ${-h}H${nw/2}V${-bh}L${w/2} -2Q${w/2} 0 ${w/2-3} 0H${-w/2+3}Q${-w/2} 0 ${-w/2} -2L${-nw/2} ${-bh}Z`}
+function flaskLiq(w,h,lvl){const nw=w*.26,bh=h*.68,yl=-lvl*bh,hw=nw/2+(w/2-nw/2)*((yl+bh)/bh);return`${-hw},${yl} ${hw},${yl} ${w/2-1},-2 ${-w/2+1},-2`}
+/* exact volume-to-height for the 100 mL conical flask body (frustum): 100 mL sits at the top of the body */
+const CON={R:28,r:7.28,bh:51.68};
+const conVol=y=>{const d=CON.R-CON.r;return Math.PI*y*(CON.R*CON.R-CON.R*d*y/CON.bh+d*d*y*y/(3*CON.bh*CON.bh))};
+const CON_MAX=conVol(CON.bh);
+function conY(v){const t=clamp(v/100,0,1)*CON_MAX;let lo=0,hi=CON.bh;for(let i=0;i<40;i++){const m=(lo+hi)/2;conVol(m)>t?hi=m:lo=m}return lo}
+const CYL_PX=3.68;                                    /* px per mL in the 25 mL cylinder */
+const fm=v=>v<10?v.toFixed(2):v.toFixed(1);
+function drawFlask(o){
+  const w=56,h=76,p=props(o.sp),y=conY(p.V);
+  let s=`<rect class="hit" x="-36" y="-84" width="72" height="88"/><ellipse class="shd" cx="0" cy="1" rx="34" ry="4"/>`;
+  if(p.V>.005)s+=`<polygon class="liq" data-y="${-y}" points="${flaskLiq(w,h,Math.max(y/CON.bh,.02))}" fill="${p.col}" opacity=".95"/>`;
+  s+=`<path class="gl" d="${flaskPath(w,h)}"/>`;
+  [25,50,75,100].forEach(v=>{const yy=-conY(v),hw=CON.R-(CON.R-CON.r)*(-yy)/CON.bh;s+=`<path d="M${-hw+2} ${yy}h7" stroke="var(--glassline)" stroke-width="1.2"/>`+(v%50===0?`<text class="rd" x="${-hw+11}" y="${yy+3}" style="font-size:7px;opacity:.7">${v}</text>`:'')});
+  return s+gloss(-w/2,-h,w,h,10);
+}
+function drawCyl(o){
+  const h=100,p=props(o.sp),lh=p.V*CYL_PX;
+  let s=`<rect class="hit" x="-24" y="-128" width="48" height="132"/><ellipse class="shd" cx="0" cy="1" rx="18" ry="3"/>`;
+  if(p.V>.005)s+=`<rect class="liq" data-y="${-lh-3}" x="-8" y="${-lh-3}" width="16" height="${lh}" fill="${p.col}" opacity=".92"/>`;
+  s+=`<rect class="gl" x="-10" y="${-h-3}" width="20" height="${h+3}" rx="2"/><ellipse class="gl" cx="0" cy="-1" rx="17" ry="3.5"/>`;
+  for(let v=1;v<=25;v++){const y=-v*CYL_PX-3,l=v%5===0?9:(v%1===0?4:0);s+=`<path d="M${10-l} ${y}H10" stroke="var(--glassline)" stroke-width="1"/>`;if(v%5===0)s+=`<text class="rd" x="-13" y="${y+3}" text-anchor="end" style="font-size:7.5px;opacity:.75">${v}</text>`}
+  if(p.V>0)s+=`<text class="rd" x="14" y="${-lh-2}" style="font-size:11px">${p.V.toFixed(1)}</text>`;
+  return s+gloss(-10,-h-3,20,h,3);
+}
+const sw={run:0,t:0,rec:0,auto:0,done:0};
+function drawVis(o){
+  const p=props(o.sp),V=p.V,u=o.u==null?restU(V):o.u,yl=yL(u),yr=yR(clamp(V-VU.L0-u,0,99)),id='vc'+o.id,f=`fill="${p.col}" opacity=".93"`,gn='fill="none" class="gl"';
+  let s=`<rect class="hit" x="-92" y="-278" width="114" height="282"/><ellipse class="shd" cx="-34" cy="1" rx="62" ry="4"/>`;
+  if(V>.005){
+    s+=`<clipPath id="${id}L"><rect x="-100" y="${yl}" width="64" height="300"/></clipPath><clipPath id="${id}R"><rect x="-30" y="${yr}" width="60" height="300"/></clipPath>`;
+    s+=`<rect x="-76" y="-13" width="84" height="9" ${f}/>`;
+    s+=`<g clip-path="url(#${id}L)"><rect x="-76" y="-232" width="7" height="228" ${f}/><ellipse cx="-72.5" cy="-140" rx="15" ry="32" ${f}/></g>`;
+    s+=`<g clip-path="url(#${id}R)"><rect x="-8" y="-248" width="16" height="244" ${f}/><ellipse cx="0" cy="-34" rx="24" ry="30" ${f}/></g>`;
+  }
+  s+=`<rect ${gn} x="-76" y="-232" width="7" height="228"/><ellipse ${gn} cx="-72.5" cy="-140" rx="15" ry="32"/><rect ${gn} x="-8" y="-248" width="16" height="244"/><ellipse ${gn} cx="0" cy="-34" rx="24" ry="30"/><rect ${gn} x="-76" y="-13" width="84" height="9"/>`;
+  s+=`<path d="M-92 ${YA}H-54" stroke="#c0392b" stroke-width="1.8"/><text class="rd" x="-100" y="${YA+4}" style="font-size:11px">A</text><path d="M-92 ${YB}H-54" stroke="#c0392b" stroke-width="1.8"/><text class="rd" x="-100" y="${YB+4}" style="font-size:11px">B</text>`;
+  if(o.dirt>.2)s+=[[-72,-60],[-73,-188],[-80,-150],[-64,-122],[0,-200],[3,-90],[-10,-30],[-20,-48],[-72,-215]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="1.4" fill="#6b6a62" opacity=".75"/>`).join('');
+  const sq=o.held?.7:1;
+  s+=`<path d="M-72.5 -232V-250" stroke="var(--steel2)" stroke-width="4"/><g data-act="suck" style="cursor:pointer"><ellipse cx="-72.5" cy="${-262+(1-sq)*8}" rx="13" ry="${13*sq}" fill="#c0392b" stroke="#7d241b" stroke-width="1.5"/><circle cx="-72.5" cy="-262" r="24" fill="transparent"/></g>`;
+  return s+gloss(-86,-190,16,120,6);
+}
+function drawPip(o){
+  const L=o.L,f=vol(o.sp);
+  let s=`<rect class="hit" x="-12" y="${-L-18}" width="24" height="${L+22}"/>`;
+  if(f>.001){const c=props(o.sp).col,yt=-12-10.4*f;
+    s+=`<rect x="-2.6" y="${yt}" width="5.2" height="${Math.max(0,-yt-5)}" fill="${c}" opacity=".95"/><path d="M-2.6 -5L0 1L2.6 -5Z" fill="${c}"/><text class="rd" x="8" y="${yt+3}" style="font-size:9px">${f.toFixed(2)}</text>`}
+  s+=`<rect class="gl" x="-3.4" y="${-L+8}" width="6.8" height="${L-14}"/><path class="gl" d="M-3.4 -6L0 2L3.4 -6Z"/><ellipse cx="0" cy="${-L+1}" rx="6" ry="9" fill="#c0392b"/>`;
+  for(let m=0;m<=10;m++){const y=-116+m*10.4;s+=`<path d="M3.4 ${y}h${m%5?3:6}" stroke="var(--glassline)" stroke-width="1"/>`+(m%5===0?`<text class="rd" x="-5" y="${y+3}" text-anchor="end" style="font-size:7px;opacity:.8">${m}</text>`:'')}
+  return s;
+}
+function drawWatch(){
+  const run=sw.run;
+  return`<rect class="steel" x="540" y="398" width="136" height="42" rx="7"/><rect x="548" y="404" width="74" height="26" rx="4" fill="#0b1519"/>`+
+  `<text x="585" y="423" text-anchor="middle" style="font:600 15px ui-monospace,monospace;fill:#8be0a0">${sw.t.toFixed(1)} s</text>`+
+  `<g data-act="sw" style="cursor:pointer"><circle cx="636" cy="418" r="10" fill="${run?'#d1453b':'#2e9e5b'}"/>${run?'<rect x="631.5" y="413.5" width="9" height="9" fill="#fff"/>':'<path d="M633 413L642 418L633 423Z" fill="#fff"/>'}<circle cx="636" cy="418" r="14" fill="transparent"/></g>`+
+  `<g data-act="swr" style="cursor:pointer"><circle cx="662" cy="418" r="8" class="steel2"/><path d="M658 418a4 4 0 1 1 1.5 3.2" stroke="#fff" stroke-width="1.8" fill="none"/><circle cx="662" cy="418" r="12" fill="transparent"/></g>`;
+}
+function drawBook(){
+  return`<rect class="hit" x="702" y="396" width="80" height="44"/><path d="M706 438L742 426V402L706 410Z" fill="var(--board)" stroke="var(--steel2)" stroke-width="1.5"/><path d="M778 438L742 426V402L778 410Z" fill="var(--board)" stroke="var(--steel2)" stroke-width="1.5"/>`+
+  `<path d="M714 414L734 408M714 421L734 415M714 428L734 422M750 408L770 414M750 415L770 421" stroke="var(--steel)" stroke-width="1.3"/><path d="M756 402v-8l5 4 5-4v10" fill="var(--accent)"/>`;
+}
+function drawWaste(o){
+  const V=vol(o.sp),lh=Math.min(90,V*.4),acid=o.kind==='acid';
+  let s=`<rect class="hit" x="-40" y="-130" width="80" height="132"/><ellipse class="shd" cx="0" cy="1" rx="38" ry="4"/>`;
+  if(lh>1)s+=`<rect x="-30" y="${-lh-2}" width="60" height="${lh}" rx="10" fill="${props(o.sp).col}" opacity=".85"/>`;
+  s+=`<rect class="gl" x="-32" y="-104" width="64" height="104" rx="12"/><rect class="gl" x="-14" y="-116" width="28" height="13"/><rect x="-18" y="-126" width="36" height="12" rx="3" fill="${acid?'#8a2d28':'#3a6f9a'}"/>`;
+  if(acid)s+=hazard(0,-58,1.1);
+  s+=lblBox(-26,-40,52,acid?['ACID','WASTE']:['SOLVENT','WASTE']);
+  return s+gloss(-32,-104,64,104,10);
+}
+const DRAW={rb:drawRB,flask:drawFlask,cyl:drawCyl,vis:drawVis,pip:drawPip,watch:drawWatch,book:drawBook,waste:drawWaste};
+function redraw(o){o.g.innerHTML=(o.rb?DRAW.rb:DRAW[o.type])(o);place(o);o.dirty=0}
+
+/* ================= static background ================= */
+function bgSvg(){
+  let s=`<defs><linearGradient id="gloss" x1="0" x2="1"><stop offset="0" stop-color="#fff" stop-opacity=".6"/><stop offset=".6" stop-color="#fff" stop-opacity="0"/></linearGradient>`+
+  `<pattern id="tiles" width="64" height="40" patternUnits="userSpaceOnUse"><rect width="64" height="40" class="wall"/><path d="M0 0H64M0 0V40" class="tileline"/></pattern></defs>`;
+  s+=`<rect width="${WORLD}" height="440" fill="url(#tiles)"/>`;
+  s+=`<rect x="22" y="22" width="496" height="290" class="shelfback"/><rect x="16" y="10" width="508" height="12" rx="2" class="shelf"/><rect x="16" y="10" width="9" height="302" class="shelf"/><rect x="515" y="10" width="9" height="302" class="shelf"/>`+
+     `<rect x="16" y="${S1}" width="508" height="8" class="shelf"/><rect x="16" y="${S2}" width="508" height="8" class="shelf"/><text class="plaque" x="460" y="40">REAGENTS</text>`;
+  s+=`<rect class="board" x="590" y="30" width="400" height="130" rx="4"/><text class="bt" x="610" y="56" font-size="11" font-weight="700" letter-spacing="1.5">VISCOSITY MEASUREMENTS</text>`+
+     `<text class="bt" x="610" y="86" font-size="15">η/η₀ = 1 + 2.5 f</text><text class="bt" x="610" y="110" font-size="15">η/η₀ = 1 + 6.3×10²¹ r³ C</text><text class="bt" x="610" y="136" font-size="15">η/η₀ = t·d / (t₀·d₀)</text>`;
+  s+=`<rect class="benchtop" x="0" y="440" width="${WORLD}" height="26"/><rect class="cab" x="0" y="466" width="${WORLD}" height="154"/><rect class="floor" x="0" y="620" width="${WORLD}" height="20"/>`;
+  for(let i=0;i<11;i++){const x=i*200;s+=`<rect class="cabline" x="${x+6}" y="472" width="188" height="28" rx="2"/><rect class="steel2" x="${x+78}" y="482" width="44" height="5" rx="2"/><rect class="cabline" x="${x+6}" y="506" width="188" height="106" rx="2"/><rect class="steel2" x="${x+92}" y="516" width="16" height="5" rx="2"/>`}
+  s+=`<rect class="steel2" x="${STANDX-96}" y="426" width="212" height="14" rx="4"/><rect class="steel2" x="${STANDX+86}" y="110" width="9" height="318"/><rect class="steel" x="${STANDX+4}" y="292" width="88" height="6"/><rect class="steel" x="${STANDX+80}" y="284" width="21" height="22" rx="3"/>`;
+  s+=`<rect x="1560" y="436" width="600" height="5" rx="2" fill="var(--steel)" opacity=".55"/><text class="plaque" x="1860" y="428" style="opacity:.55">WORK AREA</text>`;
+  return s;
+}
+const frontSvg=()=>`<rect class="steel" x="${STANDX-14}" y="287" width="28" height="16" rx="3"/><rect class="steel2" x="${STANDX-14}" y="295" width="28" height="3"/><circle class="steel2" cx="${STANDX}" cy="280" r="4"/>`;
+
+/* ================= build ================= */
+let watchO=null,bookO=null,visO=null,firstOpen=false,firstPour=false,firstSuck=false;
+function mkRB(kind,x,y){return mk('rb',x,y,Object.assign({rb:kind,tap:1},RB[kind]))}
+layers.bg=document.createElementNS(NS,'g');layers.items=document.createElementNS(NS,'g');layers.front=document.createElementNS(NS,'g');layers.fx=document.createElementNS(NS,'g');layers.fx.id='fx';
+[layers.bg,layers.items,layers.front,layers.fx].forEach(g=>svg.appendChild(g));layers.front.setAttribute('pointer-events','none');
+function buildLab(){
+  layers.bg.innerHTML=bgSvg();layers.front.innerHTML=frontSvg();layers.items.innerHTML='';layers.fx.innerHTML='';
+  objs.length=0;Object.keys(byId).forEach(k=>delete byId[k]);
+  sw.run=0;sw.t=0;sw.rec=0;sw.done=0;
+  watchO=mk('watch',0,0,{fixed:1});bookO=mk('book',0,0,{fixed:1,tap:1});
+  mk('waste',860,BENCH,{fixed:1,kind:'acid',sp:emptySp()});mk('waste',945,BENCH,{fixed:1,kind:'gen',sp:emptySp()});
+  mkRB('g',62,S1);mkRB('c',135,S1);mkRB('a',208,S1);mkRB('w',295,S1);
+  [58,128,198,268].forEach(x=>mk('flask',x,S2));
+  mk('cyl',338,S2);
+  [395,425].forEach(x=>mk('pip',x,S2,{L:126,vol:10,sp:emptySp(),src:null,lock:0,still:0}));
+  visO=mk('vis',STANDX,BENCH-14,{clamped:1,dirt:1,rnd:.5,u:null,held:0,tAB:60,fell:0});
+}
+
+/* ================= pouring ================= */
+const isCont=o=>['flask','cyl','vis'].includes(o.type),BOARDS=[S1,S2],OMEGA=170;
+function openingOf(t){
+  switch(t.type){
+    case'flask':return{x:t.x,y:t.y-76,w:26};
+    case'cyl':return{x:t.x,y:t.y-103,w:18};
+    case'vis':return{x:t.x,y:t.y-248,w:14};
+    case'waste':return{x:t.x,y:t.y-116,w:34};
+  }
+  return null;
+}
+const shelfBetween=(x,y0,y1)=>x>=14&&x<=526&&BOARDS.some(b=>y0<=b&&y1>=b+2);
+const hasContent=o=>o.rb?(o.inf||o.vol>.01):isCont(o)&&vol(o.sp)>.01;
+function canPour(s,t){
+  if(t===s||!openingOf(t))return false;
+  if(s.rb&&!s.open)return false;
+  if(s.type==='vis'&&s.clamped)return false;
+  if(t.type==='waste')return!s.rb;
+  return true;
+}
+const GEOM={flask:[28,76],cyl:[10,100],vis:[8,248]},POUR_Q={g:20,c:16,a:24,w:22,flask:22,cyl:10,vis:5};
+const etaOf=s=>s.rb?SP[s.rb].eta:props(s.sp).eta;
+const viscF=s=>clamp(Math.pow(1.002/etaOf(s),.45),.08,1.5);
+function geomOf(s){
+  if(s.rb)return{r:s.w/2,H:s.h,fill:s.inf?80:s.vol,cap:s.inf?100:500,q:POUR_Q[s.rb]};
+  const D=GEOM[s.type];return{r:D[0],H:D[1],fill:vol(s.sp),cap:CAP[s.type],q:POUR_Q[s.type]};
+}
+/* the liquid reaches the rim when tan(theta) = (1-f)H/r; past that angle the flow grows with the head */
+const critAngle=g=>{const f=clamp(g.fill/g.cap,0,1);return Math.min(85,Math.atan(((1-f)*g.H)/g.r)*180/Math.PI)};
+function pourFlow(s){
+  const g=geomOf(s),thc=critAngle(g),th=Math.abs(s.ta);
+  if(Math.sign(s.ta)!==s.dir||th<=thc+1)return 0;
+  if(!s.rb&&vol(s.sp)-FILM[s.type]<=.001)return 0;
+  const x=clamp((th-thc)/(105-thc),0,1);
+  return g.q*Math.pow(x,.6)*Math.min(1,.2+Math.sqrt(Math.max(g.fill,0)/6))*viscF(s);
+}
+function tiltTarget(s,r,dir){
+  const thc=critAngle(geomOf(s)),my=s.y-mouthH(s),d=clamp((my-(r.y-110))/90,0,1);
+  return dir*Math.min(105,thc+14+55*d);
+}
+function lipOf(s,dir,th){
+  const nw=s.rb?Math.max(18,s.w*.42):({flask:18,cyl:20,vis:14}[s.type]||20),a=th*Math.PI/180;
+  return{x:s.x+dir*(nw/2)*Math.cos(a),y:s.y-mouthH(s)+(nw/2)*Math.sin(a)};
+}
+const isDrag=o=>drag&&drag.o===o;
+function findTarget(s){
+  const mx=s.x,my=s.y-mouthH(s);let best=null,bd=1e9;
+  for(const t of objs){
+    if(t===s||isDrag(t))continue;const r=openingOf(t);if(!r)continue;
+    const dx=Math.abs(mx-r.x);
+    if(dx>r.w/2+16||my>r.y+16||my<r.y-(s.type==='vis'?260:100)||dx>=bd||!canPour(s,t)||shelfBetween(mx,my,r.y))continue;
+    best=t;bd=dx;
+  }
+  return best;
+}
+function whyNot(s){
+  const mx=s.x,my=s.y-mouthH(s);
+  for(const t of objs){
+    if(t===s||isDrag(t))continue;const r=openingOf(t);if(!r)continue;
+    if(Math.abs(mx-r.x)>r.w/2+16||my>r.y+16||my<r.y-(s.type==='vis'?260:100))continue;
+    if(s.rb&&!s.open)return'Tap the bottle to open it first';
+    if(shelfBetween(mx,my,r.y))return'The shelf is in the way';
+    if(t.type==='waste'&&s.rb)return'Pour stock into a flask, not the waste bottle';
+    if(!canPour(s,t))return'That can’t be poured in there';
+    if(!s.rb&&vol(s.sp)-FILM[s.type]<=.001)return'Only a clinging film is left in there';
+  }
+  return null;
+}
+const freeOf=t=>t.type==='waste'?1e9:CAP[t.type]-vol(t.sp);
+/* pour out from the top: the mixture leaves in proportion, except for a thin film that clings to the glass */
+function take(s,dv){
+  if(s.rb){const t=s.inf?dv:Math.min(dv,s.vol);if(t<=0)return null;if(!s.inf)s.vol-=t;return{[s.rb]:t}}
+  const V=vol(s.sp),av=V-(FILM[s.type]||0);if(av<=1e-6)return null;
+  const t=Math.min(dv,av),f=t/V,c={};for(const k of KS){c[k]=s.sp[k]*f;s.sp[k]-=c[k]}return c;
+}
+function give(t,c){for(const k of KS)t.sp[k]+=c[k]||0}
+function moveLiquid(s,t,dv){
+  dv=Math.min(dv,freeOf(t));if(dv<=1e-6)return 0;
+  const c=take(s,dv);if(!c)return 0;give(t,c);s.dirty=t.dirty=1;return KS.reduce((a,k)=>a+(c[k]||0),0);
+}
+function streamColor(s){return s.rb?SP[s.rb].col:props(s.sp).col}
+function surfaceY(t){
+  const V=t.type==='waste'?vol(t.sp):vol(t.sp);
+  if(t.type==='waste')return t.y-(V>.01?Math.min(90,V*.4)+2:6);
+  if(V<=.01)return t.y-2;
+  if(t.type==='flask')return t.y-conY(V);
+  if(t.type==='cyl')return t.y-3-V*CYL_PX;
+  if(t.type==='vis'){const u=t.u==null?restU(V):t.u;return t.y+yR(clamp(V-VU.L0-u,0,99))}
+  return t.y-2;
+}
+const streams=[],fxInfo=[];
+function doPour(s,t,r,dir,dt,now){
+  s.dir=dir;let Q=pourFlow(s);if(Q<=0)return;
+  Q=Math.min(Q,t.type==='vis'?6:t.type==='cyl'?12:99);
+  const lip=lipOf(s,dir,Math.abs(s.ta)),landX=clamp(lip.x+dir*clamp(Q*.35,2,14),r.x-r.w/2+3,r.x+r.w/2-3),y1=Math.max(surfaceY(t),lip.y+8);
+  if(freeOf(t)<1e-3){fxInfo.push({t,full:1});return}
+  const moved=moveLiquid(s,t,Q*dt);
+  if(moved>0){
+    streams.push({x0:lip.x,y0:lip.y,x1:landX,y1,w:clamp(1.6+Q/12,2,7),col:streamColor(s),Q});
+    s.pouredNow=(s.pouredNow||0)+moved;fxInfo.push({t,s,full:0});
+    if(!firstPour){firstPour=true;hint('')}
+  }
+}
+
+/* ================= support and collisions ================= */
+function supportY(o,x=o.x,y=o.y){
+  if(o.type==='vis')return o.clamped?BENCH-14:BENCH;
+  if(x<=516){if(y<=S1+6)return S1;if(y<=S2+6)return S2}
+  return BENCH;
+}
+/* bench stretches that cannot hold an object: stopwatch, notebook, waste bottles, and the stand (for everything but the viscometer) */
+function keepOut(o){
+  const z=[[536,684],[696,786],[814,886],[899,971]];
+  if(o.type!=='vis')z.push([STANDX-100,STANDX+118]);
+  return z;
+}
+function freeX(o){
+  const w=wOf(o),onShelf=supportY(o)<BENCH-15&&o.x<=516;
+  const lo=onShelf?28+w/2:8+w/2,hi=onShelf?512-w/2:WORLD-8-w/2;
+  const others=objs.filter(p=>p!==o&&!p.fixed&&p.type!=='pip'&&!isDrag(p));
+  const ok=x=>{
+    if(x<lo||x>hi)return false;
+    const sy=supportY(o,x);
+    for(const p of others){const px=p.tx!=null?p.tx:p.x;if(Math.abs(supportY(p,px,p.y)-sy)>3)continue;if(Math.abs(x-px)<(w+wOf(p))/2+2)return false}
+    if(sy>=BENCH-15)for(const[a,b]of keepOut(o)){if(x+w/2>a&&x-w/2<b)return false}
+    return true};
+  for(let k=0;k<500;k++){for(const sg of[1,-1]){const x=o.x+sg*k*5;if(ok(x))return x}}
+  return o.x;
+}
+function settle(o){const fx=freeX(o);if(Math.abs(fx-o.x)>.5)o.tx=fx}
+
+/* ================= input ================= */
+let drag=null,held=0,lpT=0,hov=null,hovT=0,lastX=0,lastY=0,tipHide=0;
+const tip=$('#tip');
+function toWorld(cx,cy){const p=svg.createSVGPoint();p.x=cx;p.y=cy;const m=svg.getScreenCTM();return m?p.matrixTransform(m.inverse()):{x:0,y:0}}
+const front=o=>layers.items.appendChild(o.g);
+svg.addEventListener('touchstart',e=>{if(e.target.closest('.obj:not(.fixed)')||e.target.closest('[data-act]'))e.preventDefault()},{passive:false});
+function hideTip(){tip.hidden=true;clearTimeout(hovT);clearTimeout(tipHide)}
+function showTip(o,x,y){
+  const L=describe(o);if(!L)return;
+  tip.innerHTML=`<b>${L[0]}</b>`+L.slice(1).map(l=>`<div>${l}</div>`).join('');tip.hidden=false;
+  tip.style.left=Math.max(8,Math.min(innerWidth-tip.offsetWidth-8,x+14))+'px';tip.style.top=Math.max(8,Math.min(innerHeight-tip.offsetHeight-8,y+18))+'px';
+}
+function act(k,e){
+  if(k==='sw')toggleSW();
+  else if(k==='swr')resetSW();
+  else if(k==='rec')recordRun();
+  else if(k==='suck'){
+    if(!visO.clamped){hintOnce('Clamp the viscometer on the stand first');return}
+    held=1;visO.held=1;visO.dirty=1;try{svg.setPointerCapture(e.pointerId)}catch(_){}
+    if(!firstSuck){firstSuck=true;hint(visO.dirt>.5?'The tube looks greasy. Wash it with chromic–sulphuric acid first':'Hold the bulb to pull liquid above mark A, then let go')}
+  }
+}
+svg.addEventListener('pointerdown',e=>{
+  hideTip();
+  const a=e.target.closest('[data-act]');if(a){act(a.dataset.act,e);return}
+  const g=e.target.closest('.obj');if(!g)return;const o=byId[g.dataset.id];if(!o)return;
+  const w=toWorld(e.clientX,e.clientY);
+  drag={o,id:e.pointerId,ox:o.x-w.x,oy:o.y-w.y,cx:e.clientX,cy:e.clientY,sx:e.clientX,sy:e.clientY,t0:performance.now(),moved:false,speed:0,fixed:!!o.fixed};
+  try{svg.setPointerCapture(e.pointerId)}catch(_){}
+  clearTimeout(lpT);lpT=setTimeout(()=>{if(drag&&drag.o===o&&!drag.moved)showTip(o,drag.cx,drag.cy)},550);
+  if(!o.fixed){front(o);o.g.classList.add('drag');o.tx=null;o.pouredNow=0}
+});
+svg.addEventListener('pointermove',e=>{
+  lastX=e.clientX;lastY=e.clientY;
+  if(drag&&e.pointerId===drag.id){drag.cx=e.clientX;drag.cy=e.clientY;if(Math.hypot(e.clientX-drag.sx,e.clientY-drag.sy)>7){drag.moved=true;clearTimeout(lpT);hideTip()}return}
+  if(!drag&&e.pointerType==='mouse'){
+    const g=e.target.closest&&e.target.closest('.obj'),o=g?byId[g.dataset.id]:null;
+    if(o!==hov){hov=o;hideTip();if(o)hovT=setTimeout(()=>{if(hov===o&&!drag)showTip(o,lastX,lastY)},380)}
+  }
+});
+svg.addEventListener('pointerleave',()=>{hov=null;if(!drag)hideTip()});
+function endPtr(e){
+  clearTimeout(lpT);
+  if(held){held=0;visO.held=0;visO.dirty=1;return}
+  if(!drag||e.pointerId!==drag.id)return;
+  const d=drag;drag=null;const o=d.o;o.g.classList.remove('drag');
+  if(!tip.hidden){clearTimeout(tipHide);tipHide=setTimeout(hideTip,2500)}
+  if(!d.moved&&performance.now()-d.t0<400){tapObj(o);return}
+  if(d.fixed)return;
+  o.tilt=0;o.wob=0;o.still=0;o.dirty=1;
+  if(o.type==='pip')return;
+  if(o.type==='vis'){
+    if(Math.abs(o.x-STANDX)<90){o.x=STANDX;o.clamped=1;o.u=null;o.fell=0;hint('Clamped. Hold the red bulb to pull liquid above mark A')}
+    else{o.clamped=0;settle(o);hintOnce('Drag the viscometer back to the clamp to use it')}
+    return;
+  }
+  settle(o);
+}
+svg.addEventListener('pointerup',endPtr);svg.addEventListener('pointercancel',endPtr);
+function describe(o){
+  if(o.rb){const N={g:'Glycerol',c:'Chromic–sulphuric acid (corrosive)',a:'Acetone',w:'Distilled water'};return[N[o.rb],o.inf?'Refills as you pour':`${fm(o.vol)} mL left`]}
+  const lines=sp=>KS.filter(k=>sp[k]>.004).map(k=>`${SP[k].n} ${fm(sp[k])} mL`);
+  if(o.type==='pip'){const f=vol(o.sp);return['10 mL graduated pipette',f>.001?`${fm(f)} mL inside`:'Empty',...lines(o.sp)]}
+  if(o.type==='waste')return[o.kind==='acid'?'Acid waste':'Solvent and aqueous waste',`${fm(vol(o.sp))} mL collected`];
+  if(isCont(o)){
+    const nm={flask:'100 mL conical flask',cyl:'25 mL measuring cylinder',vis:'Ostwald viscometer'},V=vol(o.sp),L=[`${nm[o.type]} · ${fm(V)} / ${CAP[o.type]} mL`];
+    if(V<=.005)L.push('Empty');else L.push(...lines(o.sp));
+    if(o.type==='vis'){L.push(o.clamped?'Clamped on the stand':'Not clamped');if(o.dirt>.2)L.push('The glass looks greasy')}
+    return L;
+  }
+  return null;
+}
+function tapObj(o){
+  if(o.type==='book'){openNB();return}
+  if(o.rb){o.open=!o.open;o.dirty=1;if(o.open&&!firstOpen){firstOpen=true;hint('Drag it over a flask to pour')}}
+}
+
+/* ================= stopwatch ================= */
+const jit=()=>(Math.random()-.5)*.3;
+function toggleSW(){
+  if(sw.run){sw.run=0;if(sw.manual)sw.t=Math.max(0,sw.t+jit()+jit());sw.rec=0}
+  else{sw.run=1;sw.manual=1}
+  watchO.dirty=1;
+}
+function resetSW(){sw.run=0;sw.t=0;sw.rec=0;sw.done=0;sw.manual=0;watchO.dirty=1}
+function recordRun(){
+  if(sw.run||sw.rec||!sw.done||sw.t<=1)return;
+  const p=props(visO.sp);NB.rows.push({C:p.C,d:p.rho,t:+sw.t.toFixed(1),V:+p.V.toFixed(1)});
+  sw.rec=1;saveNB();hint('Saved to the notebook. Reset the watch for the next run');
+}
+
+/* ================= viscometer ================= */
+function visStep(o,dt){
+  const V=vol(o.sp),rest=restU(V),sdt=dt*TS,prevU=o.u;
+  if(!o.clamped||V<VU.L0+.05){o.u=rest;o.fell=0;o.lift=0;o.pass=0}
+  else{
+    if(o.u==null)o.u=rest;
+    const prev=o.u,lim=Math.max(rest,Math.min(VU.MAX,V-VU.L0-.5));
+    if(o.held){
+      const rate=clamp(3*Math.pow(1.002/props(o.sp).eta,.35),.6,3);
+      o.u=Math.min(lim,Math.max(o.u,rest)+rate*dt);o.fell=0;o.pass=0;if(o.u>rest+.05)o.lift=1;
+      if(lim<VU.A&&o.u>=lim-1e-6)hintOnce('Not enough liquid to reach mark A. Put in at least 5 mL');
+      if(o.dirt>0&&o.u>=VU.A&&o.sp.c/V>=.3){o.dirt=0;o.dirty=1;hint('The glass is acid-washed. Rinse the acid out with water')}
+    }else if(o.lift&&o.u>rest+1e-4){
+      if(!o.fell){o.fell=1;o.rnd=Math.random();o.tAB=flowTime(o)}
+      o.u=Math.max(rest,o.u-(VU.A-VU.B)/o.tAB*sdt);
+      if(prev>VU.A&&o.u<=VU.A){
+        const fr=(prev-VU.A)/(prev-o.u);o.pass=1;
+        if(sw.auto){sw.t=(1-fr)*sdt;sw.run=1;sw.manual=0;sw.done=0;sw.rec=0;watchO.dirty=1}
+      }
+      if(prev>VU.B&&o.u<=VU.B&&o.pass){
+        o.pass=0;sw.done=1;
+        if(sw.auto&&sw.run){sw.run=0;sw.t=o.tAB*(1+(Math.random()-.5)*.002)}
+        watchO.dirty=1;if(!sw.auto&&!sw.rec)hintOnce('The meniscus passed B. Stop the watch');
+      }
+    }else{o.u=rest;o.fell=0;o.lift=0}
+  }
+  if(o.u!==prevU)o.dirty=1;
+}
+const pipRate=eta=>clamp(6*Math.pow(1.002/eta,.3),.5,8);
+const owOf=c=>c.rb?9:({flask:12,cyl:8,vis:5})[c.type]||6;
+function surfOf(c){
+  if(c.rb)return c.y-(c.inf?.82:clamp(c.vol/500,0,1)*.86)*(c.h-8)-2;
+  return surfaceY(c);
+}
+function inside(c,p){
+  if(c===p)return false;
+  if(c.rb){if(!c.open)return false}else if(!isCont(c))return false;
+  return Math.abs(p.x-c.x)<=owOf(c)&&p.y<=c.y&&p.y>=c.y-hOf(c)-6;
+}
+function pipLogic(p,dt){
+  /* glass collision: the tip cannot pass through a wall */
+  for(const c of objs){
+    if(c===p||isDrag(c)||!(c.rb||isCont(c)))continue;
+    const h=hOf(c),ow=owOf(c),vs=c.type==='vis',l=vs?c.x-92:c.x-wOf(c)/2,r=vs?c.x+12:c.x+wOf(c)/2,closed=c.rb&&!c.open;
+    if(p.x>l&&p.x<r&&p.y>c.y-h&&p.y<c.y&&(Math.abs(p.x-c.x)>ow||closed))p.y=c.y-h-1;
+  }
+  const c=objs.find(o=>inside(o,p)),f=vol(p.sp);
+  p.still=drag.speed<70?p.still+dt:0;
+  if(!c){p.lock=0;return}
+  if(p.still<.3)return;
+  if(f>0&&p.src&&p.src!==c&&isCont(c)){
+    const free=freeOf(c);if(free<=.001){hintOnce('That vessel is full');return}
+    const dv=Math.min(pipRate(props(p.sp).eta)*dt,f,free),fr=dv/f;
+    for(const k of KS){const m=p.sp[k]*fr;c.sp[k]+=m;p.sp[k]-=m}
+    c.dirty=1;
+    if(vol(p.sp)<=.002){for(const k of KS){c.sp[k]+=p.sp[k];p.sp[k]=0}p.src=null;p.lock=1}
+    return;
+  }
+  if(!p.lock&&f<p.vol-.001&&p.y>=surfOf(c)-1&&hasContent(c)){
+    const dv=Math.min(pipRate(etaOf(c))*dt,p.vol-f),t=take(c,dv);
+    if(!t){hintOnce('Nothing more can be drawn from there');return}
+    for(const k in t)p.sp[k]+=t[k];
+    p.src=c;c.dirty=1;p.dirty=1;
+  }
+}
+
+function dragLogic(o,dt){
+  if(o.type==='pip'){pipLogic(o,dt);return}
+  if(hasContent(o)&&(o.rb||isCont(o))){
+    const t=findTarget(o);
+    if(t){
+      const r=openingOf(t),dir=o.x<=r.x?1:-1;
+      o.dir=dir;o.tilt=tiltTarget(o,r,dir);
+      doPour(o,t,r,dir,dt,performance.now());
+    }else if(drag.speed<180){const w=whyNot(o);if(w)hintOnce(w)}
+  }
+}
+
+/* ================= tick ================= */
+let last=performance.now(),wKey='';
+function tick(now){
+  requestAnimationFrame(tick);
+  const dt=Math.min(.05,(now-last)/1000);last=now;
+  try{step(dt,now)}catch(err){console.error(err)}
+}
+const pill=(x,y,a,b,bad)=>`<g><rect x="${x}" y="${y}" width="${b?80:62}" height="${b?36:22}" rx="11" fill="var(--panel)" stroke="${bad?'#d1453b':'var(--line)'}"/><text x="${x+(b?40:31)}" y="${y+15}" text-anchor="middle" style="font:700 12px var(--body);fill:${bad?'#d1453b':'var(--ink)'}">${a}</text>${b?`<text x="${x+40}" y="${y+29}" text-anchor="middle" style="font:500 10.5px var(--body);fill:var(--muted)">${b}</text>`:''}</g>`;
+function step(dt,now){
+  streams.length=0;fxInfo.length=0;
+  if(drag&&!drag.fixed){
+    const o=drag.o,w=toWorld(drag.cx,drag.cy),nx=clamp(w.x+drag.ox,24,WORLD-24),ny=clamp(w.y+drag.oy,40,BENCH);
+    const mv=Math.hypot(nx-o.x,ny-o.y);drag.speed=lerp(drag.speed,mv/Math.max(dt,.001),.25);
+    o.x=nx;o.y=ny;o.vy=0;o.tilt=0;o.tx=null;
+    if(o.type==='vis'&&drag.moved)o.clamped=0;
+    const r=stage.getBoundingClientRect();
+    if(drag.cx<r.left+56)stage.scrollLeft-=18;else if(drag.cx>r.right-56)stage.scrollLeft+=18;
+    dragLogic(o,dt);
+    o.ta+=clamp(o.tilt-o.ta,-OMEGA*dt,OMEGA*dt);o.dirty=1;
+  }else if(drag){drag.speed=0}
+  for(const o of objs){
+    if(o.fixed)continue;
+    if(isDrag(o)){place(o);if(o.dirty)redraw(o);continue}
+    o.ta=lerp(o.ta,0,Math.min(1,dt*10));
+    if(o.tx!=null){o.x=lerp(o.x,o.tx,Math.min(1,dt*12));if(Math.abs(o.x-o.tx)<.4){o.x=o.tx;o.tx=null}}
+    const sy=supportY(o);
+    if(o.y<sy-.5){o.vy=(o.vy||0)+1500*dt;o.y=Math.min(sy,o.y+o.vy*dt)}else{o.y=sy;o.vy=0}
+    place(o);if(o.dirty)redraw(o);
+  }
+  /* acetone evaporates from open vessels */
+  for(const o of objs){if(isCont(o)&&o.sp.a>0){o.sp.a=Math.max(0,o.sp.a-({vis:.05,flask:.008,cyl:.008})[o.type]*dt*TS);o.dirty=1}}
+  visStep(visO,dt);
+  if(visO.dirty&&!isDrag(visO))redraw(visO);
+  if(sw.run)sw.t+=dt*TS;
+  const k=sw.t.toFixed(1)+sw.run;if(k!==wKey){wKey=k;watchO.dirty=1}
+  [watchO,...objs.filter(o=>o.type==='waste')].forEach(o=>{if(o.dirty)redraw(o)});
+  /* effects: arc streams from the lip into the opening, ripples, quantity pills, the record check */
+  let fx='';
+  for(const q of streams){
+    const xm=(q.x0+q.x1)/2,d=`M${q.x0.toFixed(1)} ${q.y0.toFixed(1)}Q${xm.toFixed(1)} ${q.y0.toFixed(1)} ${q.x1.toFixed(1)} ${q.y1.toFixed(1)}`;
+    fx+=`<path d="${d}" stroke="var(--glassline)" stroke-width="${(q.w+1.6).toFixed(1)}" fill="none" stroke-linecap="round" opacity=".35"/><path d="${d}" stroke="${q.col}" stroke-width="${q.w.toFixed(1)}" fill="none" stroke-linecap="round" opacity=".95"/>`;
+    const rr=5+q.Q*.12+Math.sin(now/90)*1.2;
+    fx+=`<ellipse cx="${q.x1.toFixed(1)}" cy="${q.y1.toFixed(1)}" rx="${rr.toFixed(1)}" ry="2.2" fill="none" stroke="${q.col}" stroke-width="1.5" opacity=".7"/>`;
+  }
+  const seen=new Set();
+  for(const m of fxInfo){
+    const t=m.t;if(seen.has(t.id))continue;seen.add(t.id);const r=openingOf(t);if(!r)continue;
+    if(m.full){fx+=pill(r.x+r.w/2+12,r.y-30,'Full','',1);continue}
+    if(t.type==='waste')continue;
+    fx+=pill(r.x+r.w/2+12,r.y-38,`${vol(t.sp).toFixed(1)} mL`,m.s&&m.s.pouredNow?`+${m.s.pouredNow.toFixed(1)}`:'');
+  }
+  const canRec=!sw.run&&sw.done&&!sw.rec&&sw.t>1;
+  if(canRec){fx+=`<g class="rec" data-act="rec"><circle cx="608" cy="366" r="20" fill="var(--accent)"/><path d="M599 366l7 8 12-15" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/></g>`;if(!sw.hinted){sw.hinted=1;hint('Tap the check to save this time')}}
+  else if(sw.rec||sw.t===0)sw.hinted=0;
+  layers.fx.innerHTML=fx;
+}
+
+/* ================= notebook ================= */
+let NB={rows:[]};
+const saveNB=()=>{try{sessionStorage.setItem('viscnb',JSON.stringify(NB))}catch(_){}};
+try{const j=JSON.parse(sessionStorage.getItem('viscnb')||'null');if(j&&Array.isArray(j.rows))NB=j}catch(_){}
+const mean=a=>a.reduce((s,x)=>s+x,0)/a.length;
+const f3=x=>isFinite(x)?String(Number(x.toPrecision(3))):'–';
+/* eta/eta0 = t d / (t0 d0), with t0 and d0 from the pure-water runs. Fit eta/eta0 = 1 + b C through (0,1). */
+function fitNB(){
+  const rows=NB.rows,w=rows.filter(r=>r.C<.005);
+  if(!w.length)return{t0:NaN,d0:NaN,y:rows.map(()=>NaN),b:NaN,r:NaN};
+  const t0=mean(w.map(r=>r.t)),d0=mean(w.map(r=>r.d)),y=rows.map(r=>r.t*r.d/(t0*d0));
+  let sxy=0,sxx=0;rows.forEach((r,i)=>{if(r.C>=.005){sxy+=r.C*(y[i]-1);sxx+=r.C*r.C}});
+  const b=sxx>0?sxy/sxx:NaN;
+  return{t0,d0,y,b,r:b>0?Math.cbrt(b/6.3e21):NaN};
+}
+function chartNB(F){
+  const pts=NB.rows.map((r,i)=>[r.C,F.y[i]]).filter(p=>isFinite(p[1]));if(!pts.length)return'';
+  const W=520,H=240,L=50,B=32,T=28,Rt=16,xm=Math.max(1.2,Math.ceil(Math.max(...pts.map(p=>p[0]))*5)/5),ym=Math.max(1.4,Math.ceil(Math.max(...pts.map(p=>p[1]))*10)/10);
+  const X=x=>L+x/xm*(W-L-Rt),Y=y=>H-B-(y-1)/(ym-1)*(H-B-T);
+  let s=`<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="eta over eta0 against concentration"><path d="M${L} ${T}V${H-B}H${W-Rt}" stroke="var(--line)" fill="none"/>`;
+  for(let i=0;i<=4;i++){const x=xm*i/4,y=1+(ym-1)*i/4;s+=`<text x="${X(x)}" y="${H-B+13}" text-anchor="middle">${x.toFixed(2)}</text><text x="${L-5}" y="${Y(y)+3}" text-anchor="end">${y.toFixed(2)}</text>`}
+  s+=`<text x="${(L+W)/2}" y="${H-4}" text-anchor="middle">C (mol/L)</text><text x="6" y="${T-12}">η/η₀</text>`;
+  if(isFinite(F.b))s+=`<path d="M${X(0)} ${Y(1)}L${X(xm)} ${Y(Math.min(ym,1+F.b*xm))}" stroke="var(--accent)" stroke-width="2" fill="none"/>`;
+  pts.forEach(p=>s+=`<circle cx="${X(p[0])}" cy="${Y(Math.min(ym,p[1]))}" r="4" fill="var(--panel)" stroke="var(--fg)" stroke-width="1.6"/>`);
+  return s+'</svg>';
+}
+function renderNB(){
+  const F=fitNB();let h='';
+  if(!NB.rows.length)h+=`<p class="empty">Nothing recorded yet. Time pure water first, then your glycerol solutions.</p>`;
+  else{
+    h+=`<table><tr><th>C (mol/L)</th><th>d (g/cm³)</th><th>t (s)</th><th>η/η₀</th></tr>`;
+    NB.rows.forEach((r,i)=>h+=`<tr><td><button data-del="${i}" title="Delete this reading">${r.C<.005?'water':r.C.toFixed(3)}</button></td><td>${r.d.toFixed(4)}</td><td>${r.t.toFixed(1)}</td><td>${f3(F.y[i])}</td></tr>`);
+    h+=`</table>`+chartNB(F);
+  }
+  if(NB.rows.length&&!isFinite(F.t0))h+=`<p class="note">η/η₀ needs t₀: time the pure water first.</p>`;
+  h+=`<div class="sum"><div><b>${f3(F.t0)}</b><span>t₀ water (s)</span></div><div><b>${f3(F.b)}</b><span>slope (L/mol)</span></div><div><b>${isFinite(F.r)?f3(F.r*1e7):'–'}</b><span>r (nm)</span></div><div><b>${isFinite(F.r)?f3(F.r):'–'}</b><span>r (cm)</span></div></div>`;
+  h+=`<p class="note" style="margin-top:10px">Densities are worked out from the composition, as if read from tables. Fit: η/η₀ = 1 + 6.3×10²¹ r³ C, through (0, 1).</p>`;
+  $('#nbBody').innerHTML=h;
+}
+function openNB(){renderNB();$('#nb').hidden=false}
+$('#nb').addEventListener('click',e=>{
+  if(e.target.id==='nb'||e.target.id==='nbClose'){$('#nb').hidden=true;return}
+  if(e.target.id==='nbClear'){NB.rows=[];saveNB();renderNB();return}
+  const d=e.target.closest('[data-del]');if(d){NB.rows.splice(+d.dataset.del,1);saveNB();renderNB()}
+});
+$('#nbBtn').onclick=openNB;
+
+/* ================= UI ================= */
+let hintT=0,lastHintM='',lastHintT=0;
+function hint(t){const h=$('#hint');h.textContent=t;h.style.opacity=t?1:0;clearTimeout(hintT);if(t)hintT=setTimeout(()=>{h.style.opacity=0},9000)}
+function hintOnce(m){const n=performance.now();if(m===lastHintM&&n-lastHintT<4000)return;lastHintM=m;lastHintT=n;hint(m)}
+$('#resetBtn').onclick=()=>{buildLab();firstOpen=firstPour=firstSuck=false;hint('Tap a bottle to open it')};
+document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{
+  const w=svg.getBoundingClientRect().width,xs=[0,STANDX-420,1480];stage.scrollLeft=w*(xs[+b.dataset.go]/WORLD);
+});
+$('#tsBtn').onclick=()=>{TS=TS_LIST[(TS_LIST.indexOf(TS)+1)%TS_LIST.length];$('#tsBtn').textContent='Time ×'+TS};
+$('#autoBtn').onclick=()=>{sw.auto=sw.auto?0:1;$('#autoBtn').setAttribute('aria-pressed',String(!!sw.auto));hint(sw.auto?'The watch now starts at A and stops at B by itself':'Manual timing: start the watch at A, stop it at B')};
+buildLab();hint('Tap a bottle to open it');
+requestAnimationFrame(tick);
+</script>
+
+</body></html>
