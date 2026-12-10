@@ -62,9 +62,9 @@ svg{height:100%;min-height:340px;display:block;margin:0 auto;user-select:none;-w
 var $=function(i){return document.getElementById(i);},BY=440,svg=$('svg'),main=$('main');
 var CH={ni:'NiCl₂·6H₂O',w:'distilled water',nh4:'saturated NH₄Cl',nh3:'conc. NH₃'},SH={ni:'NiCl₂',w:'Water',nh4:'NH₄Cl',nh3:'NH₃'};
 var BK={bw:'w',b4:'nh4',bni:'ni',b3:'nh3'},CK={w:'bw',nh4:'b4',ni:'bni',nh3:'b3'};
-var SL={H1:{x:60,y:BY,k:'bcpg'},H2:{x:130,y:BY,k:'bcpg'},H3:{x:205,y:BY,k:'bcpg'},P:{x:475,y:392,k:'bp'},B1:{x:690,y:BY,k:'bcpg'},B2:{x:750,y:BY,k:'bcpg'},B3:{x:810,y:BY,k:'bcpg'},B4:{x:870,y:BY,k:'rbcpg'},SH1:{x:620,y:190,k:'g'},SH2:{x:710,y:190,k:'g'},SH3:{x:800,y:190,k:'g'},SH4:{x:890,y:190,k:'g'},SH5:{x:980,y:190,k:'bcg'},SH6:{x:1060,y:190,k:'bcg'},F:{x:1040,y:BY-150,k:'p'},D:{x:320,y:392,k:'p'},S:{x:1255,y:BY+72,k:'bc'},W0:{x:935,y:BY,k:'wj'},NW:{x:1325,y:BY,k:'wj'}};
+var SL={H1:{x:60,y:BY,k:'bcpg'},H2:{x:130,y:BY,k:'bcpg'},H3:{x:205,y:BY,k:'bcpg'},P:{x:475,y:392,k:'bp'},B1:{x:690,y:BY,k:'bcpg'},B2:{x:750,y:BY,k:'bcpg'},B3:{x:810,y:BY,k:'bcpg'},B4:{x:870,y:BY,k:'rbcpg'},SH1:{x:620,y:190,k:'g'},SH2:{x:710,y:190,k:'g'},SH3:{x:800,y:190,k:'g'},SH4:{x:890,y:190,k:'g'},SH5:{x:980,y:190,k:'bcg'},SH6:{x:1060,y:190,k:'bcg'},F:{x:1040,y:BY-150,k:'p'},D:{x:320,y:392,k:'p'},S:{x:1255,y:BY+72,k:'bc'},W0:{x:935,y:BY,k:'bcpgwj'},NW:{x:1325,y:BY,k:'wj'}};
 var IT={beaker:{k:'b',slot:'B1',x:690,y:BY},cyl:{k:'c',slot:'B2',x:750,y:BY},paper:{k:'p',slot:'B3',x:810,y:BY},rod:{k:'r',slot:'B4',x:870,y:BY},spt:{k:'s',slot:null,x:600,y:BY},bw:{k:'g',slot:'SH1',x:620,y:190},b4:{k:'g',slot:'SH2',x:710,y:190},bni:{k:'g',slot:'SH3',x:800,y:190},b3:{k:'g',slot:'H3',x:205,y:BY},waste:{k:'wj',slot:'W0',x:935,y:BY}};
-var WL={nh3:.02,nh4:.05,w:.3},TG={ni:['paper','beaker'],w:['cyl','beaker'],nh4:['cyl','beaker'],nh3:['cyl','beaker'],cy:['beaker']};
+var WL={nh3:.02,nh4:.05,w:.3},TG={ni:['paper','beaker'],w:['cyl'],nh4:['cyl'],nh3:['cyl'],cy:['beaker']};
 var TN={paper:'paper',cyl:'cylinder',beaker:'beaker',spatula:'spatula',funnel:'funnel'},MB=31.7,MP=0.33,MMPX=2.5,FUNX=1040,WX=935,SKX=1255,SPX=1255;
 var COLS={w:'#8fd0ee',nh4:'#c3d9e2',nh3:'#d4eaf0',ni:'#7fb04a'};
 var MW_NICL2_6H2O=237.69,MW_HEXAAMMINE=231.78,NH3_MOLES_PER_ML=0.01809;
@@ -143,16 +143,12 @@ function dose(d){
       if(Vt()+a>45){tip('The beaker is full');return;}
       S.cyM=r1(S.cyM-a);S[t]=r1(S[t]+a);ac('add',t,'beaker',a);if(t==='nh3')nhPend(a);if(S.cyM<0.05){S.cyM=0;S.cyT=null;}
     }else{
+      if(tgt!=='cyl'){tip('Measure liquids in the measuring cylinder first, then transfer them to the beaker.');return;}
       useB(src);
-      if(t==='nh3')nh3Check(tgt==='cyl'?'cyl':'beaker');
-      if(tgt==='cyl'){
-        if(S.cyT&&S.cyT!==t&&S.cyM>0.05){tip('The cylinder holds '+CH[S.cyT]+': remove it first');return;}
-        if(S.cyM+a>10.001){tip('The cylinder is full (10 mL)');return;}
-        S.cyT=t;S.cyM=r1(S.cyM+a);ac('add',t,'cyl',a);
-      }else{
-        if(Vt()+a>45){tip('The beaker is full');return;}
-        S[t]=r1(S[t]+a);ac('add',t,'beaker',a);if(t==='nh3')nhPend(a);
-      }
+      if(t==='nh3')nh3Check('cyl');
+      if(S.cyT&&S.cyT!==t&&S.cyM>0.05){tip('The cylinder holds '+CH[S.cyT]+': remove it first');return;}
+      if(S.cyM+a>10.001){tip('The cylinder is full (10 mL)');return;}
+      S.cyT=t;S.cyM=r1(S.cyM+a);ac('add',t,'cyl',a);
     }
   }else{
     if(tgt==='paper'){a=Math.min(a,S.m);if(a<0.05){tip('Nothing on the paper');return;}S.m=r1(S.m-a);ac('rem','ni','paper',a);}
@@ -412,12 +408,7 @@ function flowAct(id,t,dt){
       useB(chem);if(chem==='nh3')nh3Check('cyl');
       a=Math.min(qa('bc',1.5,dt),r1(10-S.cyM));if(a>0){S.cyT=chem;S.cyM=r1(S.cyM+a);ac('add',chem,'cyl',a);}
       r.on=true;r.msg=S.cyM.toFixed(1)+' mL';
-    }else if(k==='beaker'){
-      if(Vt()>=45){tip('The beaker is full');return r;}
-      useB(chem);if(chem==='nh3')nh3Check('beaker');
-      a=qa('bb',1.5,dt);if(a>0){S[chem]=r1(S[chem]+a);ac('add',chem,'beaker',a);if(chem==='nh3')nhPend(a);}
-      r.on=true;r.msg='Beaker '+Vt().toFixed(1)+' mL';
-    }
+    }else if(k==='beaker')tip('Measure this liquid in the measuring cylinder first, then pour it into the beaker.');
     return r;
   }
   if(id==='cyl'){
