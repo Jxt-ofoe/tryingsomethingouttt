@@ -1,0 +1,1079 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Adsorption Lab</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;700&display=swap">
+<style>
+/* Layout: one wide scrolling bench you handle directly; tiny top bar; notebook slides over it. */
+:root{
+  --bg:#e4ecef;--fg:#14232a;--ink:#14232a;--muted:#52646c;--panel:#fff;--line:#c9d6db;
+  --accent:#0c7683;--accent-ink:#fff;--accent-soft:#d6edf0;
+  --wall:#d6e3e8;--tile:#c2d1d8;--shelf:#b48f66;--shelfback:#bfc9ce;
+  --bench:#27333a;--cab:#cbd5d9;--cabline:#a5b1b7;--floor:#87949a;
+  --steel:#b3bcc2;--steel2:#7d8a92;--water:#7cc3dc;--tank:#a9ccd8;
+  --glass:rgba(214,238,247,.42);--glassline:#6b94a4;--label:#f6f8f9;--labelink:#1f2f37;
+  --board:#f5f8f9;--boardink:#17262d;
+  --head:"Space Grotesk",system-ui,sans-serif;--body:"Inter",system-ui,sans-serif;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#0f171b;--fg:#e4edf0;--ink:#e4edf0;--muted:#98aab2;--panel:#18242a;--line:#2c3b43;
+  --accent:#4cc3cf;--accent-ink:#06191c;--accent-soft:#17353a;
+  --wall:#1b272d;--tile:#25353c;--shelf:#7a5e3f;--shelfback:#243239;
+  --bench:#0e1519;--cab:#2a373e;--cabline:#1b262b;--floor:#0b1114;
+  --steel:#8b979e;--steel2:#5d6a72;--water:#2f86a3;--tank:#1b3a46;
+  --glass:rgba(150,200,220,.17);--glassline:#7aa6b6;--label:#dfe7ea;--labelink:#17262d;
+  --board:#cfd9dd;--boardink:#10202a;color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0f171b;--fg:#e4edf0;--ink:#e4edf0;--muted:#98aab2;--panel:#18242a;--line:#2c3b43;
+  --accent:#4cc3cf;--accent-ink:#06191c;--accent-soft:#17353a;
+  --wall:#1b272d;--tile:#25353c;--shelf:#7a5e3f;--shelfback:#243239;
+  --bench:#0e1519;--cab:#2a373e;--cabline:#1b262b;--floor:#0b1114;
+  --steel:#8b979e;--steel2:#5d6a72;--water:#2f86a3;--tank:#1b3a46;
+  --glass:rgba(150,200,220,.17);--glassline:#7aa6b6;--label:#dfe7ea;--labelink:#17262d;
+  --board:#cfd9dd;--boardink:#10202a;color-scheme:dark}
+
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.45 var(--body);
+  padding-block:12px 20px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));
+  -webkit-user-select:none;user-select:none}
+.bar{flex-wrap:wrap;display:flex;align-items:center;gap:8px;max-width:1700px;margin:0 auto 10px;min-width:0}
+.bar h1{font:700 17px var(--head);margin:0;white-space:nowrap}
+#hint{flex:1;min-width:0;color:var(--muted);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transition:opacity .3s}
+.ib{flex:none;display:inline-flex;align-items:center;gap:6px;font:600 12.5px var(--body);padding:7px 11px;border-radius:999px;border:1px solid var(--line);background:var(--panel);color:var(--fg);cursor:pointer}
+.ib:hover{border-color:var(--accent)}
+.ib.pri{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.ib:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.zones{display:flex;gap:6px}
+.stage{max-width:1700px;margin:0 auto;border-radius:14px;border:1px solid var(--line);overflow-x:auto;overflow-y:hidden;height:clamp(420px,calc((100vw - 32px)*.4),78vh);background:var(--wall);scroll-behavior:smooth}
+@media(max-width:800px){.stage{height:min(74vh,640px)}}
+.stage.nosmooth{scroll-behavior:auto}
+svg#lab{display:block;height:100%;width:auto;aspect-ratio:2700/640}
+
+/* scene */
+.wall{fill:var(--wall)}.tileline{stroke:var(--tile);stroke-width:2;fill:none}
+.shelf{fill:var(--shelf)}.shelfback{fill:var(--shelfback)}
+.benchtop{fill:var(--bench)}.cab{fill:var(--cab)}.cabline{stroke:var(--cabline);stroke-width:2;fill:none}
+.floor{fill:var(--floor)}.steel{fill:var(--steel);stroke:var(--steel2);stroke-width:1}.steel2{fill:var(--steel2)}
+.tank{fill:var(--tank)}.watr{fill:var(--water)}
+.gl{fill:var(--glass);stroke:var(--glassline);stroke-width:1.5}
+.lab{fill:var(--label)}.lt{fill:var(--labelink);font:600 9px var(--body);text-anchor:middle}
+.rd{fill:var(--ink);font:600 10px var(--body)}
+.board{fill:var(--board);stroke:var(--steel2);stroke-width:2}.bt{fill:var(--boardink);font-family:var(--body)}
+.plaque{fill:var(--muted);font:600 11px var(--body);letter-spacing:.22em;text-anchor:middle}
+.hit{fill:transparent}.shd{fill:rgba(0,0,0,.2)}
+.obj{cursor:grab;touch-action:none}.obj.fixed{cursor:default}.obj.can{cursor:pointer}
+.obj.drag{cursor:grabbing}
+.obj.passive{pointer-events:none;touch-action:auto}.obj.passive [data-act]{pointer-events:all;touch-action:none}
+.obj:hover .gl{stroke:var(--accent)}
+.rec{cursor:pointer}
+#fx{pointer-events:none}#fx .rec{pointer-events:all}
+@media (prefers-reduced-motion:reduce){.stage{scroll-behavior:auto}}
+
+/* notebook */
+.modal{position:fixed;inset:0;background:rgba(5,12,16,.55);display:flex;align-items:center;justify-content:center;padding:16px;z-index:20}
+.modal[hidden]{display:none}
+.card{width:min(560px,100%);max-height:90vh;overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px}
+.card .top{display:flex;align-items:center;gap:8px;margin-bottom:10px}
+.seg{display:flex;background:var(--bg);border-radius:999px;padding:3px;gap:2px;flex:1}
+.seg button{flex:1;border:0;background:transparent;color:var(--muted);font:600 13px var(--body);padding:6px 10px;border-radius:999px;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--panel);color:var(--fg);box-shadow:0 1px 2px rgba(0,0,0,.2)}
+table{width:100%;border-collapse:collapse;margin:6px 0 12px;font-variant-numeric:tabular-nums}
+th,td{padding:6px 8px;text-align:right;border-bottom:1px solid var(--line);font-size:13px}
+th:first-child,td:first-child{text-align:left}
+th{color:var(--muted);font-weight:600;font-size:12px}
+td button{border:0;background:transparent;color:var(--fg);font:inherit;cursor:pointer;padding:0}
+td button:hover{color:var(--accent)}
+.sum{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px}
+.sum div{background:var(--bg);border-radius:10px;padding:8px 10px}
+.sum b{display:block;font:700 17px var(--head)}
+.sum span{font-size:12px;color:var(--muted)}
+.empty{color:var(--muted);text-align:center;padding:6px}
+.tip{position:fixed;z-index:15;max-width:250px;background:var(--panel);color:var(--fg);border:1px solid var(--line);border-radius:10px;padding:8px 10px;font:500 12.5px/1.4 var(--body);pointer-events:none;box-shadow:0 4px 14px rgba(0,0,0,.25)}
+.tip b{display:block;margin-bottom:2px}
+</style>
+<style>
+#hint{flex:1 1 200px}
+.ib[aria-pressed="true"]{background:var(--accent-soft);border-color:var(--accent)}
+.chart{width:100%;height:auto;display:block;margin:2px 0 8px;background:var(--bg);border-radius:10px}
+.chart text{fill:var(--muted);font:500 11px var(--body)}
+.note{font-size:12.5px;color:var(--muted);margin:0 0 10px}
+.skip{display:flex;gap:4px;align-items:center}
+.skip span{font-size:12px;color:var(--muted);font-weight:600}
+.card{width:min(620px,100%)}
+.card h3{font:700 14px var(--head);margin:12px 0 4px}
+.charts{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:8px}
+.charts figure{margin:0}.charts figcaption{font-size:12px;color:var(--muted);margin-bottom:2px}
+.ans{font-size:13px;line-height:1.5;margin:4px 0}
+.ans b{font-weight:700}
+.charts.one{grid-template-columns:minmax(0,340px)}
+.scrollx{overflow-x:auto;max-width:100%}.scrollx table{min-width:520px}
+.sig{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:4px 0 8px;font-size:13px}
+.sig input{width:84px;font:600 13px var(--body);padding:4px 8px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--fg)}
+.ok{color:#2e9e5b;font-weight:600}.bad{color:#d1453b;font-weight:600}
+</style>
+
+<div class="bar">
+  <h1>Adsorption Lab</h1>
+  <span id="hint" aria-live="polite"></span>
+  <span class="zones">
+    <button class="ib" data-go="0" aria-label="Go to the shelves">Shelves</button>
+    <button class="ib" data-go="1" aria-label="Go to the balance">Balance</button>
+    <button class="ib" data-go="2" aria-label="Go to the shaker">Shaker</button>
+    <button class="ib" data-go="3" aria-label="Go to the filter rack">Filter</button>
+    <button class="ib" data-go="4" aria-label="Go to the titration stand">Titrate</button>
+  </span>
+  <span class="skip"><span>Wait</span><button class="ib" data-skip="60" aria-label="Skip one minute">+1 min</button><button class="ib" data-skip="300" aria-label="Skip five minutes">+5 min</button><button class="ib" data-skip="600" aria-label="Skip ten minutes">+10 min</button></span>
+  <button class="ib pri" id="nbBtn" aria-label="Open notebook">Notebook</button>
+  <button class="ib" id="resetBtn" aria-label="Reset the lab">Reset</button>
+</div>
+<div class="stage" id="stage"><svg id="lab" viewBox="0 0 2700 640" role="img" aria-label="Interactive adsorption laboratory bench"></svg></div>
+
+<div class="modal" id="nb" hidden>
+  <div class="card" role="dialog" aria-label="Notebook">
+    <div class="top"><b style="font:700 16px var(--head);flex:1">Notebook</b><button class="ib" id="nbClear" aria-label="Clear all titres">Clear titres</button><button class="ib" id="nbClose" aria-label="Close notebook">Close</button></div>
+    <div id="nbBody"></div>
+  </div>
+</div>
+
+<div class="tip" id="tip" hidden></div>
+<script>
+/* ================= basics ================= */
+const NS='http://www.w3.org/2000/svg',$=s=>document.querySelector(s);
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),lerp=(a,b,t)=>a+(b-a)*t;
+const hexA=c=>[1,3,5].map(i=>parseInt(c.slice(i,i+2),16)),mixA=(a,b,t)=>a.map((x,i)=>x+(b[i]-x)*t),rgb=a=>'rgb('+a.map(x=>Math.round(x)).join(',')+')';
+const BENCH=440,S1=160,S2=300,WORLD=2700,SHR=736,AMB=27;
+const BOOKX=800,BALX=960,PANY=BENCH-52;
+const SHK={x0:1110,x1:1610,slots:[1170,1260,1350,1440,1530],y:BENCH-36};
+const FX=[1700,1790,1880,1970,2060],STEMY=340,FRIM=242;
+const PLX=2215,PLY=BENCH-36,TILEX=2430,TILEY=436,WASTEX=2640;
+const svg=$('#lab'),stage=$('#stage');
+
+/* ---------- session: notebook and the hidden numbers live together so a reload keeps them consistent ---------- */
+let NB={rows:[],fl:{},area:.2,seed:0};
+try{const j=JSON.parse(sessionStorage.getItem('adsnb')||'null');if(j&&Array.isArray(j.rows))NB=Object.assign(NB,j)}catch(_){}
+if(!NB.seed)NB.seed=1+Math.floor(Math.random()*2e9);
+const saveNB=()=>{try{sessionStorage.setItem('adsnb',JSON.stringify(NB))}catch(_){}};
+function mulberry(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+let RND=mulberry(NB.seed),ISO,CMN;
+/* the charcoal and the permanganate differ a little from session to session */
+function seedParams(){RND=mulberry(NB.seed);ISO={qm:3.2*(.96+.08*RND()),K:4.5*(.92+.16*RND()),n:.9,k:.13,kS:.013};CMN=.1*(.94+.12*RND())}
+seedParams();
+
+/* ================= chemistry =================
+   Adsorption of oxalic acid on charcoal: q(C) = qm (K C)^n / (1 + (K C)^n)   (Langmuir-Freundlich; n = 1 is Langmuir)
+   approached as dq/dt = k (q(C) - q), k about 0.13 /min while shaking and ten times slower standing.
+   2 MnO4- + 5 H2C2O4 + 6 H+ -> 2 Mn2+ + 10 CO2 + 8 H2O, autocatalysed by Mn2+, slow in the cold.
+   Every vessel keeps amounts in mmol: oa free oxalic acid, qa oxalic acid on the charcoal, ch charcoal (g), mn permanganate,
+   m2 Mn(II), mo2 brown MnO2, h acid (H+). Volume V in mL, temperature T in C. */
+const GAS=8.314,CBOX=.5,MW=90.03,CAP={flask:250,cyl:101,burette:50.5,funnel:130};
+const FILM={flask:.3,cyl:.2,pip:0,funnel:0};
+const qeq=C=>{const x=Math.pow(ISO.K*Math.max(C,0),ISO.n);return ISO.qm*x/(1+x)};
+const NK=['oa','mn','m2','h','ch','qa','mo2'],DISS=['oa','mn','m2','h'];
+const emptyN=()=>({oa:0,mn:0,m2:0,h:0,ch:0,qa:0,mo2:0});
+const initS=o=>{o.V=0;o.n=emptyN();o.T=AMB;o.tag=null};
+const STK={ox:{n:{oa:CBOX},tag:'ox'},w:{n:{}},ac:{n:{h:2}},mn:{n:{}},ch:{n:{ch:1}}};
+const seedStock=()=>{STK.mn.n={mn:CMN}};
+function adsorb(o,dt){
+  const n=o.n,V=o.V;if(n.ch<1e-4||V<1)return;
+  const kk=(o.shake?ISO.k:ISO.kS)/60;let left=dt;
+  while(left>1e-9){
+    const h=Math.min(left,4);left-=h;
+    const q=n.qa/n.ch,dm=clamp((qeq(n.oa/V)-q)*(1-Math.exp(-kk*h))*n.ch,-n.qa,n.oa);
+    if(Math.abs(dm)<1e-12)break;n.qa+=dm;n.oa-=dm;o.chg=1;
+  }
+}
+/* permanganate and oxalic acid: rate = k(T) aH [MnO4-] f(ox) (c0 + [Mn2+]); with too little acid the product is brown MnO2 */
+const K70=42,C0M=2.3e-3,KOX=2e-3,EAM=70000;
+function mnRx(o,dt){
+  const n=o.n,V=o.V,mn0=n.mn,act=Math.exp(-EAM/GAS*(1/(o.T+273.15)-1/343.15));let left=dt;
+  while(left>1e-9){
+    const h=Math.min(left,.5);left-=h;
+    const H=n.h/V,ox=n.oa/V;
+    if(n.mn>1e-10&&n.oa>1e-9){
+      const Hr=H+.35*ox,lam=K70*act*(Hr/(Hr+.03))*(ox/(ox+KOX))*(C0M+n.m2/V),phi=clamp(1-Hr/.12,0,1),use=(1-phi)*2.5+phi*1.5;   /* oxalic acid itself supplies a little H+ */
+      let dm=n.mn*(1-Math.exp(-lam*h));if(dm*use>n.oa)dm=n.oa/use;
+      n.mn-=dm;n.oa-=dm*use;n.m2+=dm*(1-phi);n.mo2+=dm*phi;n.h=Math.max(0,n.h-3*dm*(1-phi));o.chg=1;
+    }
+    if(n.mo2>1e-10&&H>.12&&n.oa>1e-9){
+      const lam=.02*act*(ox/(ox+KOX)),d=Math.min(n.mo2*(1-Math.exp(-lam*h)),n.oa);
+      n.mo2-=d;n.oa-=d;n.m2+=d;n.h=Math.max(0,n.h-2*d);o.chg=1;
+    }
+    if(o.T>80&&n.h>0&&n.oa>1e-9){n.oa*=Math.exp(-2e-5*Math.exp((o.T-85)/5)*h);o.chg=1}
+  }
+  o.fade=mn0>1e-10&&n.mn>1e-12?Math.log(mn0/n.mn)/dt:0;   /* how fast the colour is fading, per second */
+}
+function react(o,dt){
+  if(o.V<=.01)return;
+  if(o.n.ch>1e-4)adsorb(o,dt);
+  if(o.n.mn>1e-10||o.n.mo2>1e-10||(o.T>80&&o.n.h>0&&o.n.oa>1e-9))mnRx(o,dt);else o.fade=0;
+}
+const C_WATER=hexA('#d3e8f1'),C_PINK=hexA('#e4709f'),C_PUR=hexA('#5a0b66'),C_BRN=hexA('#7a4a1e'),C_CH=hexA('#16191c');
+/* permanganate is pink when dilute and purple when strong; MnO2 is brown; charcoal makes the liquid black until it settles */
+function liqColor(V,n,o){
+  if(V<=0)return'#d3e8f1';
+  let col=C_WATER;const cm=n.mn/V;
+  if(cm>1e-9)col=mixA(col,mixA(C_PINK,C_PUR,clamp(Math.log10(cm/3e-5)/2.6,0,1)),1-Math.exp(-cm/3e-5));
+  const cb=n.mo2/V;if(cb>1e-9)col=mixA(col,C_BRN,.85*(1-Math.exp(-cb/1.5e-4)));
+  if(n.ch>1e-4){const tb=o&&o.turb!=null?o.turb:1;col=mixA(col,C_CH,.94*clamp(tb,0,1)*(1-Math.exp(-n.ch/V/.002)))}
+  return rgb(col);
+}
+
+/* ================= objects ================= */
+const objs=[],byId={};let nid=0;const layers={};
+const RB={
+  ox:{w:56,h:96,col:'#e6eef1',capc:'#b1403a',tag:['H₂C₂O₄','500 mol/m³'],vol:500},
+  w:{w:62,h:104,col:'#cde5ef',capc:'#3a3f46',tag:['Distilled','H₂O'],vol:1e9,inf:1},
+  mn:{w:56,h:96,col:'#7d2a86',capc:'#6b2d80',tag:['KMnO₄','≈ 0.1 M'],vol:500},
+  ac:{w:56,h:96,col:'#e3eef1',capc:'#d09a2a',tag:['H₂SO₄','dilute'],vol:500},
+  ch:{w:64,h:80,col:'#1b1e21',capc:'#3a3f46',tag:['Activated','charcoal'],vol:250}
+};
+function mk(type,x,y,p={}){
+  const o=Object.assign({id:++nid,type,x,y,ta:0,tilt:0,wob:0,dirty:1,open:false},p);
+  if(['flask','cyl','waste','pip','funnel'].includes(type))initS(o);
+  byId[o.id]=o;objs.push(o);
+  o.g=document.createElementNS(NS,'g');
+  o.g.setAttribute('class','obj'+(o.fixed?' fixed':'')+(o.passive?' passive':'')+(o.tap?' can':''));o.g.dataset.id=o.id;
+  layers.items.appendChild(o.g);return o;
+}
+const GEO={rb:o=>o.h+(o.beaker?4:14),flask:()=>112,cyl:()=>103,pip:o=>o.L};
+const mouthH=o=>o.rb?GEO.rb(o):(GEO[o.type]?GEO[o.type](o):0);
+const HGT={flask:112,cyl:100},WID={flask:80,cyl:34,pip:26};
+const hOf=o=>o.rb?o.h:(o.L||HGT[o.type]||60),wOf=o=>o.rb?o.w:(WID[o.type]||40);
+function place(o){
+  let tr=`translate(${(o.x+(o.sx||0)).toFixed(1)} ${o.y.toFixed(1)})`;
+  if(Math.abs(o.ta)>.3)tr+=` rotate(${o.ta.toFixed(1)} 0 ${-mouthH(o)})`;
+  o.g.setAttribute('transform',tr);
+}
+
+/* ---------- drawing ---------- */
+const gloss=(x,y,w,h,r=6)=>`<rect x="${x+3}" y="${y+4}" width="${Math.max(4,w*.22)}" height="${h-8}" rx="${r}" fill="url(#gloss)" pointer-events="none"/>`;
+const lblBox=(x,y,w,lines)=>`<rect class="lab" x="${x}" y="${y}" width="${w}" height="${lines.length*11+5}" rx="2"/>`+lines.map((t,i)=>`<text class="lt" x="${x+w/2}" y="${y+11+i*11}">${t}</text>`).join('');
+const fm=v=>v<10?v.toFixed(2):v.toFixed(1);
+function drawRB(o){
+  const w=o.w,h=o.h,nw=Math.max(18,w*.42),lv=o.inf?.82:clamp(o.vol/(o.vol0||500),0,1)*.86,lh=lv*(h-8);
+  let s=`<rect class="hit" x="${-w/2-8}" y="${-h-30}" width="${w+16}" height="${h+32}"/><ellipse class="shd" cx="0" cy="1" rx="${w*.55}" ry="4"/>`;
+  if(lh>.5)s+=`<rect x="${-w/2+3}" y="${-lh-2}" width="${w-6}" height="${lh}" rx="5" fill="${o.col}" opacity=".95"/>`;
+  s+=`<rect class="gl" x="${-w/2}" y="${-h}" width="${w}" height="${h}" rx="10"/><rect class="gl" x="${-nw/2}" y="${-h-12}" width="${nw}" height="13"/>`;
+  s+=lblBox(-w/2+4,-h*.66,w-8,o.tag);
+  if(o.open)s+=`<g transform="translate(${w/2+14},${-h-30}) rotate(32)"><rect x="${-nw/2-2}" y="-6" width="${nw+4}" height="12" rx="3" fill="${o.capc}"/></g>`;
+  else s+=`<rect x="${-nw/2-2}" y="${-h-22}" width="${nw+4}" height="11" rx="3" fill="${o.capc}"/>`;
+  return s+gloss(-w/2,-h,w,h,8);
+}
+function flaskPath(w,h){const nw=w*.26,bh=h*.68;return`M${-nw/2} ${-h}H${nw/2}V${-bh}L${w/2} -2Q${w/2} 0 ${w/2-3} 0H${-w/2+3}Q${-w/2} 0 ${-w/2} -2L${-nw/2} ${-bh}Z`}
+function flaskLiq(w,h,lvl){const nw=w*.26,bh=h*.68,yl=-lvl*bh,hw=nw/2+(w/2-nw/2)*((yl+bh)/bh);return`${-hw},${yl} ${hw},${yl} ${w/2-1},-2 ${-w/2+1},-2`}
+/* exact volume-to-height for the 250 mL conical flask body (frustum): 250 mL sits at the top of the body */
+const CON={R:38,r:9.88,bh:76.16};
+const conVol=y=>{const d=CON.R-CON.r;return Math.PI*y*(CON.R*CON.R-CON.R*d*y/CON.bh+d*d*y*y/(3*CON.bh*CON.bh))};
+const CON_MAX=conVol(CON.bh);
+function conY(v){const t=clamp(v/250,0,1)*CON_MAX;let lo=0,hi=CON.bh;for(let i=0;i<40;i++){const m=(lo+hi)/2;conVol(m)>t?hi=m:lo=m}return lo}
+const CYL_PX=.92;
+const flaskLabel=o=>o.kind==='shake'?String(o.no):o.kind==='recv'?'R'+(o.idx+1):'T'+(o.idx+1);
+const tagText=t=>t==null?'':t==='ox'?'oxalic':t==='mix'?'mixed':'F'+t;
+function drawFlask(o){
+  const w=76,h=112,y=conY(o.V);
+  let s=`<rect class="hit" x="-44" y="-132" width="88" height="136"/><ellipse class="shd" cx="0" cy="1" rx="44" ry="4"/>`;
+  if(o.V>.005){
+    s+=`<polygon points="${flaskLiq(w,h,Math.max(y/CON.bh,.02))}" fill="${liqColor(o.V,o.n,o)}" opacity=".96"/>`;
+    if(o.T>=66&&o.V>4){const t=performance.now()/260;for(let i=0;i<6;i++){const ph=(t+i*.37)%1,hh=3+Math.max(4,y-6)*ph,hw=(CON.r+(CON.R-CON.r)*(hh/CON.bh))*.8;s+=`<circle cx="${(Math.sin(i*2.3)*hw).toFixed(1)}" cy="${-hh.toFixed(1)}" r="${1.4+(i%3)*.6}" fill="#fff" opacity="${(.8*(1-ph)).toFixed(2)}"/>`}}
+  }
+  if(o.n.ch>.02){const hh=Math.min(11,2+o.n.ch*2.4);s+=`<path d="M${-w/2+1} -2Q${-w/2+4} ${-hh-2} -14 ${-hh}Q0 ${-hh-3} 14 ${-hh}Q${w/2-4} ${-hh-2} ${w/2-1} -2Z" fill="#15181b" opacity=".96"/>`}
+  s+=`<path class="gl" d="${flaskPath(w,h)}"/>`;
+  [50,100,150,200,250].forEach(v=>{const yy=-conY(v),hw=CON.R-(CON.R-CON.r)*(-yy)/CON.bh;s+=`<path d="M${-hw+2} ${yy}h8" stroke="var(--glassline)" stroke-width="1.2"/>`+(v%100===50||v===250?`<text class="rd" x="${-hw+13}" y="${yy+3}" style="font-size:7.5px;opacity:.7">${v}</text>`:'')});
+  s+=`<rect class="lab" x="-17" y="-50" width="34" height="${o.tag!=null&&o.kind!=='shake'?30:22}" rx="2"/><text class="lt" x="0" y="-33" style="font-size:${o.kind==='shake'?17:13}px;font-weight:700">${flaskLabel(o)}</text>`;
+  if(o.tag!=null&&o.kind!=='shake')s+=`<text class="lt" x="0" y="-24" style="font-size:8.5px;font-weight:600">${tagText(o.tag)}</text>`;
+  if(o.stop)s+=`<path d="M-9.5 -124L9.5 -124L7.5 -108L-7.5 -108Z" fill="#6b3a26"/><rect x="-11.5" y="-127" width="23" height="5" rx="2.5" fill="#85493158" stroke="#4d2a1b"/>`;
+  return s+gloss(-w/2,-h,w,h,10);
+}
+function drawCyl(o){
+  const h=100,lh=o.V*CYL_PX;
+  let s=`<rect class="hit" x="-24" y="-128" width="48" height="132"/><ellipse class="shd" cx="0" cy="1" rx="18" ry="3"/>`;
+  if(o.V>.005)s+=`<rect x="-8" y="${-lh-3}" width="16" height="${lh}" fill="${liqColor(o.V,o.n,o)}" opacity=".94"/>`;
+  s+=`<rect class="gl" x="-10" y="${-h-3}" width="20" height="${h+3}" rx="2"/><ellipse class="gl" cx="0" cy="-1" rx="17" ry="3.5"/>`;
+  for(let v=10;v<=100;v+=10){const y=-v*CYL_PX-3;s+=`<path d="M1 ${y}H10" stroke="var(--glassline)" stroke-width="1"/><text class="rd" x="-13" y="${y+3}" text-anchor="end" style="font-size:7.5px;opacity:.75">${v}</text>`}
+  for(let v=5;v<100;v+=10){const y=-v*CYL_PX-3;s+=`<path d="M6 ${y}H10" stroke="var(--glassline)" stroke-width="1"/>`}
+  if(o.V>0)s+=`<text class="rd" x="14" y="${-lh-2}" style="font-size:11px">${o.V.toFixed(1)}</text>`;
+  return s+gloss(-10,-h-3,20,h,3);
+}
+/* filter funnel over a receiver flask: a glass cone with a paper cone inside, the charcoal collecting at the bottom */
+const FUN={R:41,r:3,H:74,y0:-24};
+const funVol=y=>{const a=(FUN.R-FUN.r)/FUN.H,r0=FUN.r;return Math.PI*(Math.pow(r0+a*y,3)-r0*r0*r0)/(3*a)};
+function funY(v){const t=clamp(v/CAP.funnel,0,1)*funVol(FUN.H);let lo=0,hi=FUN.H;for(let i=0;i<30;i++){const m=(lo+hi)/2;funVol(m)>t?hi=m:lo=m}return lo}
+function drawFunnel(o){
+  const a=(FUN.R-FUN.r)/FUN.H,rAt=y=>FUN.r+a*y,yb=FUN.y0,ytop=yb-FUN.H;
+  let s=`<rect class="hit" x="-50" y="${ytop-6}" width="100" height="${-ytop+6}"/>`;
+  s+=`<rect x="-10" y="${yb-8}" width="20" height="7" rx="3" class="steel2" opacity=".85"/>`;
+  if(o.V>.01){const ly=funY(o.V),hw=rAt(ly);s+=`<polygon points="${-FUN.r},${yb} ${FUN.r},${yb} ${hw},${yb-ly} ${-hw},${yb-ly}" fill="${liqColor(o.V,o.n,o)}" opacity=".95"/>`}
+  if(o.n.ch>.05){const hh=Math.min(16,3+o.n.ch*3.2);s+=`<path d="M${-rAt(hh)} ${yb-hh}Q0 ${yb-hh-5} ${rAt(hh)} ${yb-hh}L${FUN.r} ${yb}H${-FUN.r}Z" fill="#14171a"/>`}
+  s+=`<path d="M${-FUN.R+7} ${ytop+3}L${-FUN.r-1.5} ${yb}M${FUN.R-7} ${ytop+3}L${FUN.r+1.5} ${yb}" stroke="#f5f1e6" stroke-width="3.4" fill="none" opacity=".85"/>`;
+  s+=`<path class="gl" d="M${-FUN.R} ${ytop}L${-FUN.r} ${yb}V${-1}H${FUN.r}V${yb}L${FUN.R} ${ytop}Z"/><path class="gl" d="M${-FUN.R-2} ${ytop}H${FUN.R+2}" stroke-width="2.5"/>`;
+  s+=`<ellipse cx="0" cy="${yb-20}" rx="${rAt(20)+4}" ry="4" fill="none" stroke="var(--steel2)" stroke-width="3"/>`;
+  s+=`<path d="M${-FUN.R+8} ${ytop+8}L${-FUN.r-3} ${yb-3}" stroke="url(#gloss)" stroke-width="5" opacity=".6" fill="none"/>`;
+  return s;
+}
+
+/* ---------- pipette, burette, balance, shaker, hot plate, notebook, waste ---------- */
+const SIM={t:0},BU_Y0=112,BU_PX=3;
+const mmss=s=>{const a=Math.max(0,Math.floor(s)),m=Math.floor(a/60),r=a-m*60;return String(m).padStart(2,'0')+':'+String(r).padStart(2,'0')};
+function drawPip(o){
+  const L=o.L,f=o.V,ppm=(L-30)/o.vol;
+  let s=`<rect class="hit" x="-12" y="${-L-18}" width="24" height="${L+22}"/>`;
+  if(f>.001){const c=liqColor(f,o.n,o),yt=-8-ppm*f;
+    s+=`<rect x="-2.6" y="${yt}" width="5.2" height="${Math.max(0,-yt-5)}" fill="${c}" opacity=".95"/><path d="M-2.6 -5L0 1L2.6 -5Z" fill="${c}"/><text class="rd" x="8" y="${yt+3}" style="font-size:9px">${f.toFixed(2)}</text>`}
+  s+=`<rect class="gl" x="-3.4" y="${-L+8}" width="6.8" height="${L-14}"/><path class="gl" d="M-3.4 -6L0 2L3.4 -6Z"/><ellipse cx="0" cy="${-L+1}" rx="6" ry="9" fill="#c0392b"/>`;
+  const ym=-8-ppm*o.vol;
+  s+=`<path d="M-6 ${ym}H6" stroke="var(--ink)" stroke-width="1.4"/><text class="rd" x="-8" y="${ym+3}" text-anchor="end" style="font-size:9px;font-weight:700">${o.vol}</text><text class="rd" x="9" y="${ym+12}" style="font-size:7px;opacity:.7">mL</text>`;
+  return s;
+}
+function drawBurette(o){
+  const cx=TILEX,r=clamp(50-o.v,-1.5,50),ty=BU_Y0+r*BU_PX,yb=BU_Y0+50*BU_PX;
+  let s=`<rect class="steel2" x="${cx-128}" y="96" width="8" height="338"/><rect class="steel2" x="${cx-140}" y="426" width="270" height="14" rx="4"/>`+
+  `<rect class="steel" x="${cx-132}" y="150" width="16" height="14" rx="2"/><rect class="steel2" x="${cx-116}" y="154" width="100" height="5"/><rect class="steel" x="${cx-24}" y="148" width="36" height="18" rx="3"/>`;
+  if(o.v>0)s+=`<rect x="${cx-7}" y="${ty}" width="14" height="${yb-ty}" fill="${liqColor(1,{mn:CMN,mo2:0,ch:0},null)}" opacity=".96"/><path d="M${cx-7} ${ty}Q${cx} ${ty+3} ${cx+7} ${ty}" fill="none" stroke="#c9a6d0" stroke-width="1.2"/>`;
+  s+=`<rect class="gl" x="${cx-9}" y="104" width="18" height="${yb-104}" rx="2"/><path class="gl" d="M${cx-24} 88H${cx+24}L${cx+9} 106H${cx-9}Z"/>`;
+  for(let i=0;i<=50;i++){const y=BU_Y0+i*BU_PX,l=i%10===0?9:(i%5===0?6:3.5);s+=`<path d="M${cx+9} ${y}H${cx+9-l}" stroke="var(--glassline)" stroke-width="${i%10?.9:1.3}"/>`;if(i%10===0)s+=`<text class="rd" x="${cx+13}" y="${y+3}" style="font-size:8.5px;opacity:.8">${i}</text>`}
+  s+=`<rect x="${cx-14}" y="${yb+2}" width="28" height="7" rx="2" fill="var(--accent)"/><path class="gl" d="M${cx-4} ${yb+9}H${cx+4}L${cx+1.5} ${yb+24}H${cx-1.5}Z"/>`+
+  `<g data-act="tap" style="cursor:pointer"><circle cx="${cx}" cy="${yb+5}" r="22" fill="transparent"/><rect x="${cx+12}" y="${yb+2}" width="26" height="6" rx="3" fill="var(--accent)"/></g>`;
+  const rd=Math.round(clamp(50-o.v,0,50)*20)/20;
+  s+=`<rect x="${cx+36}" y="190" width="62" height="24" rx="5" fill="#0b1519"/><text x="${cx+67}" y="207" text-anchor="middle" style="font:600 13px ui-monospace,monospace;fill:#8be0a0">${rd.toFixed(2)}</text>`;
+  return s;
+}
+const gross=o=>o.m0+(o.stop?6.2:0)+o.V+o.n.ch;
+const panFlask=()=>objs.find(o=>o.type==='flask'&&!isDrag(o)&&Math.abs(o.x-BALX)<8&&Math.abs(o.y-PANY)<8);
+const netRead=()=>{const f=panFlask();return(f?gross(f):0)-balO.tare};
+function drawBalance(o){
+  const rd=o.rd,txt=(rd<0?'-':'')+Math.abs(rd).toFixed(3)+' g';
+  let s=`<rect class="steel" x="-80" y="-44" width="160" height="44" rx="8"/><rect class="steel2" x="-5" y="-47" width="10" height="4"/><rect class="steel" x="-54" y="-52" width="108" height="6" rx="3"/>`;
+  s+=`<rect x="-72" y="-36" width="86" height="26" rx="4" fill="#0b1519"/><text x="-29" y="-17.5" text-anchor="middle" style="font:600 15px ui-monospace,monospace;fill:#8be0a0">${txt}</text>`;
+  s+=`<g data-act="tare" style="cursor:pointer"><rect x="20" y="-36" width="34" height="26" rx="6" class="steel2"/><text x="37" y="-19" text-anchor="middle" style="font:700 9.5px var(--body);fill:#fff;letter-spacing:.06em">TARE</text><rect x="16" y="-40" width="42" height="34" fill="transparent"/></g>`;
+  s+=`<g data-act="brec" style="cursor:pointer"><circle cx="67" cy="-23" r="11" fill="var(--accent)"/><path d="M61 -23l4.5 5 8-9.5" fill="none" stroke="var(--accent-ink)" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><circle cx="67" cy="-23" r="17" fill="transparent"/></g>`;
+  return s;
+}
+function drawShaker(o){
+  const x0=SHK.x0,x1=SHK.x1,on=o.on;
+  let s=`<rect class="steel" x="${x0}" y="-26" width="${x1-x0}" height="26" rx="6"/>`;
+  s+=`<g transform="translate(${o.dx.toFixed(1)} 0)"><rect class="steel2" x="${x0+10}" y="-36" width="${x1-x0-20}" height="10" rx="3"/>`+SHK.slots.map(sx=>`<rect x="${sx-42}" y="-38.5" width="84" height="3" rx="1.5" fill="var(--steel)"/>`).join('')+`</g>`;
+  s+=`<rect x="${x0+14}" y="-22" width="86" height="17" rx="4" fill="#0b1519"/><text x="${x0+57}" y="-9" text-anchor="middle" style="font:600 12.5px ui-monospace,monospace;fill:${on?'#8be0a0':'#7fa79a'}">${mmss(o.t)}</text>`;
+  s+=`<g data-act="shkgo" style="cursor:pointer"><circle cx="${x0+124}" cy="-13" r="9" fill="${on?'#1f6b3d':'#2e9e5b'}"/><path d="M${x0+121} -18L${x0+130} -13L${x0+121} -8Z" fill="#fff"/><circle cx="${x0+124}" cy="-13" r="15" fill="transparent"/></g>`;
+  s+=`<g data-act="shkstop" style="cursor:pointer"><circle cx="${x0+152}" cy="-13" r="9" fill="#d1453b"/><rect x="${x0+148}" y="-17" width="8" height="8" fill="#fff"/><circle cx="${x0+152}" cy="-13" r="15" fill="transparent"/></g>`;
+  s+=`<circle cx="${x0+178}" cy="-13" r="4" fill="${on?'#46d37a':'#46524f'}"/><text x="${x1-14}" y="-9" text-anchor="end" style="fill:var(--ink);font:700 9px var(--body);letter-spacing:.2em;opacity:.55">SHAKER</text>`;
+  return s;
+}
+const LVL=['OFF','LOW','MED','HIGH'];
+function drawPlate(o){
+  const heat=clamp((o.Tp-AMB)/110,0,1),top=rgb(mixA(hexA('#8e9aa1'),hexA('#e4572e'),heat));
+  let s=`<rect class="steel" x="-72" y="-30" width="144" height="30" rx="6"/><rect x="-68" y="-36" width="136" height="7" rx="3" fill="${top}"/>`;
+  if(heat>.25)s+=`<rect x="-68" y="-39" width="136" height="3" rx="1.5" fill="#ff8a4d" opacity="${(heat*.7).toFixed(2)}"/>`;
+  s+=`<circle cx="-52" cy="-14" r="4" fill="${o.lvl?'#ff6a3d':'#46524f'}"/><text x="-14" y="-10" text-anchor="middle" style="fill:var(--ink);font:700 10px var(--body);letter-spacing:.12em">${LVL[o.lvl]}</text>`;
+  s+=`<g data-act="plvl" style="cursor:pointer"><circle cx="46" cy="-14" r="11" class="steel2"/><path d="M46 -14L${(46+9*Math.sin((o.lvl*80-120)*Math.PI/180)).toFixed(1)} ${(-14-9*Math.cos((o.lvl*80-120)*Math.PI/180)).toFixed(1)}" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/><circle cx="46" cy="-14" r="17" fill="transparent"/></g>`;
+  return s;
+}
+function drawBook(){
+  return`<g transform="translate(${BOOKX-742} 0)"><rect class="hit" x="702" y="396" width="80" height="44"/><path d="M706 438L742 426V402L706 410Z" fill="var(--board)" stroke="var(--steel2)" stroke-width="1.5"/><path d="M778 438L742 426V402L778 410Z" fill="var(--board)" stroke="var(--steel2)" stroke-width="1.5"/>`+
+  `<path d="M714 414L734 408M714 421L734 415M714 428L734 422M750 408L770 414M750 415L770 421" stroke="var(--steel)" stroke-width="1.3"/><path d="M756 402v-8l5 4 5-4v10" fill="var(--accent)"/></g>`;
+}
+function drawWaste(o){
+  const lh=Math.min(90,o.V*.4);
+  let s=`<rect class="hit" x="-40" y="-130" width="80" height="132"/><ellipse class="shd" cx="0" cy="1" rx="38" ry="4"/>`;
+  if(lh>1)s+=`<rect x="-30" y="${-lh-2}" width="60" height="${lh}" rx="10" fill="#9ec2cf" opacity=".8"/>`;
+  s+=`<rect class="gl" x="-32" y="-104" width="64" height="104" rx="12"/><rect class="gl" x="-14" y="-116" width="28" height="13"/><rect x="-18" y="-126" width="36" height="12" rx="3" fill="#3a6f9a"/>`;
+  s+=lblBox(-26,-50,52,['AQUEOUS','WASTE']);
+  return s+gloss(-32,-104,64,104,10);
+}
+const DRAW={rb:drawRB,flask:drawFlask,cyl:drawCyl,pip:drawPip,book:drawBook,waste:drawWaste,burette:drawBurette,balance:drawBalance,shaker:drawShaker,plate:drawPlate,funnel:drawFunnel};
+function redraw(o){o.g.innerHTML=(o.rb?DRAW.rb:DRAW[o.type])(o);place(o);o.dirty=0}
+
+/* ================= static background ================= */
+function bgSvg(){
+  let s=`<defs><linearGradient id="gloss" x1="0" x2="1"><stop offset="0" stop-color="#fff" stop-opacity=".6"/><stop offset=".6" stop-color="#fff" stop-opacity="0"/></linearGradient>`+
+  `<pattern id="tiles" width="64" height="40" patternUnits="userSpaceOnUse"><rect width="64" height="40" class="wall"/><path d="M0 0H64M0 0V40" class="tileline"/></pattern></defs>`;
+  s+=`<rect width="${WORLD}" height="440" fill="url(#tiles)"/>`;
+  s+=`<rect x="22" y="22" width="${SHR-30}" height="290" class="shelfback"/><rect x="16" y="10" width="${SHR-8}" height="12" rx="2" class="shelf"/><rect x="16" y="10" width="9" height="302" class="shelf"/><rect x="${SHR-17}" y="10" width="9" height="302" class="shelf"/>`+
+     `<rect x="16" y="${S1}" width="${SHR-8}" height="8" class="shelf"/><rect x="16" y="${S2}" width="${SHR-8}" height="8" class="shelf"/><text class="plaque" x="${SHR/2}" y="20" style="fill:var(--label);font-size:9px">REAGENTS &amp; GLASSWARE</text>`;
+  /* the dilution table from the manual */
+  const R=[['flask',[1,2,3,4,5]],['mL oxalic acid',[50,40,30,20,10]],['mL water',[50,60,70,80,90]],['mol/m³',[250,200,150,100,50]]];
+  s+=`<rect class="board" x="762" y="26" width="336" height="136" rx="4"/><text class="bt" x="778" y="48" font-size="11" font-weight="700" letter-spacing="1.5">EXPERIMENT VIII · CHARCOAL + OXALIC ACID</text>`;
+  R.forEach(([l,v],r)=>{s+=`<text class="bt" x="778" y="${76+r*27}" font-size="${r?12.5:12}" ${r?'':'font-weight="700"'}>${l}</text>`+v.map((t,i)=>`<text class="bt" x="${918+i*40}" y="${76+r*27}" font-size="${r?15:13}" font-weight="${r?600:700}" text-anchor="middle">${t}</text>`).join('')});
+  s+=`<rect class="board" x="1190" y="64" width="360" height="56" rx="4"/><text class="bt" x="1210" y="88" font-size="11" font-weight="700" letter-spacing="1.5">SHAKE AT LEAST 20 MIN</text><text class="bt" x="1210" y="108" font-size="13">stopper on, then start</text>`;
+  s+=`<rect class="board" x="1670" y="64" width="420" height="56" rx="4"/><text class="bt" x="1690" y="88" font-size="11" font-weight="700" letter-spacing="1.5">FILTER · REJECT THE FIRST 10–20 mL</text><text class="bt" x="1690" y="108" font-size="13">paper adsorbs some oxalic acid</text>`;
+  s+=`<rect class="board" x="2130" y="40" width="156" height="104" rx="4"/><text class="bt" x="2144" y="62" font-size="11" font-weight="700" letter-spacing="1.5">TITRATE HOT</text><text class="bt" x="2144" y="84" font-size="13">dilute H₂SO₄ added</text><text class="bt" x="2144" y="104" font-size="13">warm to ≈ 70 °C</text><text class="bt" x="2144" y="124" font-size="13">until it bumps</text>`;
+  s+=`<rect class="benchtop" x="0" y="440" width="${WORLD}" height="26"/><rect class="cab" x="0" y="466" width="${WORLD}" height="154"/><rect class="floor" x="0" y="620" width="${WORLD}" height="20"/>`;
+  for(let i=0;i<14;i++){const x=i*200;s+=`<rect class="cabline" x="${x+6}" y="472" width="188" height="28" rx="2"/><rect class="steel2" x="${x+78}" y="482" width="44" height="5" rx="2"/><rect class="cabline" x="${x+6}" y="506" width="188" height="106" rx="2"/><rect class="steel2" x="${x+92}" y="516" width="16" height="5" rx="2"/>`}
+  [['BALANCE',BALX],['SHAKER',1360],['FILTER RACK',1880],['HOT PLATE',PLX],['TITRATION',TILEX]].forEach(([t,x])=>s+=`<text class="plaque" x="${x}" y="458" style="fill:var(--label);opacity:.5;font-size:9.5px">${t}</text>`);
+  /* filter rack */
+  s+=`<rect class="steel2" x="1640" y="292" width="480" height="7" rx="2"/><rect class="steel2" x="1640" y="292" width="9" height="148"/><rect class="steel2" x="2111" y="292" width="9" height="148"/><rect class="steel2" x="1628" y="434" width="30" height="6" rx="2"/><rect class="steel2" x="2102" y="434" width="30" height="6" rx="2"/>`;
+  s+=`<rect x="${TILEX-70}" y="436" width="140" height="5" rx="1" fill="#f3f6f7" stroke="var(--steel2)"/>`;
+  return s;
+}
+const frontSvg=()=>'';
+
+/* ================= build ================= */
+let balO=null,shkO=null,plO=null,bookO=null,buO=null,firstOpen=false,firstPour=false;
+function mkRB(kind,x,y){return mk('rb',x,y,Object.assign({rb:kind,tap:1,vol0:RB[kind].vol},RB[kind]))}
+layers.bg=document.createElementNS(NS,'g');layers.items=document.createElementNS(NS,'g');layers.front=document.createElementNS(NS,'g');layers.fx=document.createElementNS(NS,'g');layers.fx.id='fx';
+[layers.bg,layers.items,layers.front,layers.fx].forEach(g=>svg.appendChild(g));layers.front.setAttribute('pointer-events','none');
+function buildLab(){
+  seedParams();seedStock();
+  layers.bg.innerHTML=bgSvg();layers.front.innerHTML=frontSvg();layers.items.innerHTML='';layers.fx.innerHTML='';
+  objs.length=0;Object.keys(byId).forEach(k=>delete byId[k]);SIM.t=0;
+  const fm0=()=>+(128+RND()*18).toFixed(3);
+  bookO=mk('book',0,0,{fixed:1,tap:1});
+  balO=mk('balance',BALX,BENCH,{fixed:1,passive:1,tare:0,rd:0});
+  shkO=mk('shaker',0,BENCH,{fixed:1,passive:1,on:0,t:0,dx:0});
+  plO=mk('plate',PLX,BENCH,{fixed:1,passive:1,lvl:0,Tp:AMB});
+  buO=mk('burette',0,0,{fixed:1,v:0});
+  mk('waste',WASTEX,BENCH,{fixed:1});
+  FX.forEach((x,i)=>mk('funnel',x,STEMY,{fixed:1,idx:i}));
+  ['ox','w','mn','ac','ch'].forEach((k,i)=>mkRB(k,70+i*95,S1));
+  [0,1,2,3,4].forEach(i=>mk('flask',70+i*88,S2,{kind:'shake',no:i+1,idx:i,stop:1,m0:fm0()}));
+  [[50,132],[20,124],[10,116],[5,108]].forEach(([v,L],i)=>mk('pip',520+i*50,S2,{L,vol:v,src:null,meta:null,lock:0,still:0}));
+  [0,1,2].forEach(i=>mk('flask',90+i*100,BENCH,{kind:'titr',idx:i,m0:fm0()}));
+  [400,450].forEach(x=>mk('cyl',x,BENCH));
+  FX.forEach((x,i)=>mk('flask',x,BENCH,{kind:'recv',idx:i,m0:fm0()}));
+}
+
+/* ================= pouring ================= */
+const isCont=o=>o.type==='flask'||o.type==='cyl',BOARDS=[S1,S2],OMEGA=170;
+function openingOf(t){
+  switch(t.type){
+    case'flask':return{x:t.x+(t.sx||0),y:t.y-112,w:26};
+    case'cyl':return{x:t.x,y:t.y-103,w:18};
+    case'waste':return{x:t.x,y:t.y-116,w:34};
+    case'burette':return{x:TILEX,y:88,w:44};
+    case'funnel':return{x:t.x,y:FRIM,w:76};
+  }
+  return null;
+}
+const shelfBetween=(x,y0,y1)=>x>=14&&x<=SHR+10&&BOARDS.some(b=>y0<=b&&y1>=b+2);
+const hasContent=o=>o.rb?(o.inf||o.vol>.01):isCont(o)&&o.V>.01;
+function canPour(s,t){
+  if(t===s||!openingOf(t))return false;
+  if(s.rb&&!s.open)return false;
+  if(s.type==='flask'&&s.stop)return false;
+  if(t.type==='flask'&&t.stop)return false;
+  if(s.rb==='ch')return t.type==='flask';
+  if(s.rb==='mn')return t.type==='burette';
+  if(t.type==='burette')return false;
+  if(t.type==='waste')return!s.rb;
+  if(t.type==='funnel')return!s.rb||s.rb==='w';
+  return true;
+}
+const GEOM={flask:[38,112],cyl:[10,100]},POUR_Q={ox:22,w:24,mn:22,ac:22,ch:.5,flask:24,cyl:10};
+function geomOf(s){
+  if(s.rb)return{r:s.w/2,H:s.h,fill:s.inf?80:s.vol,cap:s.inf?100:s.vol0,q:POUR_Q[s.rb]};
+  const D=GEOM[s.type];return{r:D[0],H:D[1],fill:s.V,cap:CAP[s.type],q:POUR_Q[s.type]};
+}
+/* the liquid reaches the rim when tan(theta) = (1-f)H/r; past that angle the flow grows with the head */
+const critAngle=g=>{const f=clamp(g.fill/g.cap,0,1);return Math.min(85,Math.atan(((1-f)*g.H)/g.r)*180/Math.PI)};
+function pourFlow(s){
+  const g=geomOf(s),thc=critAngle(g),th=Math.abs(s.ta);
+  if(Math.sign(s.ta)!==s.dir||th<=thc+1)return 0;
+  if(!s.rb&&s.V-FILM[s.type]<=.001)return 0;
+  const x=clamp((th-thc)/(105-thc),0,1);
+  return g.q*Math.pow(x,.6)*Math.min(1,.2+Math.sqrt(Math.max(g.fill,0)/6));
+}
+function tiltTarget(s,r,dir){
+  const thc=critAngle(geomOf(s)),my=s.y-mouthH(s),d=clamp((my-(r.y-110))/90,0,1);
+  return dir*Math.min(105,thc+14+55*d);
+}
+function lipOf(s,dir,th){
+  const nw=s.rb?Math.max(18,s.w*.42):({flask:18,cyl:20}[s.type]||20),a=th*Math.PI/180;
+  return{x:s.x+(s.sx||0)+dir*(nw/2)*Math.cos(a),y:s.y-mouthH(s)+(nw/2)*Math.sin(a)};
+}
+const isDrag=o=>drag&&drag.o===o;
+function findTarget(s){
+  const mx=s.x,my=s.y-mouthH(s);let best=null,bd=1e9;
+  for(const t of objs){
+    if(t===s||isDrag(t))continue;const r=openingOf(t);if(!r)continue;
+    const dx=Math.abs(mx-r.x);
+    if(dx>r.w/2+16||my>r.y+16||my<r.y-(t.type==='burette'?120:100)||dx>=bd||!canPour(s,t)||shelfBetween(mx,my,r.y))continue;
+    best=t;bd=dx;
+  }
+  return best;
+}
+function whyNot(s){
+  const mx=s.x,my=s.y-mouthH(s);
+  for(const t of objs){
+    if(t===s||isDrag(t))continue;const r=openingOf(t);if(!r)continue;
+    if(Math.abs(mx-r.x)>r.w/2+16||my>r.y+16||my<r.y-(t.type==='burette'?120:100))continue;
+    if(s.rb&&!s.open)return'Tap the bottle to open it first';
+    if(s.type==='flask'&&s.stop)return'Take the stopper off first (tap the flask)';
+    if(t.type==='flask'&&t.stop)return'That flask is stoppered. Tap it to take the stopper off';
+    if(shelfBetween(mx,my,r.y))return'The shelf is in the way';
+    if(s.rb==='ch'&&t.type!=='flask')return'Charcoal goes into a flask';
+    if(s.rb==='mn'&&t.type!=='burette')return'Permanganate goes into the burette';
+    if(t.type==='burette'&&s.rb!=='mn')return'Only the permanganate goes in the burette';
+    if(t.type==='waste'&&s.rb)return'Pour from a flask into the waste, not from a stock bottle';
+    if(t.type==='funnel'&&s.rb)return'Pour into the funnel from a flask';
+    if(!canPour(s,t))return'That can’t be poured in there';
+    if(!s.rb&&s.V-FILM[s.type]<=.001)return'Only a clinging film is left in there';
+  }
+  return null;
+}
+const freeOf=t=>t.type==='waste'?1e9:t.type==='burette'?CAP.burette-t.v:CAP[t.type]-t.V;
+function resetSmp(o){o.sm=null;o.rec=0;o.thV=0;o.hinted=0;o.pinkT=0}
+/* pour out from the top: the mixture leaves in proportion (charcoal and all), except for a thin film that clings to the glass */
+function take(s,dv){
+  if(s.rb){
+    const st=STK[s.rb],t=s.inf?dv:Math.min(dv,s.vol);if(t<=0)return null;if(!s.inf)s.vol-=t;
+    const n=emptyN();for(const k of NK)n[k]=(st.n[k]||0)*t;
+    return{V:s.rb==='ch'?0:t,n,T:AMB,tag:st.tag!=null?st.tag:null};
+  }
+  const V=s.V,av=V-(FILM[s.type]||0);if(av<=1e-6)return null;
+  const t=Math.min(dv,av),f=t/V,n=emptyN();for(const k of NK){n[k]=s.n[k]*f;s.n[k]-=n[k]}
+  s.V=V-t;
+  if(s.V<=FILM[s.type]+.05&&s.type==='flask'){resetSmp(s);if(s.no==null)s.tag=null}
+  return{V:t,n,T:s.T,tag:s.no!=null?s.no:s.tag};
+}
+function give(t,c){
+  if(t.type==='burette'){t.v+=c.V;t.dirty=1;return}
+  const V0=t.V,V1=V0+c.V;
+  t.T=V1>0?(t.T*V0+c.T*c.V)/V1:c.T;t.V=V1;
+  for(const k of NK)t.n[k]+=c.n[k]||0;
+  if(t.type!=='pip'&&t.no==null&&c.tag!=null){if(V0<.06||t.tag==null)t.tag=c.tag;else if(t.tag!==c.tag)t.tag='mix'}
+  if(c.n.ch>0)t.turb=1;
+  t.dirty=1;
+}
+function moveLiquid(s,t,dv){
+  dv=Math.min(dv,freeOf(t));if(dv<=1e-6)return 0;
+  const c=take(s,dv);if(!c)return 0;give(t,c);s.dirty=t.dirty=1;return c.V;
+}
+/* what the notebook may know about a flask: the volumes it was given and the shaking it got, from the moment it is poured out */
+function logFlask(s){
+  const tot=s.n.oa+s.n.qa;
+  NB.fl[s.no]=Object.assign(NB.fl[s.no]||{},{c0:+(tot/s.V*1000).toFixed(2),vox:+(tot/CBOX).toFixed(2),vtot:+s.V.toFixed(2),shk:+((s.shk||0)/60).toFixed(1)});
+  s.logged=1;saveNB();
+}
+function streamColor(s){return s.rb?(s.rb==='ch'?'#1d2023':s.col):liqColor(s.V,s.n,s)}
+function surfaceY(t){
+  if(t.type==='waste')return t.y-(t.V>.01?Math.min(90,t.V*.4)+2:6);
+  if(t.type==='burette')return BU_Y0+clamp(50-t.v,-1.5,50)*BU_PX;
+  if(t.type==='funnel')return t.V>.01?t.y+FUN.y0-funY(t.V):t.y-2;
+  if(t.V<=.01)return t.y-2;
+  if(t.type==='flask')return t.y-conY(t.V);
+  if(t.type==='cyl')return t.y-3-t.V*CYL_PX;
+  return t.y-2;
+}
+const streams=[],dropFx=[],fxInfo=[];
+function doPour(s,t,r,dir,dt,now){
+  s.dir=dir;let Q=pourFlow(s);if(Q<=0)return;
+  Q=Math.min(Q,t.type==='burette'?25:t.type==='cyl'?12:t.type==='funnel'?30:99);
+  const lip=lipOf(s,dir,Math.abs(s.ta)),landX=clamp(lip.x+dir*clamp(Q*.35,2,14),r.x-r.w/2+3,r.x+r.w/2-3),y1=Math.max(surfaceY(t),lip.y+8),col=streamColor(s);
+  let moved=0;
+  if(t.type==='funnel'&&s.no!=null&&!s.logged)logFlask(s);
+  if(s.rb==='ch'){
+    const dm=Math.min(Q*dt,s.vol);if(dm<=1e-6)return;
+    const c=take(s,dm);if(!c)return;give(t,c);s.dirty=t.dirty=1;moved=c.n.ch;
+    streams.push({x0:lip.x,y0:lip.y,x1:landX,y1,w:2.6,col,Q:1});
+  }else{
+    if(freeOf(t)<1e-3){fxInfo.push({t,full:1});return}
+    moved=moveLiquid(s,t,Q*dt);
+    if(moved>0)streams.push({x0:lip.x,y0:lip.y,x1:landX,y1,w:clamp(1.6+Q/12,2,7),col,Q});
+  }
+  if(moved>0){
+    s.pouredNow=(s.pouredNow||0)+moved;fxInfo.push({t,s,full:0});
+    if(!firstPour){firstPour=true;hint('')}
+  }
+}
+
+/* ================= support and collisions ================= */
+function supportY(o,x=o.x,y=o.y){
+  if(o.type==='flask'){
+    if(Math.abs(x-BALX)<46)return PANY;
+    if(Math.abs(x-TILEX)<46)return TILEY;
+    if(Math.abs(x-PLX)<46)return PLY;
+  }
+  if(x<=SHR){if(y<=S1+6)return S1;if(y<=S2+6)return S2}
+  return BENCH;
+}
+/* bench stretches that cannot hold an object: notebook, balance, shaker, rack posts, hot plate, burette stand, waste bottle */
+function keepOut(o){
+  const z=[[BOOKX-46,BOOKX+46],[1632,1656],[2104,2126],[WASTEX-46,WASTEX+46]];
+  if(o.type==='flask'){z.push([BALX-92,BALX-46],[BALX+46,BALX+92],[SHK.x0-6,SHK.x1+6],[PLX-76,PLX-46],[PLX+46,PLX+76],[TILEX-146,TILEX-62],[TILEX+62,TILEX+100])}
+  else z.push([BALX-92,BALX+92],[SHK.x0-6,SHK.x1+6],[PLX-76,PLX+76],[TILEX-146,TILEX+100]);
+  return z;
+}
+function freeX(o){
+  const w=wOf(o),onShelf=supportY(o)<BENCH-15&&o.x<=SHR,lo=onShelf?28+w/2:8+w/2,hi=onShelf?SHR-12-w/2:WORLD-8-w/2;
+  const others=objs.filter(p=>p!==o&&!p.fixed&&p.type!=='pip'&&!isDrag(p));
+  const ok=x=>{
+    if(x<lo||x>hi)return false;
+    const sy=supportY(o,x);
+    for(const p of others){const px=p.tx!=null?p.tx:p.x;if(p.slot!=null)continue;if(Math.abs(supportY(p,px,p.y)-sy)>6)continue;if(Math.abs(x-px)<(w+wOf(p))/2+2)return false}
+    if(sy>=BENCH-15)for(const[a,b]of keepOut(o)){if(x+w/2>a&&x-w/2<b)return false}
+    return true};
+  for(let k=0;k<700;k++){for(const sg of[1,-1]){const x=o.x+sg*k*5;if(ok(x))return x}}
+  return o.x;
+}
+function settle(o){const fx=freeX(o);if(Math.abs(fx-o.x)>.5)o.tx=fx}
+
+/* ================= input ================= */
+let drag=null,tapHold=null,lpT=0,hov=null,hovT=0,lastX=0,lastY=0,tipHide=0;
+const tip=$('#tip');
+function toWorld(cx,cy){const p=svg.createSVGPoint();p.x=cx;p.y=cy;const m=svg.getScreenCTM();return m?p.matrixTransform(m.inverse()):{x:0,y:0}}
+const front=o=>layers.items.appendChild(o.g);
+svg.addEventListener('touchstart',e=>{if(e.target.closest('.obj:not(.fixed)')||e.target.closest('[data-act]'))e.preventDefault()},{passive:false});
+function hideTip(){tip.hidden=true;clearTimeout(hovT);clearTimeout(tipHide)}
+function showTip(o,x,y){
+  const L=describe(o);if(!L)return;
+  tip.innerHTML=`<b>${L[0]}</b>`+L.slice(1).map(l=>`<div>${l}</div>`).join('');tip.hidden=false;
+  tip.style.left=Math.max(8,Math.min(innerWidth-tip.offsetWidth-8,x+14))+'px';tip.style.top=Math.max(8,Math.min(innerHeight-tip.offsetHeight-8,y+18))+'px';
+}
+function act(k,e){
+  if(k==='tare')tareBal();
+  else if(k==='brec')recBal();
+  else if(k==='shkgo')shkStart();
+  else if(k==='shkstop')shkStop();
+  else if(k==='plvl')plateLevel();
+  else if(k==='rec')recordTitre();
+  else if(k==='tap'){tapHold={t0:performance.now(),down:true};try{svg.setPointerCapture(e.pointerId)}catch(_){}}
+}
+svg.addEventListener('pointerdown',e=>{
+  hideTip();
+  const a=e.target.closest('[data-act]');if(a){act(a.dataset.act,e);return}
+  const g=e.target.closest('.obj');if(!g)return;const o=byId[g.dataset.id];if(!o)return;
+  const w=toWorld(e.clientX,e.clientY);
+  drag={o,id:e.pointerId,ox:o.x-w.x,oy:o.y-w.y,cx:e.clientX,cy:e.clientY,sx:e.clientX,sy:e.clientY,t0:performance.now(),moved:false,speed:0,fixed:!!o.fixed};
+  try{svg.setPointerCapture(e.pointerId)}catch(_){}
+  clearTimeout(lpT);lpT=setTimeout(()=>{if(drag&&drag.o===o&&!drag.moved)showTip(o,drag.cx,drag.cy)},550);
+  if(!o.fixed){front(o);o.g.classList.add('drag');o.tx=null;o.pouredNow=0}
+});
+svg.addEventListener('pointermove',e=>{
+  lastX=e.clientX;lastY=e.clientY;
+  if(drag&&e.pointerId===drag.id){drag.cx=e.clientX;drag.cy=e.clientY;if(Math.hypot(e.clientX-drag.sx,e.clientY-drag.sy)>7){drag.moved=true;clearTimeout(lpT);hideTip()}return}
+  if(!drag&&e.pointerType==='mouse'){
+    const g=e.target.closest&&e.target.closest('.obj'),o=g?byId[g.dataset.id]:null;
+    if(o!==hov){hov=o;hideTip();if(o)hovT=setTimeout(()=>{if(hov===o&&!drag)showTip(o,lastX,lastY)},380)}
+  }
+});
+svg.addEventListener('pointerleave',()=>{hov=null;if(!drag)hideTip()});
+const occupied=(o,x)=>objs.some(p=>p!==o&&p.type==='flask'&&!isDrag(p)&&p.slot==null&&Math.abs(p.x-x)<8&&Math.abs(p.y-supportY(p,x,p.y))<10);
+function endPtr(e){
+  clearTimeout(lpT);
+  if(tapHold&&tapHold.down){tapHold.down=false;if(performance.now()-tapHold.t0<260)dropOne();tapHold=null;return}
+  if(!drag||e.pointerId!==drag.id)return;
+  const d=drag;drag=null;const o=d.o;o.g.classList.remove('drag');
+  if(!tip.hidden){clearTimeout(tipHide);tipHide=setTimeout(hideTip,2500)}
+  if(!d.moved&&performance.now()-d.t0<400){tapObj(o);return}
+  if(d.fixed)return;
+  o.tilt=0;o.wob=0;o.still=0;o.dirty=1;o.dropAcc=0;
+  if(o.type==='pip'){if(o.V<=.001)o.src=null;return}
+  if(o.type==='flask'){
+    if(o.kind==='shake'&&o.x>SHK.x0&&o.x<SHK.x1&&o.y>BENCH-170&&o.y<=BENCH+2){
+      const taken=x=>objs.some(p=>p!==o&&p.slot!=null&&Math.abs(p.x-x)<2),free=SHK.slots.filter(x=>!taken(x));
+      if(free.length){o.x=free.reduce((a,b)=>Math.abs(b-o.x)<Math.abs(a-o.x)?b:a);o.y=SHK.y;o.slot=SHK.slots.indexOf(o.x);o.vy=0;o.sx=shkO.dx;hintOnce(shkO.on?'Flask added while the shaker is running':'Stopper on? Then press the green button to shake');return}
+    }
+    if(Math.abs(o.x-BALX)<46&&!occupied(o,BALX)){o.x=BALX;if(o.kind==='shake')hintOnce('On the balance. Press TARE, then pour charcoal in: about 2 g, then tap the check');return}
+    if(Math.abs(o.x-TILEX)<46&&!occupied(o,TILEX)){o.x=TILEX;return}
+    if(Math.abs(o.x-PLX)<46&&!occupied(o,PLX)){o.x=PLX;if(!plO.lvl)hintOnce('On the hot plate. Turn the knob to LOW');return}
+    const fx=FX.find(x=>Math.abs(o.x-x)<22&&!occupied(o,x)&&o.x>SHR);if(fx!=null&&o.y>BENCH-60){o.x=fx;return}
+  }
+  settle(o);
+}
+svg.addEventListener('pointerup',endPtr);svg.addEventListener('pointercancel',endPtr);
+const FNAME={flask:'250 mL conical flask',cyl:'100 mL measuring cylinder'};
+const RBN={ox:'Oxalic acid, 500 mol/m³',w:'Distilled water',mn:'Potassium permanganate, about 0.1 M (concentration to be found)',ac:'Dilute sulphuric acid',ch:'Activated charcoal'};
+function describe(o){
+  if(o.rb)return[RBN[o.rb],o.inf?'Refills as you pour':o.rb==='ch'?`${o.vol.toFixed(0)} g left`:`${fm(o.vol)} mL left`];
+  const what=(n,V)=>{const L=[];if(n.oa>1e-6)L.push('oxalic acid');if(n.ch>1e-4)L.push('charcoal');if(V>0&&n.mn/V>1e-6)L.push('permanganate');if(n.h>1e-4)L.push('sulphuric acid');if(V>0&&n.mo2/V>1e-5)L.push('brown MnO₂');return L};
+  if(o.type==='pip')return[`${o.vol} mL pipette`,o.V>.001?`${fm(o.V)} mL inside`:'Empty',...(o.V>.001&&what(o.n,o.V).length?['Contains '+what(o.n,o.V).join(', ')]:[])];
+  if(o.type==='waste')return['Aqueous waste',`${fm(o.V)} mL collected`];
+  if(o.type==='burette')return['50 mL burette','KMnO₄, about 0.1 M',`${fm(o.v)} mL loaded`];
+  if(o.type==='funnel'){const L=[`Filter funnel ${o.idx+1}`];if(o.V<=.05)L.push('Dry');else{L.push(`${fm(o.V)} mL in the funnel`);if(o.n.ch>.05)L.push('Charcoal on the paper')}return L}
+  if(isCont(o)){
+    const nm=o.kind==='shake'?`Stoppered flask ${o.no}`:o.kind==='recv'?`Receiver flask ${o.idx+1}`:o.kind==='titr'?`Titration flask ${o.idx+1}`:FNAME[o.type];
+    const L=[`${nm} · ${fm(o.V)} / ${CAP[o.type]} mL`];
+    if(o.kind==='shake')L.push(o.stop?'Stopper in':'Stopper off');
+    if(o.V<=.005)L.push('Empty');else{L.push(`${o.T.toFixed(1)} °C`);const w=what(o.n,o.V);if(w.length)L.push('Contains '+w.join(', '));if(o.slot!=null&&shkO.on)L.push('Shaking')}
+    return L;
+  }
+  return null;
+}
+function tapObj(o){
+  if(o.type==='book'){openNB();return}
+  if(o.rb){o.open=!o.open;o.dirty=1;if(o.open&&!firstOpen){firstOpen=true;hint('Drag it over a flask to pour')}return}
+  if(o.type==='flask'&&o.kind==='shake'){
+    if(o.slot!=null&&shkO.on){hintOnce('Stop the shaker before you open the flask');return}
+    o.stop=o.stop?0:1;o.dirty=1;hint(o.stop?`Flask ${o.no} stoppered`:`Flask ${o.no} open`);
+  }
+}
+
+/* ================= balance, shaker, hot plate ================= */
+function tareBal(){const f=panFlask();balO.tare=f?gross(f):0;balO.dirty=1;if(!f)hintOnce('Put a flask on the pan first')}
+function recBal(){
+  const f=panFlask();
+  if(!f||f.kind!=='shake'){hintOnce('Put one of the numbered, stoppered flasks on the pan');return}
+  if(f.stop){hintOnce('The stopper is on the flask. Take it off so only the charcoal is weighed');return}
+  const net=gross(f)-balO.tare;
+  if(net<.3){hintOnce('Tare the flask, then pour in about 2 g of charcoal first');return}
+  NB.fl[f.no]=Object.assign(NB.fl[f.no]||{},{m:+net.toFixed(3)});saveNB();hint(`Saved: flask ${f.no} holds ${net.toFixed(3)} g of charcoal`);
+}
+function shkStart(){
+  const fl=objs.filter(o=>o.type==='flask'&&o.slot!=null);
+  if(!fl.length){hintOnce('Put a stoppered flask into a slot on the shaker first');return}
+  const bad=fl.find(f=>!f.stop);if(bad){hintOnce(`Flask ${bad.no} has no stopper. Tap it to put the stopper in`);return}
+  shkO.on=1;shkO.dirty=1;hint('Shaking. Give it at least 20 min (use Wait)');
+}
+function shkStop(){shkO.on=0;shkO.dx=0;shkO.dirty=1;objs.forEach(o=>{if(o.slot!=null)o.sx=0})}
+const TSET=[AMB,80,120,200];
+function plateLevel(){plO.lvl=(plO.lvl+1)%4;plO.dirty=1;hint(['Hot plate off','LOW: a flask settles near 70 °C','MEDIUM: hot enough to boil a flask dry','HIGH: boils quickly'][plO.lvl])}
+
+/* ================= burette and titration ================= */
+const flaskUnder=()=>objs.find(o=>o.type==='flask'&&!isDrag(o)&&Math.abs(o.x-TILEX)<8&&Math.abs(o.y-TILEY)<8);
+/* the end point: a pale pink that has lasted 30 s without visibly fading */
+const titrEnd=f=>!!(f.sm&&f.thV>0&&(f.pinkT||0)>=30&&(f.fade||0)*30<.05);
+function runBurette(dv){
+  const bu=buO;if(bu.v<=0){hintOnce('The burette is empty. Pour the permanganate in at the top');return}
+  const f=flaskUnder();if(!f){hintOnce('Put a flask on the white tile under the burette');return}
+  dv=Math.min(dv,bu.v,freeOf(f));if(dv<=1e-6){if(freeOf(f)<=1e-6)hintOnce('The flask is full');return}
+  bu.v-=dv;bu.dirty=1;give(f,{V:dv,n:{mn:dv*CMN},T:AMB});f.thV=(f.thV||0)+dv;
+}
+let dropQ=0;const dropOne=()=>{dropQ+=.05};
+function recordTitre(){
+  const f=flaskUnder();if(!f||!f.sm||f.rec)return;
+  if(!titrEnd(f)){hintOnce('Not at the end point yet: wait for a pale pink that lasts 30 s');return}
+  if(f.sm.mixed){hintOnce('This flask holds more than one kind of sample. Empty it into the waste and start again');return}
+  if(f.sm.kind==='other'){hintOnce('That sample was not oxalic acid stock or a clear filtrate');return}
+  NB.rows.push({kind:f.sm.kind,no:f.sm.no,Va:+f.sm.Va.toFixed(2),V:Math.round(f.thV*20)/20,T:Math.round(f.T)});
+  f.rec=1;f.dirty=1;saveNB();hint('Saved to the notebook. Empty the flask into the waste');
+}
+
+/* ================= pipette ================= */
+let metaId=0;
+function metaOf(c){
+  if(c.rb){if(c.rb==='w')return null;return{id:++metaId,kind:c.rb==='ox'?'std':'other',no:null}}
+  if(c.type==='flask'&&c.n.ch<1e-4&&c.n.qa<1e-4&&c.n.mn<1e-9){
+    if(c.tag==='ox'&&Math.abs(c.n.oa/c.V-CBOX)<.01)return{id:++metaId,kind:'std',no:null};
+    if(typeof c.tag==='number')return{id:++metaId,kind:'flt',no:c.tag};
+  }
+  return{id:++metaId,kind:'other',no:null};
+}
+function addSample(c,p,dv){
+  const m=p.meta;if(!m||c.type!=='flask'||c.no!=null)return;
+  if(!c.sm)c.sm={kind:m.kind,no:m.no,Va:0,mixed:0};
+  else if(c.sm.kind!==m.kind||c.sm.no!==m.no)c.sm.mixed=1;
+  c.sm.Va+=dv;
+}
+const owOf=c=>c.rb?9:({flask:12,cyl:8})[c.type]||6;
+function surfOf(c){
+  if(c.rb)return c.y-(c.inf?.82:clamp(c.vol/(c.vol0||500),0,1)*.86)*(c.h-8)-2;
+  return surfaceY(c);
+}
+function inside(c,p){
+  if(c===p)return false;
+  if(c.rb){if(!c.open||c.rb==='ch')return false}else if(!isCont(c)||c.stop)return false;
+  return Math.abs(p.x-c.x)<=owOf(c)&&p.y<=c.y&&p.y>=c.y-hOf(c)-6;
+}
+function pipLogic(p,dt){
+  for(const c of objs){
+    if(c===p||isDrag(c)||!(c.rb||isCont(c)))continue;
+    const h=hOf(c),ow=owOf(c),l=c.x-wOf(c)/2,r=c.x+wOf(c)/2,closed=(c.rb&&!c.open)||c.stop||c.rb==='ch';
+    if(p.x>l&&p.x<r&&p.y>c.y-h&&p.y<c.y&&(Math.abs(p.x-c.x)>ow||closed))p.y=c.y-h-1;
+    else if(!closed&&Math.abs(p.x-c.x)<=ow&&p.y>=c.y&&p.y<c.y+40)p.y=c.y-1;
+  }
+  const c=objs.find(o=>inside(o,p)),f=p.V,PQ=p.vol/2.5;
+  p.still=drag.speed<70?p.still+dt:0;
+  if(!c){p.lock=0;return}
+  if(p.still<.3)return;
+  if(f>0&&p.src&&p.src!==c&&isCont(c)){
+    const free=freeOf(c);if(free<=.001){hintOnce('That vessel is full');return}
+    const dv=Math.min(PQ*dt,f,free),fr=dv/f,q={V:dv,n:emptyN(),T:p.T};
+    for(const k of NK){q.n[k]=p.n[k]*fr;p.n[k]-=q.n[k]}p.V-=dv;
+    give(c,q);addSample(c,p,dv);
+    if(p.V<=.002){const r={V:p.V,n:p.n,T:p.T};give(c,r);addSample(c,p,p.V);p.V=0;p.n=emptyN();p.src=null;p.lock=1;p.meta=null}
+    p.dirty=1;return;
+  }
+  if(!p.lock&&f<p.vol-.001&&p.y>=surfOf(c)-1&&hasContent(c)){
+    const dv=Math.min(PQ*dt,p.vol-f),t=take(c,dv);
+    if(!t){hintOnce('Nothing more can be drawn from there');return}
+    if(f<=.001)p.meta=metaOf(c);
+    const V1=p.V+t.V;p.T=V1>0?(p.T*p.V+t.T*t.V)/V1:t.T;p.V=V1;
+    for(const k of NK)p.n[k]+=t.n[k];
+    p.src=c;c.dirty=1;p.dirty=1;
+  }
+}
+
+function dragLogic(o,dt){
+  if(o.type==='pip'){pipLogic(o,dt);return}
+  if(hasContent(o)&&(o.rb||isCont(o))){
+    const t=findTarget(o);
+    if(t){
+      const r=openingOf(t),dir=o.x<=r.x?1:-1;
+      o.dir=dir;o.tilt=tiltTarget(o,r,dir);
+      doPour(o,t,r,dir,dt,performance.now());
+    }else{o.dropAcc=0;if(drag.speed<180){const w=whyNot(o);if(w)hintOnce(w)}}
+  }
+}
+
+/* ================= simulated time ================= */
+/* A vessel exchanges heat with the room (0.35 W/K) and, on the hot plate, with the plate (1.5 W/K). Its chemistry runs on in steps of at most 10 s. */
+function thermal(o,h){
+  if(o.type==='pip')return;
+  if(o.V<.05){o.T=AMB;return}
+  const C=4.18*o.V+(o.type==='flask'?95:60),G=o.hp?1.5:0,hh=.35,Tp=plO.Tp,Ti=(G*Tp+hh*AMB)/(G+hh);
+  let T=Ti+(o.T-Ti)*Math.exp(-(G+hh)*h/C);
+  if(T>99.5){const P=G*(Tp-99.5)-hh*(99.5-AMB);if(P>0)o.V=Math.max(1,o.V-P*h/2257);T=99.5}
+  o.T=T;
+}
+const hasLedger=o=>o.type==='flask'||o.type==='cyl'||o.type==='pip'||o.type==='funnel';
+const recvOf=f=>objs.find(o=>o.type==='flask'&&!isDrag(o)&&!o.stop&&Math.abs(o.x-f.x)<=16&&Math.abs(o.y-BENCH)<6);
+/* filtration: the liquid runs through the paper at about 0.5 mL/s, slower as the cake builds; the charcoal and what it holds stay behind.
+   The first few mL lose a little oxalic acid to the paper. */
+function filtrate(h){
+  for(const f of objs){
+    if(f.type!=='funnel')continue;
+    const hold=1+.9*f.n.ch;f.flow=0;
+    if(f.V<=hold+.01)continue;
+    const r=recvOf(f);
+    if(!r){if(!f.warned){f.warned=1;hintOnce(`Put a flask under funnel ${f.idx+1} to catch the filtrate`)}continue}
+    const dv=Math.min(.55*(.4+.6*Math.min(1,(f.V-hold)/50))*h,f.V-hold,freeOf(r));
+    if(dv<=1e-7)continue;
+    const fr=dv/f.V,out=emptyN();let oaLost=0;
+    for(const k of DISS){out[k]=f.n[k]*fr;f.n[k]-=out[k]}
+    oaLost=out.oa*.04*Math.exp(-(f.cum||0)/10);out.oa-=oaLost;f.paper=(f.paper||0)+oaLost;
+    f.V-=dv;f.cum=(f.cum||0)+dv;f.flow=1;f.dirty=1;
+    give(r,{V:dv,n:out,T:f.T,tag:f.tag});
+    if(!f.told){f.told=1;hint('Filtering. Use Wait to pass the time. Reject the first 10–20 mL')}
+  }
+}
+function advance(sec){
+  let left=sec;
+  while(left>1e-9){
+    const h=Math.min(left,10);left-=h;SIM.t+=h;
+    const Tt=TSET[plO.lvl];plO.Tp+=(Tt-plO.Tp)*(1-Math.exp(-h/(Tt>plO.Tp?120:300)));
+    if(shkO.on)shkO.t+=h;
+    for(const o of objs)if(hasLedger(o)){
+      if(o.type==='flask'){
+        o.hp=!isDrag(o)&&Math.abs(o.x-PLX)<8&&Math.abs(o.y-PLY)<8;
+        o.shake=o.slot!=null&&shkO.on&&o.stop?1:0;if(o.shake)o.shk=(o.shk||0)+h;
+        o.pinkT=o.V>.5&&o.n.mn/o.V>1.5e-5&&o.n.mo2/o.V<5e-5?(o.pinkT||0)+h:0;
+      }
+      if(o.n.ch>1e-4){if(o.shake)o.turb=1;else o.turb=Math.max(.45,(o.turb==null?1:o.turb)-h/400)}
+      thermal(o,h);react(o,h);
+    }
+    filtrate(h);
+  }
+  for(const o of objs)if(hasLedger(o)&&o.chg){o.ct=(o.ct||0)+sec;if(o.ct>.3||sec>=1){o.dirty=1;o.chg=0;o.ct=0}}
+  if(Math.abs(plO.Tp-(plO.dTp||0))>.5){plO.dTp=plO.Tp;plO.dirty=1}
+}
+function skipTime(sec){advance(sec);hint(`${sec/60} min passed`)}
+
+/* ================= tick ================= */
+let last=performance.now();
+function tick(now){
+  requestAnimationFrame(tick);
+  const dt=Math.min(.05,(now-last)/1000);last=now;
+  try{step(dt,now)}catch(err){console.error(err)}
+}
+const pill=(x,y,a,b,bad)=>`<g><rect x="${x}" y="${y}" width="${b?80:62}" height="${b?36:22}" rx="11" fill="var(--panel)" stroke="${bad?'#d1453b':'var(--line)'}"/><text x="${x+(b?40:31)}" y="${y+15}" text-anchor="middle" style="font:700 12px var(--body);fill:${bad?'#d1453b':'var(--ink)'}">${a}</text>${b?`<text x="${x+40}" y="${y+29}" text-anchor="middle" style="font:500 10.5px var(--body);fill:var(--muted)">${b}</text>`:''}</g>`;
+function step(dt,now){
+  streams.length=0;fxInfo.length=0;
+  if(drag&&!drag.fixed){
+    const o=drag.o,w=toWorld(drag.cx,drag.cy),nx=clamp(w.x+drag.ox,24,WORLD-24),ny=clamp(w.y+drag.oy,40,BENCH);
+    const mv=Math.hypot(nx-o.x,ny-o.y);drag.speed=lerp(drag.speed,mv/Math.max(dt,.001),.25);
+    o.x=nx;o.y=ny;o.vy=0;o.tilt=0;o.tx=null;o.slot=null;o.sx=0;
+    const r=stage.getBoundingClientRect();
+    if(drag.cx<r.left+56)stage.scrollLeft-=18;else if(drag.cx>r.right-56)stage.scrollLeft+=18;
+    dragLogic(o,dt);
+    o.ta+=clamp(o.tilt-o.ta,-OMEGA*dt,OMEGA*dt);o.dirty=1;
+  }else if(drag){drag.speed=0}
+  if(shkO.on){shkO.dx=9*Math.sin(now/95);shkO.dirty=1}
+  for(const o of objs){
+    if(o.fixed)continue;
+    if(isDrag(o)){place(o);if(o.dirty)redraw(o);continue}
+    o.ta=lerp(o.ta,0,Math.min(1,dt*10));
+    if(o.tx!=null){o.x=lerp(o.x,o.tx,Math.min(1,dt*12));if(Math.abs(o.x-o.tx)<.4){o.x=o.tx;o.tx=null}}
+    if(o.slot!=null){o.y=SHK.y;o.vy=0;o.sx=shkO.on?shkO.dx:0}
+    else{const sy=supportY(o);if(o.y<sy-.5){o.vy=(o.vy||0)+1500*dt;o.y=Math.min(sy,o.y+o.vy*dt)}else{o.y=sy;o.vy=0}}
+    if(o.type==='flask'&&o.T>=66&&o.V>4)o.dirty=1;
+    place(o);if(o.dirty)redraw(o);
+  }
+  if(tapHold&&tapHold.down){const t=(now-tapHold.t0)/1000;if(t>.26)runBurette(lerp(.15,1.7,clamp((t-.26)/1.6,0,1))*dt)}
+  if(dropQ>0){runBurette(dropQ);dropQ=0}
+  advance(dt);
+  const rd=netRead();if(Math.abs(rd-balO.rd)>.0004){balO.rd=rd;balO.dirty=1}
+  objs.forEach(o=>{if(o.fixed&&o.dirty)redraw(o)});
+  /* effects: arc streams from the lip into the opening, ripples, quantity pills, filtrate drips, the record check */
+  let fx='';
+  for(const q of streams){
+    const xm=(q.x0+q.x1)/2,d=`M${q.x0.toFixed(1)} ${q.y0.toFixed(1)}Q${xm.toFixed(1)} ${q.y0.toFixed(1)} ${q.x1.toFixed(1)} ${q.y1.toFixed(1)}`;
+    fx+=`<path d="${d}" stroke="var(--glassline)" stroke-width="${(q.w+1.6).toFixed(1)}" fill="none" stroke-linecap="round" opacity=".35"/><path d="${d}" stroke="${q.col}" stroke-width="${q.w.toFixed(1)}" fill="none" stroke-linecap="round" opacity=".95"/>`;
+    const rr=5+q.Q*.12+Math.sin(now/90)*1.2;
+    fx+=`<ellipse cx="${q.x1.toFixed(1)}" cy="${q.y1.toFixed(1)}" rx="${rr.toFixed(1)}" ry="2.2" fill="none" stroke="${q.col}" stroke-width="1.5" opacity=".7"/>`;
+  }
+  for(const f of objs){
+    if(f.type!=='funnel'||!f.flow)continue;
+    const r=recvOf(f);if(!r)continue;const y1=Math.max(surfaceY(r),STEMY+8);
+    fx+=`<path d="M${f.x} ${STEMY+2}V${y1.toFixed(1)}" stroke="#cde5ef" stroke-width="2.4" stroke-dasharray="5 6" stroke-dashoffset="${(-(now/40)%11).toFixed(1)}" fill="none" stroke-linecap="round" opacity=".95"/>`;
+  }
+  const seen=new Set();
+  for(const m of fxInfo){
+    const t=m.t;if(seen.has(t.id))continue;seen.add(t.id);const r=openingOf(t);if(!r)continue;
+    if(m.full){fx+=pill(r.x+r.w/2+12,r.y-30,'Full','',1);continue}
+    if(m.s&&m.s.rb==='ch'){fx+=pill(r.x+r.w/2+12,r.y-38,'charcoal',`+${m.s.pouredNow.toFixed(2)} g`);continue}
+    if(t.type==='waste'||t.type==='burette')continue;
+    fx+=pill(r.x+r.w/2+12,r.y-38,`${t.V.toFixed(1)} mL`,m.s&&m.s.pouredNow?`+${m.s.pouredNow.toFixed(1)}`:'');
+  }
+  const fl=flaskUnder();
+  if(tapHold&&tapHold.down&&(now-tapHold.t0)>260&&buO.v>0&&fl&&freeOf(fl)>1e-6)fx+=`<path d="M${TILEX} ${BU_Y0+50*BU_PX+24}V${Math.max(BU_Y0+50*BU_PX+30,surfaceY(fl)).toFixed(1)}" stroke="#c28bcb" stroke-width="3" fill="none" stroke-linecap="round" opacity=".9"/>`;
+  if(fl&&titrEnd(fl)&&!fl.hinted){fl.hinted=1;hint('The pale pink has lasted 30 s without fading. Tap the check to record')}
+  if(fl&&fl.sm&&!fl.rec&&titrEnd(fl))fx+=`<g class="rec" data-act="rec"><circle cx="${TILEX+66}" cy="300" r="20" fill="var(--accent)"/><path d="M${TILEX+57} 300l7 8 12-15" fill="none" stroke="var(--accent-ink)" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/></g>`;
+  if(fl&&fl.sm&&!fl.rec&&!fl.coldHint&&(fl.pinkT||0)>10&&fl.T<55&&fl.n.oa/fl.V>2e-3){fl.coldHint=1;hint('The pink is slow to go because the flask is cold. Oxalate and permanganate react slowly below about 60 °C')}
+  layers.fx.innerHTML=fx;
+}
+
+/* ================= UI ================= */
+let hintT=0,lastHintM='',lastHintT=0;
+function hint(t){const h=$('#hint');h.textContent=t;h.style.opacity=t?1:0;clearTimeout(hintT);if(t)hintT=setTimeout(()=>{h.style.opacity=0},9000)}
+function hintOnce(m){const n=performance.now();if(m===lastHintM&&n-lastHintT<4000)return;lastHintM=m;lastHintT=n;hint(m)}
+let rsT=0;
+$('#resetBtn').onclick=()=>{
+  const b=$('#resetBtn');
+  if(!rsT){b.textContent='Sure? Clears notebook';rsT=setTimeout(()=>{rsT=0;b.textContent='Reset'},3500);return}
+  clearTimeout(rsT);rsT=0;b.textContent='Reset';
+  NB.rows=[];NB.fl={};NB.seed=1+Math.floor(Math.random()*2e9);saveNB();buildLab();firstOpen=firstPour=false;stage.scrollLeft=0;hint('New bench, new permanganate, new charcoal. Tap a bottle to open it');
+};
+document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{
+  const w=svg.getBoundingClientRect().width,xs=[0,730,1090,1630,2110];stage.scrollLeft=w*(xs[+b.dataset.go]/WORLD);
+});
+document.querySelectorAll('[data-skip]').forEach(b=>b.onclick=()=>skipTime(+b.dataset.skip));
+
+/* ================= notebook ================= */
+const mean=a=>a.reduce((s,x)=>s+x,0)/a.length;
+const f3=x=>isFinite(x)?String(Number(x.toPrecision(3))):'–';
+const f4=x=>isFinite(x)?x.toFixed(4):'–';
+const sup='⁰¹²³⁴⁵⁶⁷⁸⁹',sci=x=>{if(!isFinite(x)||x<=0)return'–';const e=Math.floor(Math.log10(x));return(x/Math.pow(10,e)).toFixed(2)+' × 10'+String(e).split('').map(c=>c==='-'?'⁻':sup[+c]).join('')};
+function lin(xs,ys){
+  const n=xs.length;if(n<2)return null;const mx=mean(xs),my=mean(ys);let sxx=0,sxy=0,syy=0;
+  for(let i=0;i<n;i++){sxx+=(xs[i]-mx)**2;sxy+=(xs[i]-mx)*(ys[i]-my);syy+=(ys[i]-my)**2}
+  if(sxx<=0)return null;const m=sxy/sxx;return{m,c:my-m*mx,r2:syy>0?sxy*sxy/(sxx*syy):1};
+}
+/* of the titres taken, use the two that agree best */
+function bestPair(items){
+  if(!items.length)return null;
+  if(items.length===1)return{use:[items[0]],spread:NaN,agree:null};
+  let best=null,bd=Infinity;
+  for(let i=0;i<items.length;i++)for(let j=i+1;j<items.length;j++){const d=Math.abs(items[i].t-items[j].t);if(d<bd){bd=d;best=[items[i],items[j]]}}
+  return{use:best,spread:bd,agree:bd<=.1005};
+}
+const NAV=6.02214076e23;
+function calc(){
+  const R=NB.rows.map((r,i)=>Object.assign({i},r));
+  const std=R.filter(r=>r.kind==='std').map(r=>Object.assign({},r,{t:r.V/r.Va,M:.4*CBOX*r.Va/r.V}));
+  const sp=bestPair(std),M=sp?mean(sp.use.map(r=>r.M)):NaN;
+  const fl=[];
+  for(let no=1;no<=5;no++){
+    const info=NB.fl[no]||{},rows=R.filter(r=>r.kind==='flt'&&r.no===no).map(r=>Object.assign({},r,{t:r.V/r.Va,C:2.5*M*1000*r.V/r.Va}));
+    const pp=bestPair(rows),C=pp&&isFinite(M)?mean(pp.use.map(r=>r.C)):NaN;
+    const o={no,info,rows,pp,C,m:info.m,c0:info.c0,vtot:info.vtot||100};
+    if(isFinite(C)&&info.c0!=null&&info.m){
+      o.ads=(info.c0-C)*o.vtot*1e-6*MW*1000;o.X=o.ads/info.m;   /* (mol/m3)(mL)(1e-6 m3/mL)(90.03 g/mol)(1000 mg/g) */
+      const nox=info.c0*o.vtot*1e-6,mox=nox*MW,nw=(o.vtot-mox)/18.015;o.xm=nox/(nox+nw);
+    }
+    fl.push(o);
+  }
+  const good=fl.filter(f=>f.X>0&&f.C>0);
+  const out={std,sp,M,fl,good};
+  if(good.length>=3){
+    out.L=lin(good.map(f=>1/f.C),good.map(f=>1/f.X));
+    out.F=lin(good.map(f=>Math.log10(f.C)),good.map(f=>Math.log10(f.X)));
+    if(out.L&&out.L.c>0){out.Xmax=1/out.L.c;out.KL=out.L.m/out.L.c}
+  }
+  return out;
+}
+let cid=0;
+function nice(lo,hi){const sp=Math.max(hi-lo,1e-12),p=Math.pow(10,Math.floor(Math.log10(sp))),st=[1,2,2.5,5,10].map(m=>m*p).find(s=>sp/s<=5)||10*p;return[Math.floor(lo/st+1e-9)*st,Math.ceil(hi/st-1e-9)*st,st]}
+function chartXY(pts,o){
+  const W=320,H=205,L=52,B=34,T=26,Rr=14;
+  const xs=pts.map(p=>p[0]),ys=pts.map(p=>p[1]);
+  let xlo=Math.min(...xs),xhi=Math.max(...xs),ylo=Math.min(...ys),yhi=Math.max(...ys);
+  if(o.x0!=null)xlo=Math.min(xlo,o.x0);
+  if(o.fit){const yy=[o.fit.m*xlo+o.fit.c,o.fit.m*xhi+o.fit.c];ylo=Math.min(ylo,...yy);yhi=Math.max(yhi,...yy)}
+  if(o.y0!=null)ylo=Math.min(ylo,o.y0);
+  const px=(xhi-xlo)*.06||1,py=(yhi-ylo)*.08||1;
+  const[x0,x1,sx]=nice(o.x0!=null?xlo:xlo-px,xhi+px),[y0,y1,sy]=nice(o.y0!=null?ylo:ylo-py,yhi+py);
+  const X=x=>L+(x-x0)/(x1-x0)*(W-L-Rr),Y=y=>H-B-(y-y0)/(y1-y0||1)*(H-B-T),id='cc'+(++cid);
+  let s=`<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="${o.title}"><clipPath id="${id}"><rect x="${L}" y="${T}" width="${W-L-Rr}" height="${H-B-T}"/></clipPath><path d="M${L} ${T}V${H-B}H${W-Rr}" stroke="var(--line)" fill="none"/>`;
+  for(let x=x0;x<=x1+1e-9;x+=sx)s+=`<text x="${X(x)}" y="${H-B+13}" text-anchor="middle">${f3(+x.toFixed(8))}</text>`;
+  for(let y=y0;y<=y1+1e-9;y+=sy)s+=`<text x="${L-5}" y="${Y(y)+3}" text-anchor="end">${f3(+y.toFixed(8))}</text><path d="M${L} ${Y(y)}H${W-Rr}" stroke="var(--line)" stroke-width=".6" opacity=".6"/>`;
+  s+=`<text x="${(L+W)/2}" y="${H-3}" text-anchor="middle">${o.xl}</text><text x="6" y="14" style="font-weight:600">${o.yl}</text>`;
+  if(o.join){const q=[...pts].sort((a,b)=>a[0]-b[0]);s+=`<path d="M${q.map(p=>X(p[0])+' '+Y(p[1])).join('L')}" fill="none" stroke="var(--muted)" stroke-width="1.4" stroke-dasharray="3 3" opacity=".8"/>`}
+  if(o.fit){s+=`<path clip-path="url(#${id})" d="M${X(x0)} ${Y(o.fit.m*x0+o.fit.c)}L${X(x1)} ${Y(o.fit.m*x1+o.fit.c)}" stroke="var(--accent)" stroke-width="2" fill="none"/><text x="${W-Rr}" y="14" text-anchor="end" style="font-weight:600;fill:var(--ink)">R² = ${o.fit.r2.toFixed(4)}</text>`}
+  if(o.mark&&x0<=0&&o.fit)s+=`<circle cx="${X(0)}" cy="${Y(o.fit.c)}" r="4.5" fill="none" stroke="var(--accent)" stroke-width="2"/>`;
+  pts.forEach(p=>s+=`<circle cx="${X(p[0])}" cy="${Y(p[1])}" r="3.5" fill="var(--panel)" stroke="var(--fg)" stroke-width="1.6"/>`);
+  return s+'</svg>';
+}
+const ans=t=>`<p class="ans">${t}</p>`;
+const del=(r,txt)=>`<button data-del="${r.i}" title="Delete this titre">${txt}</button>`;
+function renderNB(){
+  const A=calc();let h='';
+  /* 1. standardisation */
+  h+=`<h3>1 · Standardising the permanganate</h3>`;
+  if(!A.std.length)h+=`<p class="note">Titrate 5 mL portions of the 500 mol/m³ oxalic acid with the permanganate (hot, with dilute H₂SO₄), twice. Tap the check at each end point.</p>`;
+  else{
+    h+=`<table><tr><th>Titration</th><th>Oxalic acid (mL)</th><th>Titre (mL)</th><th>[KMnO₄] (mol/dm³)</th></tr>`;
+    A.std.forEach((r,k)=>h+=`<tr><td>${k+1}${r.T<55?' <span class="bad" title="titrated cold">cold</span>':''}</td><td>${r.Va.toFixed(1)}</td><td>${del(r,r.V.toFixed(2))}</td><td>${f4(r.M)}</td></tr>`);
+    h+='</table>';
+    if(A.sp&&A.sp.use.length>1)h+=ans(`${A.sp.agree?`<span class="ok">The two best titres agree (within 0.10 mL).</span>`:`<span class="bad">The best two differ by ${A.sp.spread.toFixed(2)} mL. Do another titration.</span>`} Mean <b>[KMnO₄] = ${f4(A.M)} mol/dm³</b>, from 2 MnO₄⁻ : 5 H₂C₂O₄, so M = ⅖ × 0.500 × V(oxalic) / V(titre).`);
+    else h+=`<p class="note">One titration so far. Do it again, and use the two that agree to 0.1 mL. With one value M = ${f4(A.M)} mol/dm³.</p>`;
+  }
+  /* 2. the flasks */
+  h+=`<h3>2 · The five equilibrium mixtures</h3><div class="scrollx"><table><tr><th>Flask</th><th>Charcoal (g)</th><th>C₀ (mol/m³)</th><th>Shaken (min)</th><th>Titres of 30 mL (mL)</th><th>C (mol/m³)</th><th>Adsorbed (mg)</th><th>X (mg/g)</th></tr>`;
+  A.fl.forEach(f=>{
+    const inf=f.info,tit=f.rows.length?f.rows.map(r=>del(r,r.V.toFixed(2))+(r.Va!==30?` <small>(${r.Va.toFixed(0)} mL)</small>`:'')+(r.T<55?' <span class="bad" title="titrated cold">cold</span>':'')).join(', '):'–';
+    h+=`<tr><td>${f.no}</td><td>${inf.m!=null?inf.m.toFixed(3):'–'}</td><td>${inf.c0!=null?f3(inf.c0):'–'}</td><td>${inf.shk!=null?`<span class="${inf.shk<20?'bad':''}">${inf.shk.toFixed(1)}</span>`:'–'}</td><td>${tit}</td><td>${isFinite(f.C)?f3(f.C):'–'}</td><td>${f.ads!=null?f3(f.ads):'–'}</td><td><b>${f.X!=null?f3(f.X):'–'}</b></td></tr>`;
+  });
+  h+='</table></div>';
+  const notes=[];
+  A.fl.forEach(f=>{
+    if(f.info.shk!=null&&f.info.shk<20)notes.push(`Flask ${f.no} was shaken for ${f.info.shk.toFixed(1)} min. The manual says at least 20.`);
+    if(f.pp&&f.pp.agree===false)notes.push(`Flask ${f.no}: the best two titres differ by ${f.pp.spread.toFixed(2)} mL. Do a third.`);
+    if(f.rows.length&&f.info.m==null)notes.push(`Flask ${f.no}: the charcoal mass was not saved. Weigh it on the balance and tap the check there.`);
+    if(f.X!=null&&f.X<=0)notes.push(`Flask ${f.no}: C is not below C₀, so nothing seems adsorbed. Check the titres and the standardisation.`);
+  });
+  if(notes.length)h+=notes.map(n=>`<p class="note">${n}</p>`).join('');
+  h+=`<p class="note">C = (5/2) × [KMnO₄] × V(titre) / V(filtrate). Adsorbed = (C₀ − C) × V(mixture) × 90.03 g/mol; X = adsorbed / charcoal mass.</p>`;
+  if(!isFinite(A.M)&&NB.rows.some(r=>r.kind==='flt'))h+=`<p class="note"><span class="bad">Standardise the permanganate first</span>: C needs its concentration.</p>`;
+  /* 3. the isotherms */
+  if(A.good.length<3){h+=`<p class="empty">The graphs appear once three flasks have a charcoal mass, a filtrate titre and the standardisation.</p>`;}
+  else{
+    const G=A.good;
+    h+=`<h3>3 · Which isotherm?</h3><div class="charts">`+
+      `<figure><figcaption>Langmuir: 1/X against 1/C</figcaption>${chartXY(G.map(f=>[1e3/f.C,1e3/f.X]),{xl:'1/C (m³/mol) × 10⁻³',yl:'1/X (g/mg) × 10⁻³',fit:A.L?{m:A.L.m,c:A.L.c*1e3,r2:A.L.r2}:null,x0:0,mark:1,title:'Langmuir plot, 1 over X against 1 over C'})}</figure>`+
+      `<figure><figcaption>Freundlich: log X against log C</figcaption>${chartXY(G.map(f=>[Math.log10(f.C),Math.log10(f.X)]),{xl:'log C (C in mol/m³)',yl:'log X (X in mg/g)',fit:A.F,title:'Freundlich plot, log X against log C'})}</figure></div>`;
+    const L=A.L,F=A.F;
+    if(L&&F){
+      const better=L.r2>=F.r2?'Langmuir':'Freundlich',d=Math.abs(L.r2-F.r2);
+      h+=ans(`<b>Langmuir:</b> R² = ${L.r2.toFixed(4)}. <b>Freundlich:</b> R² = ${F.r2.toFixed(4)}, n = ${f3(F.m)}, K = ${f3(Math.pow(10,F.c))}.`);
+      h+=ans(`<b>The straighter line is the ${better} plot.</b>${d<.002?' The two are almost equally straight over this range, so R² cannot separate them on its own. The Langmuir model is the only one that has a limiting X, which is what the next part uses.':''}${F.m>=1?' Note n ≥ 1, which is not the n < 1 of an adsorption isotherm.':''}`);
+      if(A.Xmax){
+        const mol=A.Xmax/1000/MW,area=mol*NAV*(NB.area*1e-18);
+        h+=`<h3>4 · X<sub>max</sub> and surface area</h3>`+ans(`The Langmuir line extrapolated to 1/C = 0 gives the intercept 1/X<sub>max</sub> (the ring on the graph). <b>X<sub>max</sub> = ${f3(A.Xmax)} mg of oxalic acid per g</b> (${f3(mol*1000)} mmol/g), and K = slope/intercept = ${f3(A.KL)} mol/m³.`)+
+          `<div class="sig">Area per molecule <input id="area" type="number" min="0.001" step="0.01" value="${NB.area}" aria-label="Area per oxalic acid molecule in square nanometres"> nm² → <b>${f3(area)} m² per g of charcoal</b> (${sci(mol*NAV)} molecules/g)</div>`+
+          `<p class="note">The manual prints 20 × 10⁴ nm². That looks like a misprint for 20 × 10⁻² nm² = 0.20 nm² (a molecule is a few tenths of a nm²), so 0.20 is the starting value. Change it if your lecturer says otherwise.</p>`;
+      }else h+=ans(`<span class="bad">The Langmuir intercept is not positive, so extrapolating gives no finite X<sub>max</sub>.</span> Check the titres.`);
+    }
+    /* mole fraction curve */
+    h+=`<h3>5 · X against the mole fraction of oxalic acid</h3><div class="charts one"><figure>${chartXY(G.map(f=>[f.xm*1e3,f.X]),{xl:'mole fraction × 10⁻³',yl:'X (mg/g)',join:1,x0:0,y0:0,title:'Oxalic acid adsorbed per gram of charcoal against mole fraction of oxalic acid'})}</figure></div>`;
+    const q=[...G].sort((a,b)=>a.xm-b.xm);
+    if(q.length>=3){
+      const sl=i=>(q[i+1].X-q[i].X)/((q[i+1].xm-q[i].xm)*1e3),s0=sl(0),s1=sl(q.length-2);
+      h+=ans(`<b>The curve:</b> X rises with the mole fraction, from ${f3(q[0].X)} to ${f3(q[q.length-1].X)} mg/g. The slope at the dilute end is ${f3(s0)} mg/g per 10⁻³, and at the concentrated end ${f3(s1)}. ${s1<s0*.75?'It bends over and gets flatter as the surface fills up, a curve that is concave to the x-axis and heads towards a limit (type I behaviour, as for Langmuir adsorption) but has not levelled off within this range.':s1>s0*1.1?'It is still rising as steeply at the top, so the surface is far from full over this range.':'It is nearly a straight line over this range, far from saturation.'}`);
+    }
+    h+=`<h3>The question in the manual</h3>`+ans(`<b>Freundlich: can we detect when the maximum amount has been adsorbed?</b> No. y = K·Cⁿ with n < 1 keeps increasing for all C (dy/dC = nKCⁿ⁻¹ is always positive), so it has no plateau and no limiting value. It is an empirical fit that works over a middle range of C, so it gives no way to tell when the surface is full. Only the Langmuir isotherm saturates, approaching X<sub>max</sub> as C becomes large.`);
+  }
+  $('#nbBody').innerHTML=h;
+}
+function openNB(){renderNB();$('#nb').hidden=false}
+$('#nb').addEventListener('click',e=>{
+  if(e.target.id==='nb'||e.target.id==='nbClose'){$('#nb').hidden=true;return}
+  if(e.target.id==='nbClear'){NB.rows=[];saveNB();renderNB();return}
+  const d=e.target.closest('[data-del]');if(d){NB.rows.splice(+d.dataset.del,1);saveNB();renderNB()}
+});
+$('#nb').addEventListener('change',e=>{if(e.target.id==='area'){const v=parseFloat(e.target.value);if(v>0){NB.area=v;saveNB();renderNB()}}});
+$('#nbBtn').onclick=openNB;
+
+buildLab();hint('Tap a bottle to open it');
+requestAnimationFrame(tick);
+</script>
+
+</body></html>
