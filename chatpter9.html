@@ -1,0 +1,1313 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Copper Ammine Lab</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;700&display=swap">
+<style>
+/* Layout: one wide scrolling bench you handle directly; tiny top bar; notebook slides over it. */
+:root{
+  --bg:#e4ecef;--fg:#14232a;--ink:#14232a;--muted:#52646c;--panel:#fff;--line:#c9d6db;
+  --accent:#0c7683;--accent-ink:#fff;--accent-soft:#d6edf0;
+  --wall:#d6e3e8;--tile:#c2d1d8;--shelf:#b48f66;--shelfback:#bfc9ce;
+  --bench:#27333a;--cab:#cbd5d9;--cabline:#a5b1b7;--floor:#87949a;
+  --steel:#b3bcc2;--steel2:#7d8a92;--water:#7cc3dc;--tank:#a9ccd8;
+  --glass:rgba(214,238,247,.42);--glassline:#6b94a4;--label:#f6f8f9;--labelink:#1f2f37;
+  --board:#f5f8f9;--boardink:#17262d;
+  --head:"Space Grotesk",system-ui,sans-serif;--body:"Inter",system-ui,sans-serif;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#0f171b;--fg:#e4edf0;--ink:#e4edf0;--muted:#98aab2;--panel:#18242a;--line:#2c3b43;
+  --accent:#4cc3cf;--accent-ink:#06191c;--accent-soft:#17353a;
+  --wall:#1b272d;--tile:#25353c;--shelf:#7a5e3f;--shelfback:#243239;
+  --bench:#0e1519;--cab:#2a373e;--cabline:#1b262b;--floor:#0b1114;
+  --steel:#8b979e;--steel2:#5d6a72;--water:#2f86a3;--tank:#1b3a46;
+  --glass:rgba(150,200,220,.17);--glassline:#7aa6b6;--label:#dfe7ea;--labelink:#17262d;
+  --board:#cfd9dd;--boardink:#10202a;color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0f171b;--fg:#e4edf0;--ink:#e4edf0;--muted:#98aab2;--panel:#18242a;--line:#2c3b43;
+  --accent:#4cc3cf;--accent-ink:#06191c;--accent-soft:#17353a;
+  --wall:#1b272d;--tile:#25353c;--shelf:#7a5e3f;--shelfback:#243239;
+  --bench:#0e1519;--cab:#2a373e;--cabline:#1b262b;--floor:#0b1114;
+  --steel:#8b979e;--steel2:#5d6a72;--water:#2f86a3;--tank:#1b3a46;
+  --glass:rgba(150,200,220,.17);--glassline:#7aa6b6;--label:#dfe7ea;--labelink:#17262d;
+  --board:#cfd9dd;--boardink:#10202a;color-scheme:dark}
+
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.45 var(--body);
+  padding-block:12px 20px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));
+  -webkit-user-select:none;user-select:none}
+.bar{flex-wrap:wrap;display:flex;align-items:center;gap:8px;max-width:1700px;margin:0 auto 10px;min-width:0}
+.bar h1{font:700 17px var(--head);margin:0;white-space:nowrap}
+#hint{flex:1;min-width:0;color:var(--muted);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transition:opacity .3s}
+.ib{flex:none;display:inline-flex;align-items:center;gap:6px;font:600 12.5px var(--body);padding:7px 11px;border-radius:999px;border:1px solid var(--line);background:var(--panel);color:var(--fg);cursor:pointer}
+.ib:hover{border-color:var(--accent)}
+.ib.pri{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.ib:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.zones{display:flex;gap:6px}
+.stage{max-width:1700px;margin:0 auto;border-radius:14px;border:1px solid var(--line);overflow-x:auto;overflow-y:hidden;height:clamp(420px,calc((100vw - 32px)*.4),78vh);background:var(--wall);scroll-behavior:smooth}
+@media(max-width:800px){.stage{height:min(74vh,640px)}}
+.stage.nosmooth{scroll-behavior:auto}
+svg#lab{display:block;height:100%;width:auto;aspect-ratio:3100/640}
+
+/* scene */
+.wall{fill:var(--wall)}.tileline{stroke:var(--tile);stroke-width:2;fill:none}
+.shelf{fill:var(--shelf)}.shelfback{fill:var(--shelfback)}
+.benchtop{fill:var(--bench)}.cab{fill:var(--cab)}.cabline{stroke:var(--cabline);stroke-width:2;fill:none}
+.floor{fill:var(--floor)}.steel{fill:var(--steel);stroke:var(--steel2);stroke-width:1}.steel2{fill:var(--steel2)}
+.tank{fill:var(--tank)}.watr{fill:var(--water)}
+.gl{fill:var(--glass);stroke:var(--glassline);stroke-width:1.5}
+.lab{fill:var(--label)}.lt{fill:var(--labelink);font:600 9px var(--body);text-anchor:middle}
+.rd{fill:var(--ink);font:600 10px var(--body)}
+.board{fill:var(--board);stroke:var(--steel2);stroke-width:2}.bt{fill:var(--boardink);font-family:var(--body)}
+.plaque{fill:var(--muted);font:600 11px var(--body);letter-spacing:.22em;text-anchor:middle}
+.hit{fill:transparent}.shd{fill:rgba(0,0,0,.2)}
+.obj{cursor:grab;touch-action:none}.obj.fixed{cursor:default}.obj.can{cursor:pointer}
+.obj.drag{cursor:grabbing}
+.obj.passive{pointer-events:none;touch-action:auto}.obj.passive [data-act]{pointer-events:all;touch-action:none}
+.obj:hover .gl{stroke:var(--accent)}
+.rec{cursor:pointer}
+#fx{pointer-events:none}#fx .rec{pointer-events:all}
+@media (prefers-reduced-motion:reduce){.stage{scroll-behavior:auto}}
+
+/* notebook */
+.modal{position:fixed;inset:0;background:rgba(5,12,16,.55);display:flex;align-items:center;justify-content:center;padding:16px;z-index:20}
+.modal[hidden]{display:none}
+.card{width:min(560px,100%);max-height:90vh;overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px}
+.card .top{display:flex;align-items:center;gap:8px;margin-bottom:10px}
+.seg{display:flex;background:var(--bg);border-radius:999px;padding:3px;gap:2px;flex:1}
+.seg button{flex:1;border:0;background:transparent;color:var(--muted);font:600 13px var(--body);padding:6px 10px;border-radius:999px;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--panel);color:var(--fg);box-shadow:0 1px 2px rgba(0,0,0,.2)}
+table{width:100%;border-collapse:collapse;margin:6px 0 12px;font-variant-numeric:tabular-nums}
+th,td{padding:6px 8px;text-align:right;border-bottom:1px solid var(--line);font-size:13px}
+th:first-child,td:first-child{text-align:left}
+th{color:var(--muted);font-weight:600;font-size:12px}
+td button{border:0;background:transparent;color:var(--fg);font:inherit;cursor:pointer;padding:0}
+td button:hover{color:var(--accent)}
+.sum{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px}
+.sum div{background:var(--bg);border-radius:10px;padding:8px 10px}
+.sum b{display:block;font:700 17px var(--head)}
+.sum span{font-size:12px;color:var(--muted)}
+.empty{color:var(--muted);text-align:center;padding:6px}
+.tip{position:fixed;z-index:15;max-width:250px;background:var(--panel);color:var(--fg);border:1px solid var(--line);border-radius:10px;padding:8px 10px;font:500 12.5px/1.4 var(--body);pointer-events:none;box-shadow:0 4px 14px rgba(0,0,0,.25)}
+.tip b{display:block;margin-bottom:2px}
+</style>
+<style>
+#hint{flex:1 1 200px}
+.ib[aria-pressed="true"]{background:var(--accent-soft);border-color:var(--accent)}
+.chart{width:100%;height:auto;display:block;margin:2px 0 8px;background:var(--bg);border-radius:10px}
+.chart text{fill:var(--muted);font:500 11px var(--body)}
+.note{font-size:12.5px;color:var(--muted);margin:0 0 10px}
+.skip{display:flex;gap:4px;align-items:center}
+.skip span{font-size:12px;color:var(--muted);font-weight:600}
+.card{width:min(620px,100%)}
+.card h3{font:700 14px var(--head);margin:12px 0 4px}
+.charts{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:8px}
+.charts figure{margin:0}.charts figcaption{font-size:12px;color:var(--muted);margin-bottom:2px}
+.ans{font-size:13px;line-height:1.5;margin:4px 0}
+.ans b{font-weight:700}
+.charts.one{grid-template-columns:minmax(0,340px)}
+.charts.wide{grid-template-columns:minmax(0,1fr)}
+.tw{display:inline-block;min-width:1.4em}
+.chip{display:inline-block;padding:1px 7px;border-radius:999px;background:var(--bg);font-size:12px;font-weight:600;margin:0 2px}
+.legend{display:flex;gap:12px;flex-wrap:wrap;font-size:12px;color:var(--muted);margin:0 0 6px}
+.legend i{display:inline-block;width:14px;height:3px;border-radius:2px;vertical-align:middle;margin-right:5px}
+.scrollx{overflow-x:auto;max-width:100%}.scrollx table{min-width:520px}
+.sig{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:4px 0 8px;font-size:13px}
+.sig input{width:84px;font:600 13px var(--body);padding:4px 8px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--fg)}
+.ok{color:#2e9e5b;font-weight:600}.bad{color:#d1453b;font-weight:600}
+details.log{margin-top:12px}details.log summary{cursor:pointer;font:600 13px var(--body);color:var(--muted)}
+.ev{list-style:none;margin:4px 0 8px;padding:0;display:grid;gap:3px;font-size:13px}
+.ev li{display:flex;gap:8px;align-items:baseline}.ev li i{font-style:normal;width:1.2em;flex:none;text-align:center}
+.eq{font:500 14px/1.7 var(--body);margin:4px 0 8px;padding:8px 10px;background:var(--bg);border-radius:10px}
+.eq div{margin:1px 0}.eq small{display:block;color:var(--muted);font-size:12px;margin-top:2px}
+.calc{font:500 13.5px/1.75 var(--body);margin:4px 0 8px}.calc div{margin:0}.calc .big{font:700 17px var(--head)}
+</style>
+
+<div class="bar">
+  <h1>Copper Ammine Lab</h1>
+  <span id="hint" aria-live="polite"></span>
+  <span class="zones">
+    <button class="ib" data-go="0" aria-label="Go to the shelves">Shelves</button>
+    <button class="ib" data-go="1" aria-label="Go to the fume hood, balance and hot plate">Hood &amp; bench</button>
+    <button class="ib" data-go="2" aria-label="Go to the suction filter and the IR spectrometer">Filter &amp; IR</button>
+  </span>
+  <span class="skip"><span>Wait</span><button class="ib" data-skip="60" aria-label="Skip one minute">+1 min</button><button class="ib" data-skip="300" aria-label="Skip five minutes">+5 min</button></span>
+  <button class="ib pri" id="nbBtn" aria-label="Open notebook">Notebook</button>
+  <button class="ib" id="resetBtn" aria-label="Reset the lab">Reset</button>
+</div>
+<div class="stage" id="stage"><svg id="lab" viewBox="0 0 3100 640" role="img" aria-label="Interactive laboratory bench for preparing tetraamminecopper(II) sulfate"></svg></div>
+
+<div class="modal" id="nb" hidden>
+  <div class="card" role="dialog" aria-label="Notebook">
+    <div class="top"><b style="font:700 16px var(--head);flex:1">Notebook</b><button class="ib" id="nbClear" aria-label="Clear all readings">Clear readings</button><button class="ib" id="nbClose" aria-label="Close notebook">Close</button></div>
+    <div id="nbBody"></div>
+  </div>
+</div>
+
+<div class="tip" id="tip" hidden></div>
+<script>
+/* ================= basics ================= */
+const NS='http://www.w3.org/2000/svg',$=s=>document.querySelector(s);
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),lerp=(a,b,t)=>a+(b-a)*t;
+const hexA=c=>[1,3,5].map(i=>parseInt(c.slice(i,i+2),16)),mixA=(a,b,t)=>a.map((x,i)=>x+(b[i]-x)*t),rgb=a=>'rgb('+a.map(x=>Math.round(clamp(x,0,255))).join(',')+')';
+const BENCH=440,S1=160,S2=300,WORLD=3100,SHR=736,AMB=27;
+const BOOKX=772,WASTEX=884;
+const HOOD={x0:1120,x1:1670};                                    /* the fume hood: ammonia is handled between these two x */
+const BAL={x:1830,pan:BENCH-50,x0:1738,x1:1922};                 /* balance body, and the height of the pan */
+const HP={x:2096,top:BENCH-26,x0:2010,x1:2182};                  /* hot plate: x0..x1, and the height of its top */
+const BU={x:2400,plate:BENCH-148,rim:BENCH-192,neck:BENCH-118};  /* Buchner funnel on its filter flask */
+const VACX=2552;                                                 /* vacuum pump */
+const IRB={x0:2650,x1:3070,deck:BENCH-80,atr:2996};              /* ATR infrared spectrometer: body and the diamond window */
+const svg=$('#lab'),stage=$('#stage');
+
+/* ---------- session: notebook entries, the events of the preparation and the hidden numbers survive a reload together ---------- */
+let NB={rec:[],seed:0,ev:{}};
+try{const j=JSON.parse(sessionStorage.getItem('cunb')||'null');if(j&&Array.isArray(j.rec))NB=Object.assign(NB,j)}catch(_){}
+if(!NB.seed)NB.seed=1+Math.floor(Math.random()*2e9);
+if(!NB.ev)NB.ev={};
+const saveNB=()=>{try{sessionStorage.setItem('cunb',JSON.stringify(NB))}catch(_){}};
+function mulberry(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+let RND=mulberry(NB.seed),P;
+/* what differs a little from session to session: the complex's solubility, how much of it sticks to glass, how fast the cake dries, the filter papers, the IR wavenumber scale */
+function seedParams(){
+  RND=mulberry(NB.seed);
+  P={sw:18.5*(.94+.12*RND()),kap:6.3+.5*RND(),stick:.04+.05*RND(),dry:.9+.25*RND(),paper:[0,1,2].map(()=>.33+.045*RND()),irOff:(RND()-.5)*4,balB:(RND()-.5)*.004};
+}
+seedParams();
+const EV=(k,v)=>{if(NB.ev[k]!==v){NB.ev[k]=v;evDirty=1}};
+const EVmax=(k,v)=>{if(!(NB.ev[k]>=v))EV(k,v)},EVadd=(k,v)=>EV(k,(NB.ev[k]||0)+v);
+let evDirty=0;
+
+/* ================= chemistry =================
+   Each vessel keeps, in mmol: cu total copper, cuS undissolved CuSO4.5H2O, pp pale-blue hydroxide precipitate, cs suspended and ad adhering crystals of
+   [Cu(NH3)4]SO4.H2O, nh total ammonia (free, bound and in the crystals); and in mL: w water, et pure ethanol. Volume V in mL, temperature T in C.
+   CuSO4.5H2O + 4 NH3 -> [Cu(NH3)4]SO4.H2O + 4 H2O. Ammonia first precipitates Cu(OH)2 (r = NH3/Cu below about 4.5) and then dissolves it as the deep blue ammine. */
+const NK=['cu','cuS','cs','ad','pp','nh','w','et'];
+const emptyN=()=>({cu:0,cuS:0,cs:0,ad:0,pp:0,nh:0,w:0,et:0});
+const initS=o=>{o.V=0;o.n=emptyN();o.T=AMB;o.stir=0;o.cq=1;o.qNow=1;o.cx0=null};
+const MWC=249.686,MWP=245.741,MWN=17.031,DCS=2.286,DET=.789;
+const STK={et:{n:{et:.95,w:.05}},w:{n:{w:1}},nh:{n:{nh:14.8,w:.648}}};   /* 95 % ethanol; deionised water; conc. ammonia, about 28 % w/w, 14.8 M, 0.90 g/mL */
+const fpp=r=>r<=0?0:r<2?r/2:r<4.5?1-(r-2)/2.5:0,phiC=r=>clamp((r-2.5)/2,0,1);
+function liq(o){
+  const n=o.n,c=n.cs+n.ad,cuL=Math.max(0,n.cu-c),nhL=Math.max(0,n.nh-4*c),cuA=Math.max(0,cuL-n.cuS);
+  return{c,cuL,nhL,cuA,r:cuL>1e-9?nhL/cuL:0,phi:o.V>0?n.et/o.V:0};
+}
+const cxN=n=>{const c=n.cs+n.ad,cuL=Math.max(0,n.cu-c),nhL=Math.max(0,n.nh-4*c),cuA=Math.max(0,cuL-n.cuS),r=cuL>1e-9?nhL/cuL:0;return Math.max(0,cuA-n.pp)*phiC(r)+c};
+/* solubility of the complex in mmol/mL: 18.5 g/100 g water at 21.5 C, rising with temperature and falling steeply with the ethanol fraction */
+const satOf=(o,L)=>P.sw*Math.exp(.018*(o.T-21.5)-P.kap*L.phi)*10/MWP;
+const cMass=o=>{const n=o.n,c=n.cs+n.ad;return(Math.max(0,n.cu-c)*MWC+c*MWP)/1000+n.w+n.et*DET+Math.max(0,n.nh-4*c)*MWN/1000};
+function chem(o,dt){
+  if(o.V<.05)return;
+  const n=o.n,V=o.V;let L=liq(o);
+  if(n.cuS>1e-6){   /* the solid dissolves: faster warm, faster stirred, limited by the solubility in the water present */
+    const capMm=(32+.8*(o.T-20))*Math.max(n.w,.01)/100*1000/MWC*(L.nhL>1?6:1);
+    const k=(.010+.032*o.stir)*(1+(o.T-27)/22)*clamp((capMm-L.cuA)/(capMm*.35),0,1);
+    n.cuS-=n.cuS*(1-Math.exp(-k*dt));if(n.cuS<1e-5)n.cuS=0;
+    L=liq(o);
+  }
+  const ppEq=L.cuA*fpp(L.r);
+  if(n.pp<ppEq)n.pp+=(ppEq-n.pp)*(1-Math.exp(-dt/.9));
+  else n.pp-=(n.pp-ppEq)*(1-Math.exp(-dt/(.6+3/(.35+o.stir*4))));
+  n.pp=Math.min(n.pp,L.cuA);if(n.pp<1e-6)n.pp=0;
+  const cd=Math.max(0,L.cuA-n.pp)*phiC(L.r),cx=cd+L.c;
+  if(o.cx0==null)o.cx0=cx;
+  if(cx>o.cx0)o.T=Math.min(99,o.T+(cx-o.cx0)*85/(4.18*V+34));      /* complexation is exothermic: about 85 kJ/mol Cu */
+  o.cx0=cx;
+  const sat=satOf(o,L)*V;
+  if(cd>sat*1.03&&L.nhL>4*cd*.2){
+    const tau=40/(1+2.5*o.stir)+6,k=Math.min(cd,(cd-sat)*(1-Math.exp(-dt/tau))),q=o.qNow==null?1:o.qNow,tot=n.cs+k;
+    o.cq=(o.cq*n.cs+q*k)/(tot||1);n.cs+=k;n.w+=.072*k;
+  }else if(n.cs>0&&cd<sat*.97){
+    const dd=Math.min(n.cs,(sat-cd)*(1-Math.exp(-dt/90)));n.cs-=dd;n.w=Math.max(0,n.w-.072*dd);
+  }
+  if(n.ad>0&&V>1){const f=n.ad*(1-Math.exp(-dt*(.04+.7*o.stir)));n.ad-=f;n.cs+=f}   /* crystals stuck to the glass come loose when swirled in liquid */
+  if(o.T>40&&L.nhL>2){const loss=Math.min(L.nhL*.5,L.nhL*3e-6*Math.pow(o.T-35,2)*dt);n.nh-=loss;o.fume=(o.fume||0)+loss}   /* hot ammonia solution loses NH3 */
+  o.qNow=o.qNow==null?1:o.qNow+(1-o.qNow)*(1-Math.exp(-dt/25));
+}
+/* colour of a solution, from the aqua and ammine copper(II) absorptions (640, 545, 470 nm) over a 1.8 cm path, plus turbidity from the hydroxide precipitate */
+const WATERC=hexA('#d3e8f1'),EA=[7,1.5,.3],EC=[48,28,3],FLA=[58,140,205],FLC=[12,26,128],CHN=[211,232,241],PPT=[158,198,230];
+function liqColor(o){
+  if(o.rb)return o.col;
+  if(o.V<.01)return rgb(WATERC);
+  const L=liq(o),n=o.n,V=o.V,pc=phiC(L.r),cA=Math.max(0,L.cuA-n.pp)/V,cd=cA*pc,ca=cA*(1-pc);
+  if(cA<=1e-6&&n.pp<=1e-6)return rgb(WATERC);
+  const w=cd+ca>0?cd/(cd+ca):0,fl=mixA(FLA,FLC,w);
+  let col=[0,1,2].map(i=>{const A=1.8*(ca*EA[i]+cd*EC[i]);return Math.max(fl[i],CHN[i]*Math.pow(10,-A*.5))});
+  const wt=clamp(n.pp/V/.22,0,.78);if(wt>0)col=mixA(col,PPT,wt);
+  return rgb(col);
+}
+const gramsOf=o=>(o.n.cs+o.n.ad)*MWP/1000;
+
+/* ================= objects ================= */
+const objs=[],byId={};let nid=0;const layers={};
+const RB={
+  cu:{w:74,h:84,col:'#2a60d0',capc:'#2b2f35',tag:['CuSO₄·5H₂O','blue solid'],vol:60,solid:1},
+  et:{w:56,h:96,col:'#e3edf0',capc:'#3a3f46',tag:['Ethanol','95 %'],vol:500},
+  w:{w:62,h:104,col:'#cde5ef',capc:'#3a3f46',tag:['Deionised','water'],vol:1e9,inf:1},
+  nh:{w:58,h:96,col:'#e8e1f0',capc:'#6a3a8a',tag:['Conc. NH₃','about 28 %'],vol:200}
+};
+function mk(type,x,y,p={}){
+  const o=Object.assign({id:++nid,type,x,y,ta:0,tilt:0,wob:0,dirty:1,open:false},p);
+  if(['bk','cyl','waste','buch'].includes(type))initS(o);
+  byId[o.id]=o;objs.push(o);
+  o.g=document.createElementNS(NS,'g');
+  o.g.setAttribute('class','obj'+(o.fixed?' fixed':'')+(o.passive?' passive':'')+(o.tap?' can':''));o.g.dataset.id=o.id;
+  layers.items.appendChild(o.g);return o;
+}
+/* glassware: beakers and measuring cylinders, with real drawn scales and volumes */
+const BKD={100:{w:56,h:68,cap:130,tare:51.3},150:{w:64,h:80,cap:195,tare:76.8},250:{w:78,h:98,cap:325,tare:128.4}};
+const CYD={10:{w:22,h:98,pm:8,tare:22.4},25:{w:28,h:122,pm:4.4,tare:41.1},50:{w:32,h:128,pm:2.1,tare:69.8}};
+const isBk=o=>o.type==='bk',isCyl=o=>o.type==='cyl',isCont=o=>o.type==='bk'||o.type==='cyl';
+const capOf=o=>o.type==='bk'?BKD[o.nom].cap:o.type==='cyl'?o.nom*1.1:o.type==='buch'?90:o.type==='waste'?1e9:0;
+const hOf=o=>o.rb?o.h:o.type==='bk'?BKD[o.nom].h:o.type==='cyl'?CYD[o.nom].h:o.type==='rod'?128:o.type==='thm'?132:o.type==='spat'?108:o.type==='fp'?8:60;
+const wOf=o=>o.rb?o.w:o.type==='bk'?BKD[o.nom].w:o.type==='cyl'?CYD[o.nom].w+6:o.type==='fp'?66:o.type==='spat'?14:10;
+const mouthH=o=>o.rb?o.h+14:o.type==='waste'?116:hOf(o);
+function place(o){
+  let tr=`translate(${(o.x+(o.sx||0)).toFixed(1)} ${o.y.toFixed(1)})`;
+  if(Math.abs(o.ta)>.3)tr+=` rotate(${o.ta.toFixed(1)} 0 ${-mouthH(o)})`;
+  o.g.setAttribute('transform',tr);
+}
+const massOf=o=>o.type==='bk'?BKD[o.nom].tare+cMass(o):o.type==='cyl'?CYD[o.nom].tare+cMass(o):o.type==='fp'?o.m0+o.cs*MWP/1000+o.lq+(o.pl||0):0;
+
+/* ---------- drawing ---------- */
+const gloss=(x,y,w,h,r=6)=>`<rect x="${x+3}" y="${y+4}" width="${Math.max(4,w*.22)}" height="${h-8}" rx="${r}" fill="url(#gloss)" pointer-events="none"/>`;
+const lblBox=(x,y,w,lines)=>`<rect class="lab" x="${x}" y="${y}" width="${w}" height="${lines.length*11+5}" rx="2"/>`+lines.map((t,i)=>`<text class="lt" x="${x+w/2}" y="${y+11+i*11}">${t}</text>`).join('');
+const fm=v=>v<10?v.toFixed(2):v.toFixed(1);
+const hs=i=>{const v=Math.sin(i*127.1+311.7)*43758.5453;return v-Math.floor(v)};
+/* the solids in a vessel: a bed of dark blue crystals on the bottom, and a cloud when they are stirred up */
+function bits(o,xl,xr,yb,lh){
+  const g=gramsOf(o);let s='';
+  if(o.stir>.12&&g>.05&&lh>6)s+=`<rect x="${xl}" y="${yb-lh}" width="${xr-xl}" height="${lh}" fill="#1c3aa8" opacity="${(.28*Math.min(1,o.stir*1.4)).toFixed(2)}"/>`;
+  if(g>.003){
+    const th=clamp(1.6+Math.sqrt(g)*3.4,1.6,17),cnt=Math.min(34,Math.round(5+g*12));
+    s+=`<rect x="${xl}" y="${yb-th}" width="${xr-xl}" height="${th}" fill="#1f3fb8" opacity=".92"/>`;
+    for(let i=0;i<cnt;i++){const x=xl+hs(i+1)*(xr-xl-3),y=yb-th*(.1+hs(i+51)*.95);s+=`<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="2.6" height="2.6" fill="#7d9bf2" opacity=".85" transform="rotate(45 ${x.toFixed(1)} ${y.toFixed(1)})"/>`}
+  }
+  if(o.n.cuS>.02){const th=clamp(1.2+Math.sqrt(o.n.cuS*MWC/1000)*2.2,1.2,9),cnt=Math.min(20,Math.round(4+o.n.cuS*.9));
+    s+=`<rect x="${xl+1}" y="${yb-th}" width="${xr-xl-2}" height="${th}" fill="#2f6fe0" opacity=".9"/>`;
+    for(let i=0;i<cnt;i++){const x=xl+1+hs(i+9)*(xr-xl-5),y=yb-th*(.1+hs(i+31)*.9);s+=`<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="3" height="3" fill="#8fb4ff" opacity=".8"/>`}}
+  return s;
+}
+function drawRB(o){
+  const w=o.w,h=o.h,nw=Math.max(18,w*.42),lv=o.inf?.82:clamp(o.vol/(o.vol0||500),0,1)*.86,lh=lv*(h-8);
+  let s=`<rect class="hit" x="${-w/2-8}" y="${-h-30}" width="${w+16}" height="${h+32}"/><ellipse class="shd" cx="0" cy="1" rx="${w*.55}" ry="4"/>`;
+  if(lh>.5){
+    if(o.solid){
+      s+=`<rect x="${-w/2+3}" y="${-lh-2}" width="${w-6}" height="${lh}" rx="5" fill="#2a60d0"/>`;
+      for(let i=0;i<46;i++){const x=-w/2+5+hs(i+3)*(w-12),y=-4-hs(i+77)*(lh-6);s+=`<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${(3+hs(i)*4).toFixed(1)}" height="${(3+hs(i+9)*4).toFixed(1)}" fill="${hs(i+5)>.5?'#6a96f0':'#1b46a6'}" opacity=".85" transform="rotate(${(hs(i+4)*60-30).toFixed(0)} ${x.toFixed(1)} ${y.toFixed(1)})"/>`}
+    }else s+=`<rect x="${-w/2+3}" y="${-lh-2}" width="${w-6}" height="${lh}" rx="5" fill="${o.col}" opacity=".95"/>`;
+  }
+  s+=`<rect class="gl" x="${-w/2}" y="${-h}" width="${w}" height="${h}" rx="10"/><rect class="gl" x="${-nw/2}" y="${-h-12}" width="${nw}" height="13"/>`;
+  s+=lblBox(-w/2+4,-h*.7,w-8,o.tag);
+  if(o.open){if(Math.abs(o.ta)<6)s+=`<rect x="${w/2+5}" y="-12" width="${nw*.7+4}" height="11" rx="3" fill="${o.capc}"/><path d="M${w/2+9} -7H${w/2+nw*.7+1}" stroke="#fff" stroke-width="1" opacity=".25"/>`}
+  else s+=`<rect x="${-nw/2-2}" y="${-h-22}" width="${nw+4}" height="11" rx="3" fill="${o.capc}"/>`;
+  return s+gloss(-w/2,-h,w,h,8);
+}
+function drawBK(o){
+  const D=BKD[o.nom],H=D.h,hw=D.w/2,px=(H-6)/D.cap,lh=clamp(o.V*px,0,H-4);
+  let s=`<rect class="hit" x="${-hw-6}" y="${-H-16}" width="${D.w+12}" height="${H+20}"/><ellipse class="shd" cx="0" cy="1" rx="${hw*.55+10}" ry="4"/>`;
+  if(o.V>.005)s+=`<rect x="${-hw+2}" y="${-lh-1.5}" width="${D.w-4}" height="${lh}" rx="3" fill="${liqColor(o)}" opacity=".96"/>`+bits(o,-hw+2,hw-2,-1.5,lh);
+  else s+=bits(o,-hw+2,hw-2,-1.5,0);
+  s+=`<path class="gl" d="M${-hw-2} ${-H-3}L${-hw} ${-H}L${-hw} -2Q${-hw} 0 ${-hw+3} 0H${hw-3}Q${hw} 0 ${hw} -2L${hw} ${-H}L${hw+5} ${-H-4}"/><path class="gl" d="M${-hw+1} ${-H}H${hw-1}" stroke-width="2"/>`;
+  const st=o.nom/(o.nom===250?5:o.nom===150?3:4);
+  for(let v=st;v<=o.nom+1e-6;v+=st){const y=-v*px-1.5;s+=`<path d="M${hw-10} ${y}H${hw-1}" stroke="var(--glassline)" stroke-width="1.1"/><text class="rd" x="${hw-12}" y="${y+3}" text-anchor="end" style="font-size:7px;opacity:.7">${v}</text>`}
+  s+=`<rect class="lab" x="${-hw+3}" y="-29" width="30" height="15" rx="2"/><text class="lt" x="${-hw+18}" y="-18.5" style="font-size:8px;font-weight:700">${o.nom} mL</text>`;
+  return s+gloss(-hw,-H,D.w,H,5);
+}
+function drawCYL(o){
+  const D=CYD[o.nom],H=D.h,hw=D.w/2,pm=D.pm,ly=clamp(o.V*pm,0,H-8)+3;
+  let s=`<rect class="hit" x="${-hw-8}" y="${-H-12}" width="${D.w+16}" height="${H+14}"/><ellipse class="shd" cx="0" cy="1" rx="${hw+8}" ry="3.5"/>`;
+  if(o.V>.005)s+=`<rect x="${-hw+1.5}" y="${-ly}" width="${D.w-3}" height="${ly-1}" fill="${liqColor(o)}" opacity=".96"/><path d="M${-hw+1.5} ${-ly}Q0 ${-ly+3.5} ${hw-1.5} ${-ly}" stroke="var(--glassline)" stroke-width="1" fill="none" opacity=".8"/>`+bits(o,-hw+1.5,hw-1.5,-2,0);
+  s+=`<path class="gl" d="M${-hw-3} ${-H-3}L${-hw} ${-H}L${-hw} -2L${-hw-9} -2L${-hw-9} 0H${hw+9}L${hw+9} -2L${hw} -2L${hw} ${-H}L${hw+3} ${-H-3}"/>`;
+  const st=o.nom===50?2:1;
+  for(let v=st;v<=o.nom+1e-6;v+=st){const y=-v*pm-3,major=v%(o.nom===10?5:o.nom===25?5:10)===0;s+=`<path d="M${hw-(major?11:6)} ${y}H${hw-1}" stroke="var(--glassline)" stroke-width="1"/>`;if(major&&v<o.nom)s+=`<text class="rd" x="${hw-13}" y="${y+3}" text-anchor="end" style="font-size:7.5px;opacity:.8">${v}</text>`}
+  s+=`<text class="rd" x="${-hw+3}" y="${-H+11}" style="font-size:7px;opacity:.7">${o.nom} mL</text>`;
+  return s+gloss(-hw,-H,D.w,H,3);
+}
+function drawROD(){
+  return`<rect class="hit" x="-11" y="-132" width="22" height="138"/><path d="M0 -3V-124" stroke="var(--glassline)" stroke-width="6.5" stroke-linecap="round" opacity=".95"/><path d="M0 -3V-124" stroke="var(--glass)" stroke-width="4.5" stroke-linecap="round"/><path d="M-1.2 -6V-120" stroke="#fff" stroke-width="1.3" opacity=".55"/>`;
+}
+function drawTHM(o){
+  const T=o.rd==null?AMB:o.rd,col=clamp(T/110,0,1)*100,H=132;
+  let s=`<rect class="hit" x="-11" y="${-H-6}" width="22" height="${H+10}"/><rect x="-3.2" y="${-H}" width="6.4" height="${H-8}" rx="3.2" class="gl"/><circle cx="0" cy="-5" r="5.2" fill="#d12f3b" stroke="var(--glassline)"/><rect x="-1.1" y="${-6-col}" width="2.2" height="${col+2}" fill="#d12f3b"/>`;
+  for(let t=0;t<=110;t+=10){const y=-6-t/110*100;s+=`<path d="M3.2 ${y}H${t%50===0?9:6}" stroke="var(--ink)" stroke-width=".8" opacity=".7"/>`;if(t%50===0)s+=`<text class="rd" x="11" y="${y+3}" style="font-size:7px">${t}</text>`}
+  if(o.use||Math.abs(T-AMB)>.8)s+=`<rect x="12" y="${-H+2}" width="52" height="19" rx="9" fill="var(--panel)" stroke="var(--line)"/><text x="38" y="${-H+15}" text-anchor="middle" style="font:700 11.5px var(--body);fill:var(--ink)">${T.toFixed(1)} °C</text>`;
+  return s;
+}
+function drawSPAT(o){
+  const ld=o.load||0;let s=`<rect class="hit" x="-12" y="-112" width="24" height="116"/>`;
+  s+=`<path d="M-2.4 -34L-2.4 -106Q0 -110 2.4 -106L2.4 -34Z" fill="#6b4a2f"/><path d="M-2.4 -34L2.4 -34L6 -6Q0 2 -6 -6Z" fill="var(--steel)" stroke="var(--steel2)"/>`;
+  s+=`<path d="M-3.2 -34H3.2L7.4 -7L9 0H-9L-7.4 -7Z" fill="var(--steel)" stroke="var(--steel2)" stroke-width="1"/>`;
+  if(ld>.005){const hgt=clamp(2+ld*3.4,2,10),wd=clamp(6+ld*3,6,12);s+=`<path d="M${-wd} -3Q${-wd*.7} ${-3-hgt} 0 ${-3-hgt*1.2}Q${wd*.7} ${-3-hgt} ${wd} -3Z" fill="${o.kind==='cu'?'#2a60d0':'#1f3fb8'}"/><rect x="-3" y="${-hgt-1}" width="2.4" height="2.4" fill="#8fb4ff" opacity=".9"/><rect x="2" y="${-hgt*.5}" width="2.4" height="2.4" fill="#8fb4ff" opacity=".9"/>`}
+  return s;
+}
+/* filter paper: a white disc, with the cake of crystals piled on it */
+function drawFP(o){
+  const g=o.cs*MWP/1000,dmp=g>.02?o.lq/g:0;
+  let s=`<rect class="hit" x="-36" y="-30" width="72" height="34"/><ellipse class="shd" cx="0" cy="0" rx="32" ry="3" opacity=".5"/>`;
+  s+=`<ellipse cx="0" cy="-2" rx="33" ry="4.6" fill="${o.pl>.05?'#d3dde6':'#f4f6f4'}" stroke="var(--steel2)" stroke-width="1"/>`;
+  if(g>.004){
+    const wd=clamp(8+Math.sqrt(g)*13,8,29),ht=clamp(1.5+Math.sqrt(g)*4.2,1.5,11),dark=dmp>.15?'#1b36a2':'#2447c4';
+    s+=`<path d="M${-wd} -3Q${-wd*.6} ${-3-ht} 0 ${-3-ht*1.25}Q${wd*.6} ${-3-ht} ${wd} -3Z" fill="${dark}"/>`;
+    const cnt=Math.min(26,Math.round(5+g*6));
+    for(let i=0;i<cnt;i++){const x=(hs(i+13)*2-1)*wd*.9,y=-3-hs(i+61)*ht*.95;s+=`<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="2.4" height="2.4" fill="${dmp>.15?'#6f86e0':'#9db6ff'}" opacity=".85" transform="rotate(45 ${x.toFixed(1)} ${y.toFixed(1)})"/>`}
+    if(dmp>.1)s+=`<path d="M${-wd*.6} ${-ht} Q0 ${-ht*1.35} ${wd*.5} ${-ht*.8}" stroke="#fff" stroke-width="1.4" fill="none" opacity=".45"/>`;
+  }
+  return s;
+}
+
+/* ---------- waste, notebook, balance, hot plate, suction filter, infrared spectrometer ---------- */
+const SIM={t:0};
+const mmss=s=>{const a=Math.max(0,Math.floor(s)),m=Math.floor(a/60),r=a-m*60;return String(m).padStart(2,'0')+':'+String(r).padStart(2,'0')};
+function drawWaste(o){
+  const lh=Math.min(90,o.V*.4);
+  let s=`<rect class="hit" x="-40" y="-130" width="80" height="132"/><ellipse class="shd" cx="0" cy="1" rx="38" ry="4"/>`;
+  if(lh>1)s+=`<rect x="-30" y="${-lh-2}" width="60" height="${lh}" rx="10" fill="#6f95c8" opacity=".85"/>`;
+  s+=`<rect class="gl" x="-32" y="-104" width="64" height="104" rx="12"/><rect class="gl" x="-14" y="-116" width="28" height="13"/><rect x="-18" y="-126" width="36" height="12" rx="3" fill="#3a6f9a"/>`;
+  s+=lblBox(-26,-50,52,['COPPER','WASTE']);
+  return s+gloss(-32,-104,64,104,10);
+}
+function drawBook(){
+  return`<g transform="translate(${BOOKX-742} 0)"><rect class="hit" x="702" y="396" width="80" height="44"/><path d="M706 438L742 426V402L706 410Z" fill="var(--board)" stroke="var(--steel2)" stroke-width="1.5"/><path d="M778 438L742 426V402L778 410Z" fill="var(--board)" stroke="var(--steel2)" stroke-width="1.5"/>`+
+  `<path d="M714 414L734 408M714 421L734 415M714 428L734 422M750 408L770 414M750 415L770 421" stroke="var(--steel)" stroke-width="1.3"/><path d="M756 402v-8l5 4 5-4v10" fill="var(--accent)"/></g>`;
+}
+const btn=(act,x,y,w,h,t,extra='',v='')=>`<g data-act="${act}"${v!==''?` data-v="${v}"`:''} style="cursor:pointer"><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${Math.min(7,h/2.5)}" ${extra||'fill="var(--accent)"'}/><text x="${x+w/2}" y="${y+h/2+3.6}" text-anchor="middle" style="font:700 ${h>20?10.5:9}px var(--body);fill:var(--accent-ink);pointer-events:none">${t}</text><rect x="${x-3}" y="${y-3}" width="${w+6}" height="${h+6}" fill="transparent"/></g>`;
+const check=(act,cx,cy)=>`<g data-act="${act}" style="cursor:pointer"><circle cx="${cx}" cy="${cy}" r="13" fill="var(--accent)"/><path d="M${cx-6} ${cy+.5}l4.2 4.4L${cx+7} ${cy-5}" stroke="var(--accent-ink)" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/><circle cx="${cx}" cy="${cy}" r="17" fill="transparent"/></g>`;
+
+/* --- balance: a 0.01 g top-loading balance. Whatever rests on the pan is weighed; TARE zeroes the display, the tick writes the reading in the notebook --- */
+function drawBAL(o){
+  const S=o.S,x0=BAL.x0,x1=BAL.x1,y0=BENCH-44;
+  let s=`<rect x="${BAL.x-6}" y="${BAL.pan+4}" width="12" height="${y0-BAL.pan-3}" class="steel2"/><rect x="${BAL.x-44}" y="${BAL.pan}" width="88" height="5" rx="2.5" class="steel"/>`;
+  s+=`<rect x="${x0}" y="${y0}" width="${x1-x0}" height="44" rx="7" class="steel"/><rect x="${x0+10}" y="${y0+8}" width="92" height="27" rx="4" fill="#0a1a17"/>`;
+  s+=`<text x="${x0+88}" y="${y0+28}" text-anchor="end" style="font:600 19px ui-monospace,monospace;fill:#8be0a0;letter-spacing:.5px">${S.txt}</text><text x="${x0+92}" y="${y0+28}" style="font:600 10px ui-monospace,monospace;fill:#8be0a0">g</text>`;
+  s+=`<circle cx="${x0+16}" cy="${y0+14}" r="2.4" fill="${S.stable?'#8be0a0':'#2d4a3f'}"/>`;
+  s+=btn('tare',x0+112,y0+10,40,22,'TARE')+check('wrec',x0+168,y0+21);
+  s+=`<text class="plaque" x="${x0+92}" y="${y0+41}" style="font-size:7.5px;letter-spacing:.2em;fill:var(--steel2)">BALANCE 0.01 g</text>`;
+  return s;
+}
+/* --- hot plate: four heat settings, the surface warms slowly and stays hot --- */
+function drawHP(o){
+  const S=o.S,y0=HP.top,hot=clamp((S.Tp-AMB)/230,0,1),pc=rgb(mixA([86,94,100],[222,70,40],hot));
+  let s=`<rect x="${HP.x0}" y="${y0}" width="${HP.x1-HP.x0}" height="${BENCH-y0}" rx="5" class="steel"/><rect x="${HP.x0+8}" y="${y0-4}" width="${HP.x1-HP.x0-16}" height="6" rx="3" fill="${pc}"/>`;
+  [['OFF',0],['LOW',1],['MED',2],['HIGH',3]].forEach(([t,v],i)=>{s+=btn('hp',HP.x0+10+i*31,y0+8,28,14,t,S.lvl===v?'fill="var(--accent)"':'fill="var(--steel2)"',v)});
+  s+=`<text x="${HP.x1-19}" y="${y0+19}" text-anchor="middle" style="font:700 10px var(--body);fill:${S.Tp>50?'#c0342b':'var(--steel2)'}">${Math.round(S.Tp)}°</text>`;
+  return s;
+}
+/* --- suction filtration: filter flask, Buchner funnel (clear plastic so the paper and the cake can be seen), hose and a vacuum pump --- */
+const FLH=BENCH-BU.neck,flW=h=>54-36*(h/FLH);
+function drawBUCH(o){
+  const x=BU.x,fl=o.fl,pl=o.V,hF=clamp(Math.sqrt(fl.V/250)*92,0,FLH-6);
+  let s=`<ellipse class="shd" cx="${x}" cy="${BENCH+1}" rx="58" ry="4"/>`;
+  if(fl.V>.05){const w1=flW(hF);s+=`<path d="M${x-54} ${BENCH-1}L${x+54} ${BENCH-1}L${x+w1} ${BENCH-hF}L${x-w1} ${BENCH-hF}Z" fill="${liqColor(fl)}" opacity=".96"/>`+bits(fl,x-50,x+50,BENCH-2,0)}
+  s+=`<path class="gl" d="M${x-54} ${BENCH}L${x+54} ${BENCH}L${x+18} ${BU.neck}L${x-18} ${BU.neck}Z"/><rect class="gl" x="${x-18}" y="${BU.neck-16}" width="36" height="17"/>`;
+  s+=`<path d="M${x-30} ${BU.neck-30}L${x+30} ${BU.neck-30}L${x+21} ${BU.neck-4}L${x-21} ${BU.neck-4}Z" fill="#4a4f55"/>`;
+  s+=`<rect x="${x-6}" y="${BU.plate}" width="12" height="${BU.neck-BU.plate+10}" class="gl"/>`;
+  if(o.flow>0)for(let i=0;i<2;i++){const ph=((performance.now()/(o.vac?140:420))+i*.5)%1;s+=`<ellipse cx="${x}" cy="${BU.neck+6+ph*40}" rx="1.6" ry="2.6" fill="${liqColor(o)}" opacity=".9"/>`}
+  const hp=clamp(pl/90*44,0,44);
+  if(pl>.05)s+=`<rect x="${x-47}" y="${BU.plate-hp-3}" width="94" height="${hp}" fill="${liqColor(o)}" opacity=".95"/>`+bits(o,x-47,x+47,BU.plate-3,hp);
+  s+=`<path class="gl" d="M${x-48} ${BU.plate}L${x-55} ${BU.rim}L${x+55} ${BU.rim}L${x+48} ${BU.plate}Z"/><rect x="${x-52}" y="${BU.plate-3}" width="104" height="4" rx="1" fill="var(--steel2)"/>`;
+  for(let i=-5;i<=5;i++)s+=`<circle cx="${x+i*8.4}" cy="${BU.plate-1}" r="1" fill="var(--steel)"/>`;
+  s+=`<rect x="${x-58}" y="${BU.rim-3}" width="116" height="5" rx="2.5" class="steel"/>`;
+  /* hose to the pump */
+  const px=VACX,hose=`M${x+18} ${BU.neck-8}H${x+48}Q${x+66} ${BU.neck-8} ${x+66} ${BU.neck+10}V${BENCH-22}Q${x+66} ${BENCH-16} ${px-34} ${BENCH-16}`;
+  s+=`<path d="${hose}" stroke="${o.vac?'#47606e':'#7b8b94'}" stroke-width="7" fill="none" stroke-linecap="round"/><path d="${hose}" stroke="#a9b8bf" stroke-width="1.6" fill="none" opacity=".6"/>`;
+  s+=`<rect x="${px-34}" y="${BENCH-58}" width="68" height="58" rx="7" class="steel"/><circle cx="${px-10}" cy="${BENCH-34}" r="14" fill="var(--panel)" stroke="var(--steel2)" stroke-width="1.5"/>`;
+  const ang=(-130+(o.vacLvl||0)*100)*Math.PI/180;
+  s+=`<path d="M${px-10} ${BENCH-34}L${px-10+Math.cos(ang)*11} ${BENCH-34+Math.sin(ang)*11}" stroke="#c0342b" stroke-width="2" stroke-linecap="round"/><text class="rd" x="${px-10}" y="${BENCH-14}" text-anchor="middle" style="font-size:6.5px;opacity:.7">VACUUM</text>`;
+  s+=`<g data-act="vac" style="cursor:pointer"><rect x="${px+8}" y="${BENCH-45}" width="22" height="26" rx="5" fill="${o.vac?'var(--accent)':'var(--steel2)'}"/><rect x="${px+11}" y="${o.vac?BENCH-43:BENCH-32}" width="16" height="11" rx="3" fill="var(--panel)"/><rect x="${px+3}" y="${BENCH-50}" width="32" height="36" fill="transparent"/></g>`;
+  s+=`<text class="rd" x="${px+19}" y="${BENCH-52}" text-anchor="middle" style="font-size:7px;opacity:.75">${o.vac?'ON':'OFF'}</text>`;
+  return s;
+}
+/* --- infrared spectrometer (ATR): a diamond window with a clamp, a screen and a spectrum --- */
+const IRP={x0:2706,x1:2944,y0:194,y1:318};
+const IRX=nu=>IRP.x0+(4000-nu)/3600*(IRP.x1-IRP.x0),IRY=t=>IRP.y1-clamp(t,0,100)/100*(IRP.y1-IRP.y0);
+function drawIR(o){
+  const S=o.S,d=IRB.deck,ax=IRB.atr;
+  let s=`<rect x="2660" y="${d-218}" width="310" height="214" rx="12" fill="#1f2b31" stroke="var(--steel2)" stroke-width="3"/><rect x="2672" y="${d-206}" width="286" height="190" rx="6" fill="#071311"/>`;
+  s+=`<rect x="${IRB.x0}" y="${d}" width="${IRB.x1-IRB.x0}" height="80" rx="9" class="steel"/>`;
+  s+=`<text x="2686" y="${d-190}" style="font:600 10px ui-monospace,monospace;fill:#8be0a0;letter-spacing:.08em">FTIR · ATR 4000–400 cm⁻¹</text><text x="2944" y="${d-190}" text-anchor="end" style="font:600 10px ui-monospace,monospace;fill:${S.warn?'#f0c060':'#8be0a0'}">${S.msg}</text>`;
+  s+=`<path d="M${IRP.x0} ${IRP.y0}V${IRP.y1}H${IRP.x1}" stroke="#2f5b4d" fill="none"/>`;
+  for(const nu of[4000,3000,2000,1000]){s+=`<path d="M${IRX(nu)} ${IRP.y0}V${IRP.y1}" stroke="#1d3f36" stroke-width=".7"/><text x="${IRX(nu)}" y="${IRP.y1+11}" text-anchor="middle" style="font:500 8px ui-monospace,monospace;fill:#5aa58d">${nu}</text>`}
+  s+=`<text x="${IRP.x0-4}" y="${IRP.y0+3}" text-anchor="end" style="font:500 8px ui-monospace,monospace;fill:#5aa58d">100</text><text x="${IRP.x0-4}" y="${IRP.y1}" text-anchor="end" style="font:500 8px ui-monospace,monospace;fill:#5aa58d">0</text><text x="${IRP.x0+2}" y="${IRP.y0-3}" style="font:500 8px ui-monospace,monospace;fill:#5aa58d">%T</text><text x="${IRP.x1}" y="${IRP.y1+21}" text-anchor="end" style="font:500 8px ui-monospace,monospace;fill:#5aa58d">wavenumber / cm⁻¹</text>`;
+  if(S.pts&&S.pts.length>1)s+=`<path d="M${S.pts.map(p=>IRX(p[0]).toFixed(1)+' '+IRY(p[1]).toFixed(1)).join('L')}" fill="none" stroke="${S.col||'#8be0a0'}" stroke-width="1.4" stroke-linejoin="round"/>`;
+  if(S.busy>0)s+=`<rect x="${IRP.x0}" y="${IRP.y1+26}" width="${(IRP.x1-IRP.x0)*S.busy}" height="3" fill="#8be0a0"/>`;
+  /* controls */
+  s+=btn('irbg',2672,d+14,92,26,'BACKGROUND')+btn('irscan',2772,d+14,58,26,'SCAN')+check('irrec',2856,d+27)+btn('irclean',2884,d+14,56,26,'CLEAN','fill="var(--steel2)"');
+  s+=`<text class="plaque" x="2806" y="${d+66}" style="font-size:8px;letter-spacing:.2em;fill:var(--steel2)">ATR-FTIR</text>`;
+  /* ATR accessory: diamond window, sample, clamp arm */
+  s+=`<rect x="${ax-34}" y="${d-6}" width="68" height="8" rx="3" class="steel2"/><circle cx="${ax}" cy="${d-2}" r="10" fill="#cfe9f2" stroke="var(--steel2)" stroke-width="2"/><circle cx="${ax}" cy="${d-2}" r="5" fill="#9fd0e4" opacity=".7"/>`;
+  if(S.samp>.01){const r=clamp(3+Math.sqrt(S.samp)*2.2,3,9);s+=`<ellipse cx="${ax}" cy="${d-4}" rx="${r}" ry="${r*.45}" fill="#1f3fb8"/><rect x="${ax-2}" y="${d-7}" width="2.4" height="2.4" fill="#8fb4ff"/>`}
+  const tip=S.clamp?d-12:d-52;
+  s+=`<path d="M${ax+36} ${d-6}V${d-64}H${ax}" stroke="var(--steel2)" stroke-width="7" fill="none" stroke-linecap="round" stroke-linejoin="round"/><g data-act="clamp" style="cursor:pointer"><rect x="${ax-6}" y="${d-66}" width="12" height="${tip-(d-66)}" fill="var(--steel)" stroke="var(--steel2)"/><rect x="${ax-12}" y="${tip}" width="24" height="7" rx="2" class="steel2"/><rect x="${ax-18}" y="${d-72}" width="60" height="${Math.max(20,tip-(d-72))+10}" fill="transparent"/></g>`;
+  s+=`<text class="rd" x="${ax}" y="${d+22}" text-anchor="middle" style="font-size:8px;opacity:.75">clamp ${S.clamp?'DOWN':'UP'} · tap</text><text class="rd" x="${ax}" y="${d+33}" text-anchor="middle" style="font-size:8px;opacity:.75">${S.samp>.01?S.samp.toFixed(1)+' mg on window':'window clean'}</text>`;
+  return s;
+}
+const DRAW={rb:drawRB,bk:drawBK,cyl:drawCYL,rod:drawROD,thm:drawTHM,spat:drawSPAT,fp:drawFP,book:drawBook,waste:drawWaste,bal:drawBAL,hp:drawHP,buch:drawBUCH,ir:drawIR};
+function redraw(o){o.g.innerHTML=(o.rb?DRAW.rb:DRAW[o.type])(o);place(o);o.dirty=0}
+
+/* ================= static background ================= */
+const boardLines=(x,y,w,title,lines,fs=12.5)=>`<rect class="board" x="${x}" y="${y}" width="${w}" height="${34+lines.length*(fs+8)}" rx="4"/><text class="bt" x="${x+14}" y="${y+22}" font-size="10.5" font-weight="700" letter-spacing="1.5">${title}</text>`+lines.map((t,i)=>`<text class="bt" x="${x+14}" y="${y+44+i*(fs+8)}" font-size="${fs}">${t}</text>`).join('');
+function bgSvg(){
+  let s=`<defs><linearGradient id="gloss" x1="0" x2="1"><stop offset="0" stop-color="#fff" stop-opacity=".6"/><stop offset=".6" stop-color="#fff" stop-opacity="0"/></linearGradient>`+
+  `<pattern id="tiles" width="64" height="40" patternUnits="userSpaceOnUse"><rect width="64" height="40" class="wall"/><path d="M0 0H64M0 0V40" class="tileline"/></pattern></defs>`;
+  s+=`<rect width="${WORLD}" height="440" fill="url(#tiles)"/>`;
+  s+=`<rect x="22" y="22" width="${SHR-30}" height="290" class="shelfback"/><rect x="16" y="10" width="${SHR-8}" height="12" rx="2" class="shelf"/><rect x="16" y="10" width="9" height="302" class="shelf"/><rect x="${SHR-17}" y="10" width="9" height="302" class="shelf"/>`+
+     `<rect x="16" y="${S1}" width="${SHR-8}" height="8" class="shelf"/><rect x="16" y="${S2}" width="${SHR-8}" height="8" class="shelf"/><text class="plaque" x="${SHR/2}" y="20" style="fill:var(--label);font-size:9px">REAGENTS &amp; GLASSWARE</text>`;
+  s+=boardLines(766,26,352,'EXPERIMENT · [Cu(NH₃)₄]SO₄·H₂O',['5 g CuSO₄·5H₂O in warm water','+ 20 mL conc. NH₃ (in the fume hood)','→ add slowly, stirring, to 30 mL ethanol','suction filter · wash 3 × 2 mL ethanol','suction 5–10 min · weigh · IR'],12.5);
+  s+=boardLines(1738,34,222,'WEIGHING',['Tare the beaker,','add the solid with the spatula','tick to record'],11.5);
+  s+=boardLines(1982,34,236,'WARM WATER',['Heat the water on the plate,','thermometer in the liquid','no flames near ethanol'],11.5);
+  s+=boardLines(2290,34,300,'SUCTION FILTRATION',['Seat the paper, wet it, vacuum on','pour in the crystals, wash 3 × 2 mL','keep sucking for 5 to 10 minutes'],11.5);
+  s+=boardLines(2660,14,310,'IR · ATR',['Clean window, clamp up: BACKGROUND','crystals on the window, clamp down: SCAN'],11.5);
+  /* fume hood */
+  const hx0=HOOD.x0,hx1=HOOD.x1;
+  s+=`<rect x="${hx0}" y="70" width="${hx1-hx0}" height="${BENCH-70}" fill="#26343b" opacity=".92"/><rect x="${hx0-10}" y="40" width="${hx1-hx0+20}" height="34" rx="5" class="steel"/><rect x="${(hx0+hx1)/2-34}" y="0" width="68" height="42" class="steel2"/>`;
+  s+=`<rect x="${hx0-8}" y="70" width="9" height="${BENCH-70}" class="steel"/><rect x="${hx1-1}" y="70" width="9" height="${BENCH-70}" class="steel"/>`;
+  s+=`<text class="plaque" x="${(hx0+hx1)/2}" y="62" style="fill:var(--label);font-size:11px;letter-spacing:.34em">FUME HOOD</text>`;
+  for(let i=0;i<7;i++){const x=hx0+50+i*76;s+=`<path d="M${x} 440V92" stroke="#6fa8b8" stroke-width="1.4" stroke-dasharray="3 9" opacity=".22"/><path d="M${x-4} 100L${x} 92L${x+4} 100" stroke="#6fa8b8" fill="none" opacity=".3"/>`}
+  s+=`<rect class="benchtop" x="0" y="440" width="${WORLD}" height="26"/><rect class="cab" x="0" y="466" width="${WORLD}" height="154"/><rect class="floor" x="0" y="620" width="${WORLD}" height="20"/>`;
+  for(let i=0;i<16;i++){const x=i*200;s+=`<rect class="cabline" x="${x+6}" y="472" width="188" height="28" rx="2"/><rect class="steel2" x="${x+78}" y="482" width="44" height="5" rx="2"/><rect class="cabline" x="${x+6}" y="506" width="188" height="106" rx="2"/><rect class="steel2" x="${x+92}" y="516" width="16" height="5" rx="2"/>`}
+  [['WEIGHING',1830],['HEATING',2096],['SUCTION FILTRATION',2470],['INFRARED',2860]].forEach(([t,x])=>s+=`<text class="plaque" x="${x}" y="458" style="fill:var(--label);opacity:.5;font-size:9.5px">${t}</text>`);
+  return s;
+}
+/* the hood's glass sash goes in front of everything inside it, but never takes a click */
+const frontSvg=()=>`<rect x="${HOOD.x0}" y="92" width="${HOOD.x1-HOOD.x0}" height="${BENCH-92}" fill="#bfe3ee" opacity=".07"/><path d="M${HOOD.x0+60} 92L${HOOD.x0+10} ${BENCH}M${HOOD.x0+150} 92L${HOOD.x0+88} ${BENCH}" stroke="#fff" stroke-width="10" opacity=".05"/><rect x="${HOOD.x0}" y="90" width="${HOOD.x1-HOOD.x0}" height="5" fill="var(--steel)" opacity=".8"/>`;
+
+/* ================= build ================= */
+let balO=null,hpO=null,buO=null,irO=null,bookO=null,firstOpen=false,firstPour=false;
+function mkRB(kind,x,y){return mk('rb',x,y,Object.assign({rb:kind,tap:1,vol0:RB[kind].vol},RB[kind]))}
+layers.bg=document.createElementNS(NS,'g');layers.items=document.createElementNS(NS,'g');layers.front=document.createElementNS(NS,'g');layers.fx=document.createElementNS(NS,'g');layers.fx.id='fx';
+[layers.bg,layers.items,layers.front,layers.fx].forEach(g=>svg.appendChild(g));layers.front.setAttribute('pointer-events','none');
+const newIrState=()=>({clamp:0,bgOK:0,bgT:0,scan:null,pts:[],spec:null,samp:0,wet:0,msg:'READY',warn:0,busy:0,col:'#8be0a0',sampQ:1,lastSpec:null});
+function buildLab(){
+  seedParams();
+  layers.bg.innerHTML=bgSvg();layers.front.innerHTML=frontSvg();layers.items.innerHTML='';layers.fx.innerHTML='';
+  objs.length=0;Object.keys(byId).forEach(k=>delete byId[k]);SIM.t=0;
+  bookO=mk('book',0,0,{fixed:1,tap:1});
+  balO=mk('bal',0,0,{fixed:1,passive:1,S:{tare:0,txt:'0.00',stable:1,gross:0,last:0,shown:0}});
+  hpO=mk('hp',0,0,{fixed:1,passive:1,S:{lvl:0,Tp:AMB}});
+  buO=mk('buch',0,0,{fixed:1,passive:1,vac:0,vacLvl:0,flow:0,fl:{V:0,n:emptyN(),T:AMB,stir:0,cq:1,qNow:1,cx0:null}});
+  irO=mk('ir',0,0,{fixed:1,passive:1,S:newIrState()});
+  mk('waste',WASTEX,BENCH,{fixed:1});
+  mkRB('cu',78,S1);mkRB('et',182,S1);mkRB('w',290,S1);mkRB('nh',HOOD.x0+84,BENCH);
+  [0,1,2].forEach(i=>mk('fp',470+i*74,S1,{m0:P.paper[i],cs:0,lq:0,pl:0,suc:0,pf:0,wv:0,wet:0,seat:0,washes:0,mlr:1,pno:i+1}));
+  mk('spat',40,S2,{load:0,kind:null,wet:0,still:0});
+  mk('rod',64,S2,{still:0});
+  mk('thm',88,S2,{rd:AMB,still:0});
+  mk('cyl',126,S2,{nom:10});mk('cyl',166,S2,{nom:25});mk('cyl',212,S2,{nom:50});
+  mk('bk',284,S2,{nom:100});mk('bk',352,S2,{nom:100});mk('bk',436,S2,{nom:150});mk('bk',538,S2,{nom:250});
+}
+
+/* ================= pouring ================= */
+const BOARDS=[S1,S2],OMEGA=170;
+const bkPx=o=>(BKD[o.nom].h-6)/BKD[o.nom].cap;
+function openingOf(t){
+  switch(t.type){
+    case'bk':return{x:t.x,y:t.y-BKD[t.nom].h,w:BKD[t.nom].w-6};
+    case'cyl':return{x:t.x,y:t.y-CYD[t.nom].h,w:CYD[t.nom].w-6};
+    case'buch':return{x:BU.x,y:BU.rim,w:100};
+    case'waste':return{x:t.x,y:t.y-116,w:34};
+  }
+  return null;
+}
+const shelfBetween=(x,y0,y1)=>x>=14&&x<=SHR+10&&BOARDS.some(b=>y0<=b&&y1>=b+2);
+const hasContent=o=>o.rb?(!o.solid&&(o.inf||o.vol>.01)):isCont(o)&&(o.V>.01);
+function canPour(s,t){
+  if(t===s||!openingOf(t))return false;
+  if(s.rb&&(!s.open||s.solid))return false;
+  if(t.type==='waste')return!s.rb;
+  if(t.type==='buch'&&s.rb)return false;
+  return true;
+}
+const GEOM={bk:o=>[BKD[o.nom].w/2-3,BKD[o.nom].h],cyl:o=>[CYD[o.nom].w/2-2,CYD[o.nom].h]},CAPN={bk:o=>BKD[o.nom].cap*.77,cyl:o=>o.nom};
+const POUR_Q={et:20,w:24,nh:7,bk:22,cyl10:3,cyl25:6,cyl50:9};
+function geomOf(s){
+  if(s.rb)return{r:s.w/2,H:s.h,fill:s.inf?80:s.vol,cap:s.inf?100:s.vol0,q:POUR_Q[s.rb]};
+  const D=GEOM[s.type](s);return{r:D[0],H:D[1],fill:s.V,cap:CAPN[s.type](s),q:s.type==='cyl'?POUR_Q['cyl'+s.nom]:POUR_Q.bk};
+}
+/* the liquid reaches the rim when tan(theta) = (1-f)H/r; past that angle the flow grows with the head */
+const critAngle=g=>{const f=clamp(g.fill/g.cap,0,1);return Math.min(85,Math.atan(((1-f)*g.H)/g.r)*180/Math.PI)};
+function pourFlow(s){
+  const g=geomOf(s),thc=critAngle(g),th=Math.abs(s.ta);
+  if(Math.sign(s.ta)!==s.dir||th<=thc+1)return 0;
+  if(!s.rb&&s.V<=.001)return 0;
+  const x=clamp((th-thc)/(105-thc),0,1);
+  return g.q*Math.pow(x,s.type==='bk'?1.25:.6)*Math.min(1,.2+Math.sqrt(Math.max(g.fill,0)/(s.type==='cyl'&&s.nom===10?.6:6)));
+}
+function tiltTarget(s,r,dir){
+  const thc=critAngle(geomOf(s)),my=s.y-mouthH(s);
+  if(s.type==='bk'){const d=clamp((my-(r.y-120))/100,0,1);return dir*Math.min(105,thc+1.5+70*Math.pow(d,1.8))}   /* a beaker: the higher it is held, the gentler the pour */
+  const d=clamp((my-(r.y-110))/90,0,1);return dir*Math.min(105,thc+14+55*d);
+}
+function lipOf(s,dir,th){
+  const nw=s.rb?Math.max(18,s.w*.42):s.type==='bk'?BKD[s.nom].w-4:CYD[s.nom].w,a=th*Math.PI/180;
+  return{x:s.x+(s.sx||0)+dir*(nw/2)*Math.cos(a),y:s.y-mouthH(s)+(nw/2)*Math.sin(a)};
+}
+const isDrag=o=>drag&&drag.o===o;
+function findTarget(s){
+  const mx=s.x,my=s.y-mouthH(s);let best=null,bd=1e9;
+  for(const t of objs){
+    if(t===s||isDrag(t))continue;const r=openingOf(t);if(!r)continue;
+    const dx=Math.abs(mx-r.x);
+    if(dx>r.w/2+16||my>r.y+16||my<r.y-(s.type==='bk'?120:100)||dx>=bd||!canPour(s,t)||shelfBetween(mx,my,r.y))continue;
+    best=t;bd=dx;
+  }
+  return best;
+}
+function whyNot(s){
+  const mx=s.x,my=s.y-mouthH(s);
+  for(const t of objs){
+    if(t===s||isDrag(t))continue;const r=openingOf(t);if(!r)continue;
+    if(Math.abs(mx-r.x)>r.w/2+16||my>r.y+16||my<r.y-(s.type==='bk'?120:100))continue;
+    if(s.rb&&s.solid)return'A solid: lift it out with the spatula';
+    if(s.rb&&!s.open)return'Tap the bottle to open it first';
+    if(shelfBetween(mx,my,r.y))return'The shelf is in the way';
+    if(t.type==='waste'&&s.rb)return'Pour from a vessel into the waste, not from a stock bottle';
+    if(t.type==='buch'&&s.rb)return'Pour into a beaker or cylinder first';
+    if(!canPour(s,t))return'That can’t be poured in there';
+    if(!s.rb&&s.V<=.001)return'It is empty';
+  }
+  return null;
+}
+const freeOf=t=>t.type==='waste'?1e9:capOf(t)-t.V;
+/* pour out from the top: the liquid leaves in proportion, and crystals leave with it (more of them if the vessel was just stirred).
+   Whatever is left on the glass when a vessel is finally emptied stays stuck to it until it is rinsed and swirled. */
+function take(s,dv){
+  if(s.rb){
+    if(s.solid)return null;
+    const st=STK[s.rb],t=s.inf?dv:Math.min(dv,s.vol);if(t<=0)return null;if(!s.inf)s.vol-=t;
+    const n=emptyN();for(const k of NK)n[k]=(st.n[k]||0)*t;
+    return{V:t,n,T:AMB};
+  }
+  const V=s.V;if(V<=1e-6)return null;
+  const t=Math.min(dv,V),f=t/V,n=emptyN(),o=s.n,cr=o.cs+o.ad;
+  const cuLiq=Math.max(0,o.cu-cr),nhLiq=Math.max(0,o.nh-4*cr),emptying=t>=V-1e-6;
+  let mv=o.cs*Math.min(1,f*(1+2.2*clamp(s.stir*1.4,0,1)));
+  if(emptying)mv=o.cs*(1-P.stick);
+  n.cs=mv;n.cu=f*cuLiq+mv;n.nh=f*nhLiq+4*mv;
+  for(const k of['cuS','pp','w','et'])n[k]=o[k]*f;
+  const T=s.T,c0=cxN(n);
+  for(const k of NK)o[k]-=n[k];
+  s.V=V-t;
+  if(s.V<1e-5){const stuck=Math.max(0,o.cs)+o.ad;s.V=0;s.n=emptyN();s.n.ad=stuck;s.n.cu=stuck;s.n.nh=4*stuck;s.cx0=stuck}
+  else if(s.cx0!=null)s.cx0=Math.max(0,s.cx0-c0);
+  return{V:t,n,T,cq:s.cq};
+}
+function give(t,c){
+  const cc=c.n.cs||0;if(cc>0&&c.cq!=null)t.cq=(t.cq*t.n.cs+c.cq*cc)/(t.n.cs+cc);
+  const V1=t.V+c.V;if(V1>0)t.T=(t.T*t.V+(c.T==null?AMB:c.T)*c.V)/V1;
+  t.V=V1;for(const k of NK)t.n[k]+=c.n[k]||0;t.dirty=1;
+  if(t.cx0!=null)t.cx0+=cxN(c.n);
+}
+function moveLiquid(s,t,dv){
+  dv=Math.min(dv,freeOf(t));if(dv<=1e-6)return 0;
+  const c=take(s,dv);if(!c)return 0;give(t,c);s.dirty=t.dirty=1;return c.V;
+}
+const streamColor=s=>s.rb?s.col:liqColor(s);
+function surfaceY(t){
+  if(t.type==='waste')return t.y-(t.V>.01?Math.min(90,t.V*.4)+2:6);
+  if(t.type==='buch')return BU.plate-3-clamp(t.V/90*44,0,44);
+  if(t.V<=.01)return t.y-2;
+  if(t.type==='bk')return t.y-1.5-clamp(t.V*bkPx(t),0,BKD[t.nom].h-4);
+  if(t.type==='cyl')return t.y-3-clamp(t.V*CYD[t.nom].pm,0,CYD[t.nom].h-8);
+  return t.y-2;
+}
+const streams=[],fxInfo=[];
+const QCAP=t=>t.type==='cyl'?(t.nom===10?2.2:t.nom===25?4.2:7):t.type==='buch'?40:99;
+function doPour(s,t,r,dir,dt,now){
+  s.dir=dir;let Q=pourFlow(s);if(Q<=0)return;
+  Q=Math.min(Q,QCAP(t));
+  const lip=lipOf(s,dir,Math.abs(s.ta)),landX=clamp(lip.x+dir*clamp(Q*.35,2,14),r.x-r.w/2+2,r.x+r.w/2-2),y1=Math.max(surfaceY(t),lip.y+8),col=streamColor(s);
+  if(freeOf(t)<1e-3){fxInfo.push({t,full:1});return}
+  const moved=moveLiquid(s,t,Q*dt);
+  if(moved>0){
+    streams.push({x0:lip.x,y0:lip.y,x1:landX,y1,w:clamp(1.2+Q/12,1.6,7),col,Q});
+    s.pouredNow=(s.pouredNow||0)+moved;fxInfo.push({t,s,full:0});
+    if(t.qNow!=null)t.qNow=Math.min(t.qNow,clamp(1-(Q-1.2)/5,.2,1)*(.55+.45*clamp(t.stir*1.3,0,1)));   /* crystals made while the liquid is poured in fast and unstirred come out fine */
+    if(s.type==='bk'&&s.n.cu>10&&t.type==='bk'&&t.V>3&&t.n.et/t.V>.3){EVmax('addQ',+Q.toFixed(2));EVadd('addV',moved);if(t.stir>.2)EVadd('addStirV',moved)}
+    if(t.type==='buch')EVadd('filtV',moved);
+    if(!firstPour){firstPour=true;hint('')}
+  }
+}
+
+/* ================= support and collisions ================= */
+const owOf=c=>c.rb?(c.solid?24:10):c.type==='bk'?BKD[c.nom].w/2-6:c.type==='cyl'?CYD[c.nom].w/2-3:6;
+function supportY(o,x=o.x,y=o.y){
+  if(o.type==='fp'){
+    if(Math.abs(x-BU.x)<22&&y<=BU.plate+8&&y>=BU.rim-70)return BU.plate;
+    if(Math.abs(x-BAL.x)<40&&y<=BAL.pan+6)return BAL.pan;
+  }
+  if(o.type==='bk'||o.type==='cyl'){
+    if(Math.abs(x-BAL.x)<30&&y<=BAL.pan+6)return BAL.pan;
+    if(o.type==='bk'&&Math.abs(x-HP.x)<(HP.x1-HP.x0)/2-wOf(o)/2+8&&y<=HP.top+6)return HP.top;
+  }
+  if(o.type==='rod'||o.type==='thm'||o.type==='spat'){
+    for(const c of objs){
+      if(c===o||!isCont(c)||isDrag(c))continue;
+      if(Math.abs(x-c.x)<=owOf(c)-2&&y<=c.y&&y>=c.y-hOf(c)-40)return c.y-3;
+    }
+  }
+  if(x<=SHR){if(y<=S1+6)return S1;if(y<=S2+6)return S2}
+  return BENCH;
+}
+/* bench stretches that cannot hold an object: notebook, waste, the balance and the hot plate bodies, the suction filter, the IR spectrometer */
+function keepOut(o){
+  return[[BOOKX-46,BOOKX+46],[WASTEX-46,WASTEX+46],[BAL.x0-4,BAL.x1+4],[HP.x0-4,HP.x1+4],[BU.x-62,VACX+38],[IRB.x0-6,IRB.x1+6]];
+}
+const isTool=p=>p.type==='rod'||p.type==='thm'||p.type==='spat';
+function freeX(o){
+  const w=wOf(o),onShelf=supportY(o)<BENCH-15&&o.x<=SHR,lo=onShelf?28+w/2:8+w/2,hi=onShelf?SHR-12-w/2:WORLD-8-w/2;
+  const others=objs.filter(p=>p!==o&&!p.fixed&&!isTool(p)&&!isDrag(p));
+  const ok=x=>{
+    if(x<lo||x>hi)return false;
+    const sy=supportY(o,x);
+    for(const p of others){const px=p.tx!=null?p.tx:p.x;if(Math.abs(supportY(p,px,p.y)-sy)>6)continue;if(Math.abs(x-px)<(w+wOf(p))/2+2)return false}
+    if(sy>=BENCH-15)for(const[a,b]of keepOut(o)){if(x+w/2>a&&x-w/2<b)return false}
+    return true};
+  for(let k=0;k<900;k++){for(const sg of[1,-1]){const x=o.x+sg*k*5;if(ok(x))return x}}
+  return o.x;
+}
+function settle(o){const fx=freeX(o);if(Math.abs(fx-o.x)>.5)o.tx=fx}
+
+/* ================= input ================= */
+let drag=null,hold=null,lpT=0,hov=null,hovT=0,lastX=0,lastY=0,tipHide=0;
+const tip=$('#tip');
+function toWorld(cx,cy){const p=svg.createSVGPoint();p.x=cx;p.y=cy;const m=svg.getScreenCTM();return m?p.matrixTransform(m.inverse()):{x:0,y:0}}
+const front=o=>layers.items.appendChild(o.g);
+svg.addEventListener('touchstart',e=>{if(e.target.closest('.obj:not(.fixed)')||e.target.closest('[data-act]'))e.preventDefault()},{passive:false});
+function hideTip(){tip.hidden=true;clearTimeout(hovT);clearTimeout(tipHide)}
+function showTip(o,x,y){
+  const L=describe(o);if(!L)return;
+  tip.innerHTML=`<b>${L[0]}</b>`+L.slice(1).map(l=>`<div>${l}</div>`).join('');tip.hidden=false;
+  tip.style.left=Math.max(8,Math.min(innerWidth-tip.offsetWidth-8,x+14))+'px';tip.style.top=Math.max(8,Math.min(innerHeight-tip.offsetHeight-8,y+18))+'px';
+}
+function act(k,e,v,o){
+  if(k==='tare')tareBal();
+  else if(k==='wrec')recordWeight();
+  else if(k==='hp'){hpO.S.lvl=+v;hpO.dirty=1;hint(['Hot plate off','Hot plate: low','Hot plate: medium','Hot plate: high'][+v])}
+  else if(k==='vac'){buO.vac=buO.vac?0:1;buO.dirty=1;hint(buO.vac?'Vacuum on: the liquid is drawn through the paper':'Vacuum off')}
+  else if(k==='clamp')toggleClamp();
+  else if(k==='irbg')startIR('bg');
+  else if(k==='irscan')startIR('smp');
+  else if(k==='irrec')recordIR();
+  else if(k==='irclean')cleanIR();
+}
+svg.addEventListener('pointerdown',e=>{
+  hideTip();
+  const a=e.target.closest('[data-act]');if(a){const g=a.closest('.obj');act(a.dataset.act,e,a.dataset.v,g?byId[g.dataset.id]:null);return}
+  const g=e.target.closest('.obj');if(!g)return;const o=byId[g.dataset.id];if(!o)return;
+  const w=toWorld(e.clientX,e.clientY);
+  drag={o,id:e.pointerId,ox:o.x-w.x,oy:o.y-w.y,cx:e.clientX,cy:e.clientY,sx:e.clientX,sy:e.clientY,t0:performance.now(),moved:false,speed:0,fixed:!!o.fixed};
+  try{svg.setPointerCapture(e.pointerId)}catch(_){}
+  clearTimeout(lpT);lpT=setTimeout(()=>{if(drag&&drag.o===o&&!drag.moved)showTip(o,drag.cx,drag.cy)},550);
+  if(!o.fixed){front(o);o.g.classList.add('drag');o.tx=null;o.pouredNow=0}
+});
+svg.addEventListener('pointermove',e=>{
+  lastX=e.clientX;lastY=e.clientY;
+  if(drag&&e.pointerId===drag.id){drag.cx=e.clientX;drag.cy=e.clientY;if(Math.hypot(e.clientX-drag.sx,e.clientY-drag.sy)>7){drag.moved=true;clearTimeout(lpT);hideTip()}return}
+  if(!drag&&e.pointerType==='mouse'){
+    const g=e.target.closest&&e.target.closest('.obj'),o=g?byId[g.dataset.id]:null;
+    if(o!==hov){hov=o;hideTip();if(o)hovT=setTimeout(()=>{if(hov===o&&!drag)showTip(o,lastX,lastY)},380)}
+  }
+});
+svg.addEventListener('pointerleave',()=>{hov=null;if(!drag)hideTip()});
+function endPtr(e){
+  clearTimeout(lpT);
+  if(hold){hold=null}
+  if(!drag||e.pointerId!==drag.id)return;
+  const d=drag;drag=null;const o=d.o;o.g.classList.remove('drag');
+  if(!tip.hidden){clearTimeout(tipHide);tipHide=setTimeout(hideTip,2500)}
+  if(!d.moved&&performance.now()-d.t0<400){tapObj(o);return}
+  if(d.fixed)return;
+  o.tilt=0;o.wob=0;o.still=0;o.dirty=1;
+  if(isTool(o))return;
+  if(o.type==='fp'){
+    if(supportY(o)===BU.plate){o.tx=BU.x;hintOnce('Paper seated in the funnel. Wet it with a little ethanol, then switch the vacuum on')}
+    else if(supportY(o)===BAL.pan){o.tx=BAL.x;hintOnce('Paper on the pan: tick to record its mass')}
+    else settle(o);
+    return;
+  }
+  if((o.type==='bk')&&supportY(o)===HP.top){hintOnce('On the hot plate: pick a heat setting and put the thermometer in')}
+  else if(supportY(o)===BAL.pan){o.tx=BAL.x;hintOnce('On the balance pan: TARE, then add solid with the spatula')}
+  settle(o);
+}
+svg.addEventListener('pointerup',endPtr);svg.addEventListener('pointercancel',endPtr);
+
+const RBN={cu:'Copper(II) sulfate pentahydrate, blue crystals',et:'Ethanol, 95 %',w:'Deionised water',nh:'Concentrated ammonia solution, about 28 % NH₃ (14.8 M). Corrosive and very smelly: use the fume hood'};
+function whatIs(o){
+  const n=o.n,L=[],V=o.V,cr=n.cs+n.ad;
+  if(n.cuS>.02)L.push('undissolved CuSO₄·5H₂O');
+  if(n.cu-cr-n.cuS>.02)L.push(n.nh/Math.max(n.cu,1e-9)>4?'copper as the ammine complex':'dissolved copper(II) sulfate');
+  if(n.pp>.1)L.push('pale blue Cu(OH)₂ precipitate');
+  if(cr>.02)L.push('deep blue crystals of the complex');
+  if(n.et/V>.05)L.push('ethanol '+Math.round(n.et/V*100)+' %');
+  if(n.nh-4*cr>2)L.push('ammonia');
+  return L;
+}
+function describe(o){
+  if(o.rb)return[RBN[o.rb],o.inf?'Refills as you pour':o.solid?`${o.vol.toFixed(1)} g left`:`${fm(o.vol)} mL left`,o.solid?'Tap to open, then lift crystals out with the spatula':'Tap to open, then drag it over a vessel to pour'];
+  if(o.type==='spat')return['Spatula',o.load>.001?`${o.load.toFixed(2)} g of ${o.kind==='cu'?'copper sulfate':'product crystals'} on it`:'Empty','Hold the tip still in the jar to load it, and still over a beaker to unload'];
+  if(o.type==='rod')return['Glass stirring rod','Stir inside a vessel: the faster you move it, the harder it stirs'];
+  if(o.type==='thm')return['Thermometer, 0 to 110 °C',`Reads ${o.rd.toFixed(1)} °C`,'Dip the bulb into a liquid and wait a few seconds'];
+  if(o.type==='fp')return[`Filter paper ${o.pno}`,o.cs>.02?(()=>{const g=o.cs*MWP/1000,d=o.lq/g;return`${d>.15?'Crystals visibly damp and smelling of ammonia':d>.05?'Crystals slightly damp':'Crystals look dry and free-flowing'}`})():'Clean paper',o.seat?'In the funnel':'Drag it into the funnel, or onto the balance pan'];
+  if(o.type==='waste')return['Waste bottle',`${fm(o.V)} mL collected`];
+  if(o.type==='bal')return['Balance, 0.01 g','Put a beaker or the filter paper on the pan'];
+  if(o.type==='hp')return['Hot plate',`Surface ${Math.round(o.S.Tp)} °C`];
+  if(o.type==='buch')return['Büchner funnel on a filter flask','Seat and wet a filter paper, switch the vacuum on, then pour the slurry in'];
+  if(o.type==='ir')return['ATR infrared spectrometer','Crystals on the window, clamp down, then scan'];
+  if(isCont(o)){
+    const nm=o.type==='bk'?`Beaker, ${o.nom} mL`:`Measuring cylinder, ${o.nom} mL`;
+    const L=[nm,`${o.V.toFixed(o.type==='cyl'?1:1)} mL${o.V>.05?` at ${o.T.toFixed(0)} °C`:''}`];
+    if(o.V<=.005&&gramsOf(o)<.005)L.push('Empty');else{const w=whatIs(o);if(w.length)L.push('Contains '+w.join(', '))}
+    if(o.n.ad>.05)L.push('Some crystals are stuck to the glass');
+    return L;
+  }
+  return null;
+}
+function tapObj(o){
+  if(o.type==='book'){openNB();return}
+  if(o.rb){o.open=!o.open;o.dirty=1;if(o.open&&!firstOpen){firstOpen=true;hint(o.solid?'Hold the spatula tip still in the crystals to load it. You can carry the jar to the balance too':'Drag it over a vessel to pour')}return}
+}
+
+/* ================= balance ================= */
+const onPan=()=>objs.filter(o=>(o.type==='bk'||o.type==='cyl'||o.type==='fp')&&!isDrag(o)&&Math.abs(o.y-BAL.pan)<1.8&&Math.abs(o.x-BAL.x)<46);
+const fmtG=v=>(v<0&&v>-.005?0:v).toFixed(2);
+function balTick(dt,now){
+  const S=balO.S,items=onPan();let g=0;items.forEach(o=>g+=massOf(o));
+  S.gross=g;
+  const net=g-S.tare+P.balB;
+  if(Math.abs(g-S.last)>.0035){S.last=g;S.ch=now}
+  const stable=now-(S.ch||0)>800;
+  if(Math.abs(net-S.shown)>.006||S.shown===null){S.shown=Math.round(net*100)/100}
+  const txt=fmtG(S.shown);
+  if(txt!==S.txt||stable!==!!S.stable){S.txt=txt;S.stable=stable;balO.dirty=1}
+}
+function tareBal(){
+  const S=balO.S;S.tare=S.gross-P.balB*0;S.shown=null;S.ch=performance.now();balO.dirty=1;hint('Tared: the display is zero');
+}
+function recordWeight(){
+  const S=balO.S,items=onPan();
+  if(!items.length){hint('Nothing on the pan');return}
+  let what='other',tr=null;
+  if(items.length===1){
+    const o=items[0];
+    if(o.type==='bk'||o.type==='cyl'){what=o.n.cuS>.3?'cuso4':o.V<.05&&gramsOf(o)<.01?'empty':'liquid';tr={cuS:+(o.n.cuS*MWC/1000).toFixed(3),V:+o.V.toFixed(2),nom:o.nom,type:o.type}}
+    else{const g=o.cs*MWP/1000;what=g>.05?'prod':'paper';tr={cs:+g.toFixed(3),lq:+o.lq.toFixed(3),pl:+(o.pl||0).toFixed(3),m0:+o.m0.toFixed(3),suc:Math.round(o.suc||0),washes:o.washes||0,wv:+(o.wv||0).toFixed(1),mlr:+(o.mlr||1).toFixed(2),pno:o.pno}}
+  }
+  NB.rec.push({k:'wt',m:+S.shown.toFixed(2),what,tared:S.tare>.005,gross:+S.gross.toFixed(2),t:Math.round(SIM.t),tr,stable:!!S.stable});saveNB();
+  hint(`Recorded ${fmtG(S.shown)} g${S.stable?'':' (the display was still moving)'}`);
+}
+
+/* ================= tools: spatula, stirring rod, thermometer ================= */
+const tipOf=p=>({x:p.x,y:p.y});
+function surfOf(c){
+  if(c.rb)return c.y-(c.inf?.82:clamp(c.vol/(c.vol0||500),0,1)*.86)*(c.h-8)-2;
+  return surfaceY(c);
+}
+function insideT(c,t){
+  if(c.rb){if(!c.open)return false}else if(!isCont(c))return false;
+  return Math.abs(t.x-c.x)<=owOf(c)&&t.y<=c.y&&t.y>=c.y-hOf(c)-6;
+}
+/* a tip cannot go through glass: it rides over a vessel unless it is lined up with the opening */
+function tipCollide(p){
+  const t=tipOf(p);
+  for(const c of objs){
+    if(c===p||isDrag(c)||!(c.rb||isCont(c)))continue;
+    const h=hOf(c),ow=owOf(c),l=c.x-wOf(c)/2,r=c.x+wOf(c)/2,closed=c.rb&&!c.open;
+    if(t.x>l&&t.x<r&&t.y>c.y-h&&t.y<c.y&&(Math.abs(t.x-c.x)>ow||closed))p.y=c.y-h-1;
+    else if(!closed&&Math.abs(t.x-c.x)<=ow&&t.y>=c.y&&t.y<c.y+40)p.y=c.y-1;
+  }
+}
+function rodLogic(p,dt){
+  tipCollide(p);const t=tipOf(p),c=objs.find(o=>isCont(o)&&insideT(o,t));
+  if(c&&c.V>.3){const I=clamp(drag.speed/75,0,1);if(I>.04){c.stir=Math.max(c.stir,I);if(I>.25)c.dirty=1}}
+}
+function thmTick(p,dt){
+  const t=tipOf(p),c=objs.find(o=>isCont(o)&&!isDrag(o)&&insideT(o,t)&&o.V>.05&&t.y>=surfaceY(o)-1),tgt=c?c.T:AMB;
+  const use=(c||isDrag(p))?1:0;if(use!==(p.use||0)){p.use=use;p.dirty=1}
+  const nv=p.rd+(tgt-p.rd)*(1-Math.exp(-dt/(c?3:25)));
+  if(Math.abs(nv-p.rd)>.03){p.rd=nv;p.dirty=1}else if(Math.abs(tgt-p.rd)<.04&&p.rd!==tgt){p.rd=tgt;p.dirty=1}
+}
+function spatLogic(p,dt){
+  tipCollide(p);const t=tipOf(p);
+  p.still=drag.speed<70?p.still+dt:0;
+  if(p.still<.25)return;
+  /* load from the jar */
+  const jar=objs.find(o=>o.rb&&o.solid&&insideT(o,t));
+  if(jar){
+    if(p.load>.001&&p.kind!=='cu'){hintOnce('Empty the spatula first (hold it over the waste bottle)');return}
+    if(jar.vol<=.01){hintOnce('The jar is empty');return}
+    if(t.y>=surfOf(jar)-1){const dl=Math.min(1.5*(1-p.load/3)*dt,3-p.load,jar.vol);if(dl>0){p.load+=dl;jar.vol-=dl;p.kind='cu';p.wet=0;jar.dirty=p.dirty=1}else if(p.load>=2.95)hintOnce('The spatula is full')}
+    return;
+  }
+  /* lift crystals off a filter paper */
+  const fpp=objs.find(o=>o.type==='fp'&&!isDrag(o)&&o.cs>.02&&Math.abs(t.x-o.x)<34&&t.y<=o.y+3&&t.y>=o.y-16);
+  if(fpp){
+    if(p.load>.001&&p.kind!=='prod'){hintOnce('Empty the spatula first (hold it over the waste bottle)');return}
+    const gcr=fpp.cs*MWP/1000,dl=Math.min(.5*dt,gcr,3-p.load);
+    if(dl>0){const fr=dl/gcr,wetNow=fpp.lq/gcr;p.wet=(p.wet*p.load+wetNow*dl)/(p.load+dl);p.load+=dl;p.kind='prod';fpp.cs*=1-fr;fpp.lq*=1-fr;if(fpp.cs<1e-4){fpp.cs=0;fpp.lq=0}fpp.dirty=p.dirty=1}
+    return;
+  }
+  if(p.load<=.0005)return;
+  /* unload */
+  const rate=lerp(.15,1.8,clamp((p.still-.25)/1.6,0,1)),dl=Math.min(p.load,rate*dt);
+  const w=objs.find(o=>o.type==='waste'&&Math.abs(t.x-o.x)<30&&t.y>=o.y-116&&t.y<=o.y);
+  if(w){p.load=Math.max(0,p.load-dl*3);if(p.load<.001){p.load=0;p.kind=null}p.dirty=1;return}
+  const bk=objs.find(o=>o.type==='bk'&&insideT(o,t));
+  if(bk){
+    if(p.kind!=='cu'){hintOnce('Product crystals go on the IR window, not into a beaker');return}
+    const mm=dl*1000/MWC;bk.n.cu+=mm;bk.n.cuS+=mm;bk.V+=dl/DCS;bk.dirty=1;p.load-=dl;p.dirty=1;
+    streams.push({x0:t.x,y0:t.y-4,x1:t.x,y1:Math.max(surfaceY(bk),t.y+4),w:2.4,col:'#2a60d0',Q:1});
+    if(p.load<.001){p.load=0;p.kind=null}
+    return;
+  }
+  if(Math.abs(t.x-IRB.atr)<24&&t.y>=IRB.deck-56&&t.y<=IRB.deck+2){
+    const S=irO.S;
+    if(p.kind!=='prod'){hintOnce('Use crystals of the product on the IR window');return}
+    if(S.clamp){hintOnce('Lift the clamp first (tap the arm)');return}
+    S.wet=(S.wet*S.samp+p.wet*dl*1000)/Math.max(S.samp+dl*1000,1e-6);S.samp+=dl*1000;p.load-=dl;irO.dirty=p.dirty=1;
+    streams.push({x0:t.x,y0:t.y-4,x1:t.x,y1:IRB.deck-6,w:2,col:'#1f3fb8',Q:1});
+    if(p.load<.001){p.load=0;p.kind=null;p.wet=0}
+  }
+}
+
+/* ================= infrared spectrometer ================= */
+const G=(x,x0,s)=>Math.exp(-.5*((x-x0)/s)**2);
+const BANDS=[[3385,.30,70],[3330,.62,34],[3262,.55,32],[3170,.22,45],[1652,.07,18],[1620,.16,16],[1282,.40,18],[1248,.22,14],[1140,.55,22],[1088,.95,22],[978,.09,9],[730,.30,26],[650,.10,14],[617,.42,10],[452,.20,34]];
+const ETOH=[[3350,.20,60],[2975,.20,16],[2930,.12,14],[2880,.09,12],[1450,.05,14],[1380,.07,10],[1087,.18,10],[1045,.38,10],[880,.07,10]];
+const NU=[];for(let v=4000;v>=400;v-=4)NU.push(v);
+function vaporA(co2,h2o){
+  const a=new Float64Array(NU.length);
+  NU.forEach((v,i)=>{let x=co2*(.05*G(v,2361,7)+.05*G(v,2338,6)+.012*G(v,668,6));
+    if(v>3500&&v<3950)x+=h2o*.012*Math.abs(Math.sin(v*.73)*Math.sin(v*.29));
+    if(v>1300&&v<1900)x+=h2o*.016*Math.abs(Math.sin(v*.91)*Math.sin(v*.37));
+    a[i]=x});
+  return a;
+}
+function sampleA(S){
+  const a=new Float64Array(NU.length);if(S.samp<=.01)return a;
+  const contact=(S.clamp?1:.07)*(1-Math.exp(-S.samp/1.2)),e=clamp((S.wet-.01)/.3,0,1.5);
+  NU.forEach((v,i)=>{let x=0;
+    for(const[b,h,s]of BANDS)x+=h*G(v,b+P.irOff,s);
+    if(e>0.03)for(const[b,h,s]of ETOH)x+=e*h*G(v,b+P.irOff*.5,s);
+    a[i]=x*contact});
+  return a;
+}
+function startIR(kind){
+  const S=irO.S;
+  if(S.scan){return}
+  S.scan={kind,t:0,dur:kind==='bg'?3.5:6,co2:.25+.7*Math.random(),h2o:.3+.7*Math.random(),A:sampleA(S),clampAt:S.clamp,sampAt:S.samp};
+  S.pts=[];S.busy=.001;S.msg=kind==='bg'?'BACKGROUND…':'SCANNING…';S.warn=0;irO.dirty=1;
+}
+function irStep(dt){
+  const S=irO.S,sc=S.scan;if(!sc)return;
+  sc.t+=dt;const f=clamp(sc.t/sc.dur,0,1);
+  const vap=vaporA(sc.co2,sc.h2o);
+  if(sc.kind==='bg'){
+    if(f>=1){S.bgA=Array.from(sc.A.map((x,i)=>x+vap[i]));S.bgOK=1;S.bgSamp=sc.sampAt;S.bgClamp=sc.clampAt;S.scan=null;S.busy=0;S.msg=sc.sampAt>.01?'BACKGROUND (sample on window!)':'BACKGROUND OK';S.warn=sc.sampAt>.01?1:0;S.pts=[];irO.dirty=1}
+    else{S.busy=f;irO.dirty=1}
+    return;
+  }
+  const n=Math.floor(f*NU.length),pts=[];
+  const bg=S.bgA||null;
+  for(let i=0;i<n;i++){
+    const A=sc.A[i]+vap[i]-(bg?bg[i]:0)+(Math.random()+Math.random()+Math.random()-1.5)*.0035;
+    pts.push([NU[i],100*Math.pow(10,-A)]);
+  }
+  S.pts=pts;S.busy=f;
+  if(f>=1){
+    S.scan=null;S.busy=0;S.spec=pts;S.lastMeta={wet:S.wet,samp:S.samp,clamp:sc.clampAt,bg:S.bgOK?1:0,bgSamp:S.bgSamp||0,bgClamp:S.bgClamp||0};
+    S.msg=!S.bgOK?'NO BACKGROUND':S.samp<=.01?'NO SAMPLE':!sc.clampAt?'CLAMP UP: WEAK':'SCAN DONE';S.warn=(!S.bgOK||S.samp<=.01||!sc.clampAt)?1:0;
+  }
+  irO.dirty=1;
+}
+function toggleClamp(){
+  const S=irO.S;if(S.scan){hint('Wait for the scan to finish');return}
+  S.clamp=S.clamp?0:1;irO.dirty=1;hint(S.clamp?'Clamp down: the crystals are pressed on the window':'Clamp up');
+}
+function cleanIR(){const S=irO.S;if(S.scan)return;S.samp=0;S.wet=0;S.msg='WINDOW WIPED';S.warn=0;irO.dirty=1;hint('Window wiped clean with ethanol')}
+function recordIR(){
+  const S=irO.S;if(!S.spec){hint('Scan a sample first');return}
+  const pts=S.spec.filter((p,i)=>i%2===0).map(p=>[p[0],+p[1].toFixed(2)]),m=S.lastMeta||{};
+  NB.rec.push({k:'ir',pts,wet:+(m.wet||0).toFixed(3),samp:+(m.samp||0).toFixed(1),clamp:m.clamp,bg:m.bg,bgSamp:+(m.bgSamp||0).toFixed(1),t:Math.round(SIM.t)});saveNB();
+  hint('Spectrum saved in the notebook');
+}
+
+/* ================= heat, reactions, filtration, drying (all in simulated seconds) ================= */
+const seatedFP=()=>objs.find(o=>o.type==='fp'&&!isDrag(o)&&Math.abs(o.y-BU.plate)<1.8&&Math.abs(o.x-BU.x)<26);
+const hotOn=o=>o.type==='bk'&&!isDrag(o)&&Math.abs(o.y-HP.top)<1.8&&Math.abs(o.x-HP.x)<(HP.x1-HP.x0)/2;
+function physStep(dt){
+  SIM.t+=dt;
+  const hs=hpO.S,Tt=[AMB,85,165,260][hs.lvl];
+  const nTp=hs.Tp+(Tt-hs.Tp)*(1-Math.exp(-dt/(Tt>hs.Tp?70:240)));
+  if(Math.abs(nTp-hs.Tp)>.15||Math.round(nTp)!==Math.round(hs.Tp)){hs.Tp=nTp;hpO.dirty=1}else hs.Tp=nTp;
+  for(const o of objs){
+    if(!isCont(o))continue;
+    o.stir*=Math.exp(-dt/4.5);if(o.stir<.01)o.stir=0;
+    if(o.V<.05&&gramsOf(o)<.003&&o.n.cuS<.01){o.T=AMB;continue}
+    const C=4.18*o.V+(o.type==='bk'?34:25);
+    if(hotOn(o))o.T=Math.min(99,o.T+(hs.Tp-o.T)*.25*dt/C);
+    o.T-=(o.T-AMB)*.14*dt/C;if(o.T<AMB)o.T=AMB;
+    chem(o,dt);
+    if(o.V>.05)evCheck(o);
+    if(o.dirty<1&&(o.stir>0||o.n.pp>.01||o.n.cuS>.01||(o.n.cs>0)))o.dirty=1;
+  }
+  buO.stir=0;chem(buO,dt);chem(buO.fl,dt);
+  const fl=buO.fl;fl.T-=(fl.T-AMB)*.02*dt/(4.18*fl.V+60);if(fl.T<AMB)fl.T=AMB;
+  buO.T-=(buO.T-AMB)*.14*dt/(4.18*buO.V+60);if(buO.T<AMB)buO.T=AMB;
+  filtStep(dt);
+  /* drying: the cake loses ethanol, ammonia and water faster with air pulled through it */
+  for(const o of objs){
+    if(o.type!=='fp')continue;
+    const seated=o.seat,g=o.cs*MWP/1000,air=seated&&buO.vac&&buO.V<.05;
+    if(seated&&buO.vac&&buO.V<.05&&o.cs>0)o.suc=(o.suc||0)+dt;
+    const tau=(air?170:900)*P.dry*(1-.25*Math.min(o.washes||0,3)/3);
+    if(g>0){const inf=g*.01,nl=inf+(o.lq-inf)*Math.exp(-dt/tau);if(Math.abs(nl-o.lq)>.0004){o.lq=Math.max(inf,nl);o.dirty=1}}else o.lq=0;
+    if(o.pl>0){const tp=air?170:700,np=o.pl*Math.exp(-dt/tp);if(Math.abs(np-o.pl)>.0004){o.pl=np<.003?0:np;o.dirty=1}}
+  }
+  buO.vacLvl+= ((buO.vac?1:0)-buO.vacLvl)*(1-Math.exp(-dt/.8));if(Math.abs(buO.vacLvl-(buO.vac?1:0))<.01)buO.vacLvl=buO.vac?1:0;
+}
+function evCheck(o){
+  const n=o.n,L=liq(o);
+  if(n.cu>=4&&n.w>8&&L.r<.01&&n.et/o.V<.05)EVmax('warmT',Math.round(o.T));
+  if(n.cu<8)return;
+  if(n.pp/n.cu>.12)EV('pptSeen',1);
+  if(L.r<.01&&n.cuS<.03&&n.w>3)EV('dissolved',1);
+  if(L.r>6&&n.pp/n.cu<.01&&n.cuS<.03)EV('ammine',1);
+  if(L.r>6)EVmax('rMax',+Math.min(L.r,99).toFixed(1));
+  if(n.cs>=Math.max(4,.35*n.cu))EV('crystals',1);
+}
+/* suction filtration: the liquid goes through, the crystals stay on the paper (all but the fines, and all of them while the paper is still dry) */
+function filtStep(dt){
+  const pool=buO,fp=seatedFP();
+  objs.forEach(o=>{if(o.type==='fp')o.seat=(o===fp)});
+  if(pool.V<.02){if(pool.flow){pool.flow=0;pool.dirty=1}return}
+  if(!fp&&pool.V>.5)hintOnce('There is no filter paper in the funnel');
+  if(buO.fl.V>252){pool.flow=0;hintOnce('The filter flask is full');return}
+  const cakeG=fp?fp.cs*MWP/1000:0;
+  let rate=!fp?9:(buO.vac?3.2:.35)*(fp.pl>.03?1:.8)/(1+.07*cakeG*(1.35-.6*pool.cq));
+  const dv=Math.min(pool.V,rate*dt);
+  if(!fp&&pool.n.cs>.3)EV('noPaper',1);
+  if(fp&&fp.pf<1&&pool.n.cs>.3)EV('dryPour',1);
+  if(fp&&!buO.vac)EVadd('noVacV',dv);
+  const wasWash=fp&&cakeG>.1&&pool.n.et/pool.V>.8&&pool.n.cs<.3;
+  const pk=take(pool,dv);if(!pk)return;
+  const csMv=pk.n.cs;pk.n.cs=0;pk.n.cu-=csMv;pk.n.nh-=4*csMv;
+  let pass=1;
+  if(fp){fp.pf=(fp.pf||0)+dv;if(fp.pf>=1&&fp.pl<.8*fp.m0)fp.pl=.8*fp.m0;if(fp.pf>=1)fp.wet=1;
+    pass=(1-pool.cq)*.12+(fp.pf<1.5?1:0);pass=clamp(pass,0,1)}
+  const passM=csMv*pass,keep=csMv-passM;
+  pk.n.cs=passM;pk.n.cu+=passM;pk.n.nh+=4*passM;
+  give(buO.fl,pk);
+  if(fp){
+    if(keep>0){fp.cs+=keep;fp.lq+=keep*MWP/1000*.55;fp.mlr=1}
+    if(wasWash){fp.mlr*=Math.exp(-dv/(.7*cakeG));fp.wv=(fp.wv||0)+dv;fp.washes=Math.floor(fp.wv/1.5);EV('washMl',+fp.wv.toFixed(1))}
+    fp.dirty=1;
+  }
+  pool.flow=dv/Math.max(dt,1e-3);pool.dirty=1;buO.fl.dirty=1;
+}
+
+/* ================= what a dragged object does ================= */
+function dragLogic(o,dt){
+  if(o.type==='rod'){rodLogic(o,dt);return}
+  if(o.type==='spat'){spatLogic(o,dt);return}
+  if(o.type==='thm'){tipCollide(o);return}
+  if(o.type==='fp')return;
+  if(!(hasContent(o)&&(o.rb||isCont(o))))return;
+  const t=findTarget(o);
+  if(t){
+    const r=openingOf(t),dir=o.x<=r.x?1:-1;
+    o.dir=dir;o.tilt=tiltTarget(o,r,dir);
+    doPour(o,t,r,dir,dt,performance.now());
+  }else{
+    if(!o.rb&&o.V>.3&&drag.speed>70)o.stir=Math.max(o.stir,clamp(drag.speed/320,0,.8));   /* swirling a vessel stirs it */
+    if(drag.speed<180){const w=whyNot(o);if(w)hintOnce(w)}
+  }
+}
+
+/* ================= simulated time ================= */
+function advance(sec){let r=sec;while(r>1e-6){const d=Math.min(1,r);physStep(d);r-=d}}
+function skipTime(sec){
+  advance(sec);
+  objs.forEach(o=>{if(o.type==='thm')thmTick(o,40)});
+  hint(`${sec/60} min passed`);
+}
+
+/* ================= ammonia in the room ================= */
+let nh3acc=NB.ev.nh3out||0,fumeSrc=[];
+const inHood=x=>x>=HOOD.x0&&x<=HOOD.x1;
+function fumeStep(dt){
+  fumeSrc=[];let out=false;
+  for(const o of objs){
+    if(o.rb==='nh'&&o.open&&o.vol>0){fumeSrc.push({x:o.x,y:o.y-o.h-14,k:1});if(!inHood(o.x))out=true}
+    else if(isCont(o)&&o.V>1){
+      const L=liq(o),c=L.nhL/o.V;
+      if(c>=6&&o.T<90){fumeSrc.push({x:o.x,y:surfaceY(o),k:clamp((c-5)/9,.25,1)});if(!inHood(o.x))out=true}
+    }
+  }
+  if(out){nh3acc+=dt;EV('nh3out',Math.round(nh3acc));hintOnce('Ammonia fumes in the open lab: work with concentrated ammonia inside the fume hood')}
+}
+function fumeFx(now){
+  let s='';
+  for(const f of fumeSrc){
+    const hood=inHood(f.x),n=hood?5:8;
+    for(let i=0;i<n;i++){
+      const ph=((now/(hood?2400:3200))+i/n+hs(i+f.x*.01)*.3)%1,top=hood?100:f.y-170,y=f.y-ph*(f.y-top);
+      const x=f.x+Math.sin(i*5.3+now/800)*(6+ph*(hood?10:34))+(hood?0:ph*ph*30*(i%2?1:-1));
+      s+=`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${(2.5+ph*(hood?3:6)).toFixed(1)}" fill="${hood?'#b9a6dc':'#c9a7e8'}" opacity="${((1-ph)*.34*f.k).toFixed(2)}"/>`;
+    }
+  }
+  return s;
+}
+
+/* ================= tick ================= */
+let last=performance.now(),lastSave=0;
+function tick(now){
+  requestAnimationFrame(tick);
+  const dt=Math.min(.05,(now-last)/1000);last=now;
+  try{step(dt,now)}catch(err){console.error(err)}
+}
+const pill=(x,y,a,b,bad)=>`<g><rect x="${x}" y="${y}" width="${b?80:70}" height="${b?36:22}" rx="11" fill="var(--panel)" stroke="${bad?'#d1453b':'var(--line)'}"/><text x="${x+(b?40:35)}" y="${y+15}" text-anchor="middle" style="font:700 12px var(--body);fill:${bad?'#d1453b':'var(--ink)'}">${a}</text>${b?`<text x="${x+40}" y="${y+29}" text-anchor="middle" style="font:500 10.5px var(--body);fill:var(--muted)">${b}</text>`:''}</g>`;
+function step(dt,now){
+  streams.length=0;fxInfo.length=0;
+  if(drag&&!drag.fixed){
+    const o=drag.o,w=toWorld(drag.cx,drag.cy),nx=clamp(w.x+drag.ox,24,WORLD-24),ny=clamp(w.y+drag.oy,40,BENCH);
+    const mv=Math.hypot(nx-o.x,ny-o.y);drag.speed=lerp(drag.speed,mv/Math.max(dt,.001),.25);
+    o.x=nx;o.y=ny;o.vy=0;o.tilt=0;o.tx=null;o.sx=0;
+    const r=stage.getBoundingClientRect();
+    if(drag.cx<r.left+56)stage.scrollLeft-=18;else if(drag.cx>r.right-56)stage.scrollLeft+=18;
+    dragLogic(o,dt);
+    o.ta+=clamp(o.tilt-o.ta,-OMEGA*dt,OMEGA*dt);o.dirty=1;
+  }else if(drag){drag.speed=0}
+  for(const o of objs){
+    if(o.fixed)continue;
+    if(isDrag(o)){place(o);if(o.dirty)redraw(o);continue}
+    o.ta=lerp(o.ta,0,Math.min(1,dt*10));
+    if(o.tx!=null){o.x=lerp(o.x,o.tx,Math.min(1,dt*12));if(Math.abs(o.x-o.tx)<.4){o.x=o.tx;o.tx=null}}
+    const sy=supportY(o);if(o.y<sy-.5){o.vy=(o.vy||0)+1500*dt;o.y=Math.min(sy,o.y+o.vy*dt)}else{o.y=sy;o.vy=0}
+    place(o);if(o.dirty)redraw(o);
+  }
+  advance(dt);
+  /* instruments */
+  objs.forEach(o=>{if(o.type==='thm')thmTick(o,dt)});
+  balTick(dt,now);irStep(dt);fumeStep(dt);
+  for(const o of objs)if(o.type==='bk'&&hotOn(o)&&o.V>5&&o.n.et/o.V>.2&&o.T>55)hintOnce('Hot ethanol is flammable: take that beaker off the plate');
+  objs.forEach(o=>{if(o.fixed&&o.dirty)redraw(o)});
+  if(evDirty&&now-lastSave>1500){evDirty=0;lastSave=now;saveNB()}
+  /* effects: arc streams from the lip into the opening, ripples, quantity pills, ammonia fumes */
+  let fx=fumeFx(now);
+  for(const q of streams){
+    const xm=(q.x0+q.x1)/2,d=`M${q.x0.toFixed(1)} ${q.y0.toFixed(1)}Q${xm.toFixed(1)} ${q.y0.toFixed(1)} ${q.x1.toFixed(1)} ${q.y1.toFixed(1)}`;
+    fx+=`<path d="${d}" stroke="var(--glassline)" stroke-width="${(q.w+1.4).toFixed(1)}" fill="none" stroke-linecap="round" opacity=".35"/><path d="${d}" stroke="${q.col}" stroke-width="${q.w.toFixed(1)}" fill="none" stroke-linecap="round" opacity=".95"/>`;
+    const rr=3+q.Q*.9+Math.sin(now/90)*.8;
+    fx+=`<ellipse cx="${q.x1.toFixed(1)}" cy="${q.y1.toFixed(1)}" rx="${Math.min(rr,9).toFixed(1)}" ry="2" fill="none" stroke="${q.col}" stroke-width="1.4" opacity=".7"/>`;
+  }
+  const seen=new Set();
+  for(const m of fxInfo){
+    const t=m.t;if(seen.has(t.id))continue;seen.add(t.id);const r=openingOf(t);if(!r)continue;
+    if(m.full){fx+=pill(r.x+r.w/2+12,r.y-30,'Full','',1);continue}
+    if(t.type==='waste')continue;
+    const dp=t.type==='bk'?1:2;
+    fx+=pill(r.x+r.w/2+12,r.y-38,`${t.V.toFixed(dp)} mL`,m.s&&m.s.pouredNow?`+${m.s.pouredNow.toFixed(1)}`:'');
+  }
+  layers.fx.innerHTML=fx;
+}
+
+/* ================= UI ================= */
+let hintT=0,lastHintM='',lastHintT=0;
+function hint(t){const h=$('#hint');h.textContent=t;h.style.opacity=t?1:0;clearTimeout(hintT);if(t)hintT=setTimeout(()=>{h.style.opacity=0},9000)}
+function hintOnce(m){const n=performance.now();if(m===lastHintM&&n-lastHintT<4000)return;lastHintM=m;lastHintT=n;hint(m)}
+let rsT=0;
+$('#resetBtn').onclick=()=>{
+  const b=$('#resetBtn');
+  if(!rsT){b.textContent='Sure? Clears notebook';rsT=setTimeout(()=>{rsT=0;b.textContent='Reset'},3500);return}
+  clearTimeout(rsT);rsT=0;b.textContent='Reset';
+  NB.rec=[];NB.ev={};nh3acc=0;NB.seed=1+Math.floor(Math.random()*2e9);saveNB();buildLab();firstOpen=firstPour=false;stage.scrollLeft=0;hint('Fresh bench, new batch of reagent. Tap the copper sulfate jar to open it');
+};
+document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{
+  const w=svg.getBoundingClientRect().width,xs=[0,1100,2300];stage.scrollLeft=w*(xs[+b.dataset.go]/WORLD);
+});
+document.querySelectorAll('[data-skip]').forEach(b=>b.onclick=()=>skipTime(+b.dataset.skip));
+
+/* ================= notebook ================= */
+const mean=a=>a.reduce((s,x)=>s+x,0)/a.length;
+const UW=.01;                                   /* balance reading uncertainty, g */
+const ans=t=>`<p class="ans">${t}</p>`;
+const fg=(m,u)=>`(${m.toFixed(2)} ± ${u.toFixed(2)}) g`;
+let irSel=-1;
+function calc(){
+  const R=NB.rec.map((r,i)=>Object.assign({i},r)),W=R.filter(r=>r.k==='wt'),IR=R.filter(r=>r.k==='ir');
+  const out={R,W,IR};
+  const cs=W.filter(r=>r.what==='cuso4').pop();
+  if(cs){
+    let m=null,how='',u=UW;
+    if(cs.tared){m=cs.m;how='tared beaker'}
+    else{const e=W.filter(r=>r.what==='empty'&&r.tr&&cs.tr&&r.tr.nom===cs.tr.nom&&r.t<=cs.t).pop();if(e){m=+(cs.m-e.m).toFixed(2);how='beaker + solid minus empty beaker';u=Math.hypot(UW,UW)}}
+    out.cu={rec:cs,m,how,u};
+  }
+  const prods=W.filter(r=>r.what==='prod');let pr=null,pp=null;
+  for(let i=prods.length-1;i>=0&&!pr;i--){const p=prods[i],c=W.filter(r=>r.what==='paper'&&r.tr&&p.tr&&r.tr.pno===p.tr.pno);const pa=c.filter(r=>r.t<p.t).pop()||c.pop();if(pa){pr=p;pp=pa}}
+  if(!pr&&prods.length)pr=prods[prods.length-1];
+  out.pr=pr;out.pp=pp;
+  if(pr&&pp){
+    const m=+(pr.m-pp.m).toFixed(2),u=Math.hypot(UW,UW);out.mass={m,u};
+    if(out.cu&&out.cu.m>0){
+      const th=out.cu.m/MWC*MWP,y=m/th*100,uy=y*Math.hypot(u/Math.max(m,.01),out.cu.u/out.cu.m);
+      out.th=th;out.y=y;out.uy=uy;
+    }
+  }
+  return out;
+}
+/* a spectrum, wavenumber running right to left, with the bands that were found marked at the top */
+const IRA=[[3330,'N–H stretch of NH₃',28],[1620,'NH₃ deformation, asymmetric',24],[1282,'NH₃ deformation, symmetric (umbrella)',20],[1088,'SO₄²⁻ stretch, ν₃',24],[730,'NH₃ rock',24],[617,'SO₄²⁻ bend, ν₄',16],[452,'Cu–N stretch',34]];
+function irPeaks(pts){
+  const out=[];
+  for(const[nu,nm,w]of IRA){
+    let b=null,ref=0;
+    for(const p of pts){if(Math.abs(p[0]-nu)<=w&&(!b||p[1]<b[1]))b=p;if(Math.abs(p[0]-nu)<=w*3&&p[1]>ref)ref=p[1]}
+    if(b&&ref-b[1]>=5)out.push({nu:b[0],T:b[1],ref,nm,exp:nu});
+  }
+  return out;
+}
+function depthAt(pts,nu,w){let b=100,ref=0;for(const p of pts){if(Math.abs(p[0]-nu)<=w&&p[1]<b)b=p[1];if(Math.abs(p[0]-nu)<=w*4&&p[1]>ref)ref=p[1]}return ref-b}
+function irChart(pts,pk){
+  const W=560,H=270,L=44,B=34,T=34,Rr=14,mn=Math.min(...pts.map(p=>p[1])),mx=Math.max(...pts.map(p=>p[1]));
+  const ylo=Math.max(0,Math.floor((mn-3)/10)*10),yhi=Math.max(105,Math.ceil((mx+2)/5)*5);
+  const X=nu=>L+(4000-nu)/3600*(W-L-Rr),Y=t=>H-B-(t-ylo)/(yhi-ylo)*(H-B-T);
+  let s=`<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Infrared spectrum, percent transmittance against wavenumber"><path d="M${L} ${T}V${H-B}H${W-Rr}" stroke="var(--line)" fill="none"/>`;
+  for(let nu=4000;nu>=500;nu-=500)s+=`<text x="${X(nu)}" y="${H-B+13}" text-anchor="middle">${nu}</text><path d="M${X(nu)} ${T}V${H-B}" stroke="var(--line)" stroke-width=".6" opacity=".6"/>`;
+  for(let t=Math.ceil(ylo/20)*20;t<=yhi;t+=20)s+=`<text x="${L-5}" y="${Y(t)+3}" text-anchor="end">${t}</text><path d="M${L} ${Y(t)}H${W-Rr}" stroke="var(--line)" stroke-width=".6" opacity=".6"/>`;
+  s+=`<text x="${(L+W)/2}" y="${H-3}" text-anchor="middle">wavenumber (cm⁻¹)</text><text x="6" y="12" style="font-weight:600">% transmittance</text>`;
+  pk.forEach((p,i)=>{
+    const x=X(p.nu),row=i%2;
+    s+=`<path d="M${x} ${T-6-row*11}V${Y(p.T)-3}" stroke="var(--muted)" stroke-width=".8" stroke-dasharray="2 2"/><text x="${x}" y="${T-9-row*11}" text-anchor="middle" style="font-weight:600;fill:var(--ink);font-size:10px">${Math.round(p.nu)}</text>`;
+  });
+  s+=`<path d="M${pts.map(p=>X(p[0]).toFixed(1)+' '+Y(Math.min(p[1],yhi)).toFixed(1)).join('L')}" fill="none" stroke="var(--accent)" stroke-width="1.6" stroke-linejoin="round"/>`;
+  return s+'</svg>';
+}
+function renderNB(){
+  const A=calc(),E=NB.ev;let h='';
+  /* ---- progress ---- */
+  const done=(ok,t,d)=>`<li><i class="${ok?'ok':''}" style="${ok?'':'color:var(--muted)'}">${ok?'✓':'○'}</i><span>${t}${ok&&d?` <span style="color:var(--muted)">· ${d}</span>`:''}</span></li>`;
+  const cuTxt=A.cu&&A.cu.m!=null?`${A.cu.m.toFixed(2)} g`:A.cu?`${A.cu.rec.m.toFixed(2)} g on the display`:'';
+  h+=`<div class="sum"><div><b>${A.W.length}</b><span>weighings</span></div><div><b>${A.IR.length}</b><span>IR spectra</span></div><div><b>${A.y!=null?A.y.toFixed(0)+' %':'–'}</b><span>yield</span></div></div>`;
+  h+=`<h3>The preparation</h3><ul class="ev">`+
+    done(!!A.cu,'Weighed the CuSO₄·5H₂O',cuTxt)+
+    done(E.warmT>=35,'Warmed the water',E.warmT?`peaked at ${E.warmT} °C`:'')+
+    done(!!E.dissolved,'Dissolved the solid in water')+
+    done(!!E.pptSeen,'Added ammonia: pale blue Cu(OH)₂ precipitate appeared',E.rMax?`NH₃ : Cu up to ${E.rMax}`:'')+
+    done(!!E.ammine,'The precipitate dissolved to the clear, deep blue ammine solution')+
+    done(!!E.crystals,'Poured it into ethanol: blue crystals formed',E.addQ!=null?`fastest pour ${E.addQ} mL/s`:'')+
+    done(E.filtV>5,'Filtered by suction',E.filtV?`${Math.round(E.filtV)} mL through the funnel`:'')+
+    done(E.washMl>0,'Washed with ethanol',E.washMl?`${E.washMl.toFixed(1)} mL (the manual: 3 × 2 mL = 6 mL)`:'')+
+    done(!!A.mass,'Weighed the paper and the crystals',A.mass?`${A.mass.m.toFixed(2)} g of complex`:'')+
+    done(A.IR.length>0,'Recorded an IR spectrum')+`</ul>`;
+  /* ---- Q1 ---- */
+  h+=`<details class="log"><summary>Question 1 · The equations</summary>
+    <div class="eq"><div>CuSO₄·5H₂O(s) → Cu²⁺(aq) + SO₄²⁻(aq) + 5 H₂O</div><small>dissolving in warm water: the pale blue aqua copper(II) solution</small></div>
+    <div class="eq"><div>Cu²⁺(aq) + 2 NH₃ + 2 H₂O → Cu(OH)₂(s) + 2 NH₄⁺</div><small>the first ammonia gives the pale blue precipitate</small></div>
+    <div class="eq"><div>Cu(OH)₂(s) + 4 NH₃ → [Cu(NH₃)₄]²⁺(aq) + 2 OH⁻</div><small>excess ammonia dissolves it: clear, deep blue (the OH⁻ is taken up by the NH₄⁺ already there)</small></div>
+    <div class="eq"><div>[Cu(NH₃)₄]²⁺(aq) + SO₄²⁻(aq) + H₂O → [Cu(NH₃)₄]SO₄·H₂O(s)</div><small>in ethanol, the ionic complex is far less soluble, so the blue crystals separate</small></div>
+    <div class="eq"><div><b>CuSO₄·5H₂O + 4 NH₃ → [Cu(NH₃)₄]SO₄·H₂O + 4 H₂O</b></div><small>overall, 1 mol to 1 mol. M = 249.69 and 245.74 g mol⁻¹</small></div>
+  </details>`;
+  /* ---- Q2 ---- */
+  h+=`<h3>Question 2 · Mass of the complex</h3>`;
+  if(!A.pr)h+=`<p class="note">Weigh the dry filter paper before you use it, then the paper with the dried crystals, and tick the check each time. Drag the paper onto the balance pan.</p>`;
+  else if(!A.pp)h+=`<p class="note">The crystals on paper ${A.pr.tr.pno} are weighed (${A.pr.m.toFixed(2)} g with the paper). Now weigh that same paper without crystals (scrape them off with the spatula onto the IR window, or use a spare of the same paper) to get the difference.</p>`;
+  else{
+    const u=A.mass.u;
+    h+=`<div class="calc"><div>mass of filter paper = (${A.pp.m.toFixed(2)} ± ${UW.toFixed(2)}) g</div><div>mass of filter paper + dry crystals = (${A.pr.m.toFixed(2)} ± ${UW.toFixed(2)}) g</div><div>mass of complex = ${A.pr.m.toFixed(2)} − ${A.pp.m.toFixed(2)} ± √(${UW.toFixed(2)}² + ${UW.toFixed(2)}²) = <span class="big">${fg(A.mass.m,u)}</span></div></div>`;
+    const warn=[];
+    if(A.pp.tr&&A.pp.tr.pl>.02)warn.push('That paper was damp when you weighed it empty (it had been wetted), so the paper mass is too high. Weigh a clean, dry paper before it is wetted.');
+    if(A.pr.tr&&A.pr.tr.cs>.05&&A.pr.tr.lq/A.pr.tr.cs>.08)warn.push(`The crystals still held liquid when you weighed them: the mass includes ethanol, ammonia and water. Keep the suction on longer (the manual says 5–10 minutes).`);
+    if(!A.pr.stable||(A.pp&&!A.pp.stable))warn.push('One of the readings was taken while the display was still changing.');
+    h+=warn.map(t=>`<p class="ans"><span class="bad">!</span> ${t}</p>`).join('');
+  }
+  /* ---- Q3 ---- */
+  h+=`<h3>Question 3 · Percentage yield</h3>`;
+  if(!A.cu)h+=`<p class="note">Weigh the CuSO₄·5H₂O into a beaker on the balance (tare the beaker, then add the solid) and tick the check, so the notebook knows how much you started with.</p>`;
+  else if(A.cu.m==null)h+=`<p class="note">You weighed a beaker with the solid, but not tared. Weigh the empty beaker too (tick the check with it alone on the pan) or tare it first.</p>`;
+  else{
+    const n=A.cu.m/MWC*1000;
+    h+=`<div class="calc"><div>CuSO₄·5H₂O used = ${A.cu.m.toFixed(2)} g ÷ 249.69 g mol⁻¹ = <b>${n.toFixed(2)} mmol</b></div><div>1 mol CuSO₄·5H₂O → 1 mol [Cu(NH₃)₄]SO₄·H₂O (245.74 g mol⁻¹)</div><div>theoretical yield = ${n.toFixed(2)} mmol × 245.74 g mol⁻¹ = <b>${A.th!=null?A.th.toFixed(2):(A.cu.m/MWC*MWP).toFixed(2)} g</b></div></div>`;
+    if(A.y!=null){
+      h+=`<div class="calc"><div>% yield = ${A.mass.m.toFixed(2)} g ÷ ${A.th.toFixed(2)} g × 100 = <span class="big">${A.y.toFixed(1)} ± ${A.uy.toFixed(1)} %</span></div></div>`;
+      if(A.y>101)h+=ans(`<span class="bad">!</span> A yield above 100 % cannot be right. The most likely reason is liquid still in the crystals (ethanol, ammonia and water weigh something). Dry them longer under suction and weigh again. The balance uncertainty (±${A.uy.toFixed(1)} %) does not explain it.`);
+      else if(A.y>=85)h+=ans(`<span class="ok">✓</span> A very good yield for this preparation. Most of what is lost is the complex that stays dissolved in the ethanol–water filtrate.`);
+      else if(A.y>=60)h+=ans(`Reasonable. The usual losses: complex left dissolved in the filtrate (the more water, the more is lost), crystals stuck to the glass, and fine crystals through the paper.`);
+      else h+=ans(`<span class="bad">!</span> Low. Look for crystals left in the beaker (rinse with a little ethanol), a lot of water used to dissolve the salt, or a paper that was not wetted before filtering.`);
+    }
+    else h+=`<p class="note">Weigh the paper and the dry crystals (Question 2) to get the yield.</p>`;
+  }
+  /* ---- behind the numbers ---- */
+  if(A.pr&&A.pr.tr&&A.pr.tr.cs!=null){
+    const t=A.pr.tr,th=A.cu&&A.cu.m>0?A.cu.m/MWC*MWP:null;
+    h+=`<details class="log"><summary>Behind the numbers</summary><p class="note">What the instruments could not show you at the moment of that weighing:</p><div class="calc"><div>crystals of the complex on the paper: <b>${t.cs.toFixed(2)} g</b>${th?` (${(t.cs/th*100).toFixed(0)} % of the theoretical yield)`:''}</div><div>liquid still in them: <b>${t.lq.toFixed(2)} g</b>${t.cs>0?` (${(t.lq/t.cs*100).toFixed(0)} % of the crystal mass)`:''}</div><div>suction on this paper so far: ${mmss(t.suc)}</div><div>ethanol that has passed through the cake: ${(t.wv||0).toFixed(1)} mL</div></div><p class="note">The crystals are the monohydrate. They slowly lose ammonia in open air, so in a real lab you would not leave them out for long.</p></details>`;
+  }
+  /* ---- the precautions: what the record shows ---- */
+  const ok=[],watch=[];
+  if(E.pptSeen||E.ammine||E.crystals||E.nh3out){
+    (E.nh3out>0?watch:ok).push(E.nh3out>0?`Concentrated ammonia was open or in use outside the fume hood for about ${E.nh3out} s. It is corrosive and its vapour burns the eyes and lungs.`:'The concentrated ammonia stayed in the fume hood.');
+  }
+  if(E.addV>3){
+    const slow=E.addQ<=3,stirred=E.addStirV/E.addV>=.4;
+    (slow?ok:watch).push(slow?'The ammine solution went into the ethanol slowly (the fastest pour was '+E.addQ+' mL/s).':`The ammine solution was poured into the ethanol too fast (up to ${E.addQ} mL/s). A fast pour gives a mass of very fine crystals that clog the paper and pass through it.`);
+    (stirred?ok:watch).push(stirred?'The ethanol was stirred while the solution went in.':'The ethanol was not stirred while the solution went in. The manual says to add it under stirring.');
+  }
+  if(E.dryPour)watch.push('Slurry went onto a dry filter paper. Wet it with a little ethanol first so it seals against the funnel; some crystals went straight through.');
+  if(E.noPaper)watch.push('Slurry was poured into the funnel with no filter paper in it.');
+  if(E.noVacV>5)watch.push(`About ${Math.round(E.noVacV)} mL went through without the vacuum on. Suction filtration is only quick with the pump running.`);
+  if(E.washMl!=null){
+    const w=E.washMl;
+    (w>=5&&w<=9?ok:watch).push(w>=5&&w<=9?`The crystals were washed with about ${w.toFixed(0)} mL of ethanol (3 × 2 mL).`:w<5?`Only about ${w.toFixed(1)} mL of ethanol passed through the washed cake; the manual asks for 3 × 2 mL.`:`About ${w.toFixed(0)} mL of ethanol went through the cake; the manual asks for 3 × 2 mL and every extra mL dissolves a little product.`);
+  }
+  if(A.pr&&A.pr.tr&&A.pr.tr.suc!=null){
+    const s=A.pr.tr.suc;
+    (s>=300?ok:watch).push(s>=300?`Suction was kept on for ${mmss(s)} before the crystals were weighed (the manual: 5–10 min).`:`The crystals were weighed after only ${mmss(s)} of suction (the manual: 5–10 min).`);
+  }
+  if(ok.length||watch.length)h+=`<h3>Precautions and notes</h3>`+ok.map(t=>`<p class="ans"><span class="ok">✓</span> ${t}</p>`).join('')+watch.map(t=>`<p class="ans"><span class="bad">!</span> ${t}</p>`).join('');
+  /* ---- IR ---- */
+  h+=`<h3>Infrared spectrum</h3>`;
+  if(!A.IR.length)h+=`<p class="note">Wipe the window (CLEAN), clamp up, take a BACKGROUND. Then put a little of the dry crystals on the window with the spatula, clamp down and SCAN. Tick the check to save the spectrum here.</p>`;
+  else{
+    let k=irSel>=0&&irSel<A.IR.length?irSel:A.IR.length-1;const r=A.IR[k];
+    const pk=irPeaks(r.pts);
+    h+=A.IR.length>1?`<p class="note">Spectrum ${k+1} of ${A.IR.length} (choose in the list at the bottom).</p>`:'';
+    h+=`<div class="charts wide"><figure>${irChart(r.pts,pk)}</figure></div>`;
+    const dg=[];
+    if(!r.bg)dg.push(['bad','No background was taken, so the CO₂ doublet (about 2360 and 2340 cm⁻¹) and water vapour noise are in this spectrum.']);
+    else if(r.bgSamp>.5)dg.push(['bad','The background was taken with crystals on the window, so the product bands are partly subtracted away. Clean the window and take a fresh background.']);
+    if(!r.clamp)dg.push(['bad','The clamp was up, so the crystals touched the window only lightly and the bands are weak.']);
+    if(r.samp<.5)dg.push(['bad','Very little sample on the window: the bands are weak.']);
+    const et=depthAt(r.pts,2975,14);
+    if(et>2.5)dg.push(['bad',`Bands of ethanol at 2975 and 1045 cm⁻¹ are in the spectrum: the crystals were still wet. Dry them longer under suction.`]);
+    if(!dg.length)dg.push(['ok','A clean spectrum: background taken, sample pressed down, no ethanol bands.']);
+    h+=dg.map(([c,t])=>`<p class="ans"><span class="${c}">${c==='ok'?'✓':'!'}</span> ${t}</p>`).join('');
+    if(pk.length){
+      h+=`<div class="scrollx"><table><tr><th>Band</th><th>Found (cm⁻¹)</th><th>Typical</th></tr>`+pk.map(p=>`<tr><td>${p.nm}</td><td><b>${Math.round(p.nu)}</b></td><td>${p.exp}</td></tr>`).join('')+`</table></div>`;
+      h+=`<p class="note">The NH₃ rocking band near 730 cm⁻¹ is the one measured in the literature for this salt; the other positions are typical ranges for ammine complexes and sulfates, so yours should agree to within about 10–20 cm⁻¹. A broad O–H band near 3400 cm⁻¹ is the water of crystallisation. The sharp, strong band near 1100 cm⁻¹ is the free sulfate ion, in contrast with the weaker, split bands of a sulfate bound to the metal.</p>`;
+    }else h+=`<p class="note">No bands stand out. Check the clamp, the sample and the background.</p>`;
+  }
+  /* ---- all readings ---- */
+  h+=`<details class="log"><summary>All entries (${A.R.length})</summary><div class="scrollx"><table><tr><th>#</th><th>Kind</th><th>What</th><th>Value</th><th></th></tr>`+
+    A.R.map(r=>{
+      let kind,what,val,extra='';
+      if(r.k==='wt'){kind='weighing';what={cuso4:'beaker with CuSO₄·5H₂O',empty:'empty beaker',liquid:'beaker with liquid',paper:'filter paper'+(r.tr&&r.tr.pno?' '+r.tr.pno:''),prod:'paper + crystals'+(r.tr&&r.tr.pno?' '+r.tr.pno:''),other:'other'}[r.what]||'';val=r.m.toFixed(2)+' g'+(r.tared?' (tared)':'')}
+      else{kind='IR';const j=A.IR.findIndex(x=>x.i===r.i);what=`spectrum ${j+1}`;val=r.samp.toFixed(1)+' mg';extra=`<button data-show="${j}" title="Show this spectrum">show</button> `}
+      return`<tr><td>${r.i+1}</td><td>${kind}</td><td>${what}</td><td>${val}</td><td>${extra}<button data-del="${r.i}" title="Delete this entry">×</button></td></tr>`;
+    }).join('')+`</table></div></details>`;
+  $('#nbBody').innerHTML=h;
+}
+function openNB(){renderNB();$('#nb').hidden=false}
+$('#nb').addEventListener('click',e=>{
+  if(e.target.id==='nb'||e.target.id==='nbClose'){$('#nb').hidden=true;return}
+  if(e.target.id==='nbClear'){NB.rec=[];irSel=-1;saveNB();renderNB();return}
+  const s=e.target.closest('[data-show]');if(s){irSel=+s.dataset.show;renderNB();$('#nbBody').scrollIntoView();return}
+  const d=e.target.closest('[data-del]');if(d){NB.rec.splice(+d.dataset.del,1);irSel=-1;saveNB();renderNB()}
+});
+$('#nbBtn').onclick=openNB;
+
+buildLab();hint('Tap the copper sulfate jar to open it');
+requestAnimationFrame(tick);
+</script>
+
+</body></html>
