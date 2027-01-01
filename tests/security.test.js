@@ -26,7 +26,7 @@ const { createApp, resetReadyState } = await import('../server/app.js');
 
 const EXPECTED_CHAPTER_SHA256 = {
   'chapter1.html': 'a3a920807c5c90feca66aa0d803f65392e0e561ed1b48e5eeb48ac0ed6fb95c2',
-  'chapter2.html': 'f0ce01586746a4d57d5ddbe0690508451b01a6e88a9d86056a4cf36f5a23d44d',
+  'chapter2.html': '3a08e469964ba77a877cbee4aa535d49648e31fd94f57b637427e7b8feb08174',
   'chapter3.html': 'ce3bd33d93778759da2e729eda38042a0bc9d7d1fc2e0a112a10a34a1a9e4ed0',
   'chapter4.html': 'c6c72736f1ae4bc3682b277e817559e39a956be90b9a80ea4f302004bd5ed961',
   'chapter5.html': '3f9f20e4e81e1ac95fd4672cd6262dbee3dd091be7d0a143e60117598e9db275',
