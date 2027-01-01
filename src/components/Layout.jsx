@@ -86,24 +86,26 @@ export function AdminLayout({ children, onLogout }) {
   return (
     <div className="page-shell">
       <div className="wrap">
-        <header className="topbar">
+        <header className="topbar topbar--admin">
           <Link className="brand" to="/admin" aria-label="Lab Admin Dashboard">
             <BrandMark />
             CHEMISTRY LAB
             <span className="admin-badge"><Shield size={11} /> Admin</span>
           </Link>
 
-          <div className="topbar__right">
-            <span className="muted" style={{ fontSize: '0.84rem', fontWeight: 600 }}>
+          <div className="topbar__right topbar__right--admin">
+            <span className="admin-user-label" title={`${admin?.full_name || ''} (${admin?.email || ''})`}>
               {admin?.full_name} ({admin?.email})
             </span>
-            <Link to="/dashboard" className="btn btn--secondary btn--sm">
-              Student View
-            </Link>
-            <button id="btn-admin-logout" type="button" className="btn btn--ghost btn--sm" onClick={onLogout}>
-              <LogOut size={14} />
-              Sign out
-            </button>
+            <div className="action-group">
+              <Link to="/dashboard" className="btn btn--secondary btn--sm">
+                Student View
+              </Link>
+              <button id="btn-admin-logout" type="button" className="btn btn--ghost btn--sm" onClick={onLogout}>
+                <LogOut size={14} />
+                Sign out
+              </button>
+            </div>
           </div>
         </header>
       </div>
