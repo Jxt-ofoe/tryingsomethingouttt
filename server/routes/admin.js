@@ -97,6 +97,15 @@ router.post('/login', requireCsrf, async (req, res) => {
     const valid = await verifyPassword(admin?.password_hash ? String(admin.password_hash) : null, password);
 
     if (!admin || !valid) {
+      if (!admin) {
+        const totalAdmins = await db.execute('SELECT COUNT(*) AS cnt FROM admin_users');
+        if (Number(totalAdmins.rows[0]?.cnt || 0) === 0) {
+          return res.status(503).json({
+            error: 'No administrator account exists yet. Verify ADMIN_BOOTSTRAP_EMAIL and ADMIN_BOOTSTRAP_PASSWORD (at least 8 characters) in Vercel Environment Variables and redeploy.',
+            code: 'ADMIN_NOT_CONFIGURED',
+          });
+        }
+      }
       await Promise.all([
         recordRateLimitFailure(ipKey, CONFIG.rateLimits.adminLoginIp),
         recordRateLimitFailure(emailKey, CONFIG.rateLimits.adminLoginEmail),

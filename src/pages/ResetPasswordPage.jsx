@@ -3,6 +3,7 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { AlertCircle, CheckCircle2 } from 'lucide-react';
 import { apiFetch } from '../api/client.js';
 import { BrandMark } from '../components/Layout.jsx';
+import { PasswordInput } from '../components/PasswordInput.jsx';
 
 export default function ResetPasswordPage() {
   const [searchParams] = useSearchParams();
@@ -156,9 +157,9 @@ export default function ResetPasswordPage() {
                 </div>
                 <div className="field">
                   <label htmlFor="reset-new-pw">New Password</label>
-                  <input
+                  <PasswordInput
                     id="reset-new-pw"
-                    type="password"
+                    autoComplete="new-password"
                     placeholder="Minimum 10 chars, upper, lower, number"
                     value={newPassword}
                     onChange={(e) => setNewPassword(e.target.value)}
@@ -167,9 +168,9 @@ export default function ResetPasswordPage() {
                 </div>
                 <div className="field">
                   <label htmlFor="reset-confirm-pw">Confirm New Password</label>
-                  <input
+                  <PasswordInput
                     id="reset-confirm-pw"
-                    type="password"
+                    autoComplete="new-password"
                     placeholder="Re-enter new password"
                     value={confirmPassword}
                     onChange={(e) => setConfirmPassword(e.target.value)}

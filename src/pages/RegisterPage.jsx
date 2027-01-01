@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { AlertCircle, Check, CheckCircle2, Shield } from 'lucide-react';
 import { apiFetch } from '../api/client.js';
 import { BrandMark } from '../components/Layout.jsx';
+import { PasswordInput } from '../components/PasswordInput.jsx';
 
 export default function RegisterPage() {
   const [studentId, setStudentId] = useState('');
@@ -139,9 +140,8 @@ export default function RegisterPage() {
 
                 <div className="field">
                   <label htmlFor="reg-password">Create Password</label>
-                  <input
+                  <PasswordInput
                     id="reg-password"
-                    type="password"
                     autoComplete="new-password"
                     placeholder="Minimum 10 characters"
                     value={password}
@@ -158,9 +158,8 @@ export default function RegisterPage() {
 
                 <div className="field">
                   <label htmlFor="reg-confirm-password">Confirm Password</label>
-                  <input
+                  <PasswordInput
                     id="reg-confirm-password"
-                    type="password"
                     autoComplete="new-password"
                     placeholder="Re-enter your password"
                     value={confirmPassword}
