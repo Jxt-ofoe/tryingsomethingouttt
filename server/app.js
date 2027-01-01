@@ -1,7 +1,8 @@
 import express from 'express';
 import fs from 'node:fs';
 import path from 'node:path';
-import { getDb, runMigrations, ensurePracticalsSeeded, PROJECT_ROOT } from './db.js';
+import { getDb, runMigrations, ensurePracticalsSeeded, withWriteTransaction, newId, PROJECT_ROOT } from './db.js';
+import { hashPassword, validatePasswordStrength } from './security/password.js';
 import { applySecurityHeaders } from './security/headers.js';
 import { requireStudentAuth, requireStudentPracticalAccess } from './middleware/auth.js';
 import authRoutes from './routes/auth.js';
@@ -9,7 +10,41 @@ import studentRoutes from './routes/student.js';
 import practicalsRoutes, { serveProtectedPracticalHtml } from './routes/practicals.js';
 import adminRoutes from './routes/admin.js';
 
+const BOOTSTRAP_EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 let readyPromise = null;
+
+async function ensureBootstrapAdmin(db) {
+  const email = process.env.ADMIN_BOOTSTRAP_EMAIL?.trim().toLowerCase() || '';
+  const password = process.env.ADMIN_BOOTSTRAP_PASSWORD || '';
+  const fullName = (process.env.ADMIN_BOOTSTRAP_NAME || 'Lab Administrator').trim().slice(0, 120) || 'Lab Administrator';
+
+  if (!email || !password) return;
+  if (!BOOTSTRAP_EMAIL_RE.test(email)) {
+    console.warn('[bootstrap] Ignoring invalid ADMIN_BOOTSTRAP_EMAIL.');
+    return;
+  }
+  const pwErr = validatePasswordStrength(password);
+  if (pwErr) {
+    console.warn(`[bootstrap] Ignoring weak ADMIN_BOOTSTRAP_PASSWORD: ${pwErr}`);
+    return;
+  }
+
+  const countRes = await db.execute('SELECT COUNT(*) AS cnt FROM admin_users');
+  if (Number(countRes.rows[0]?.cnt || 0) > 0) return;
+
+  const passwordHash = await hashPassword(password);
+  await withWriteTransaction(async (tx) => {
+    const insideCount = await tx.execute('SELECT COUNT(*) AS cnt FROM admin_users');
+    if (Number(insideCount.rows[0]?.cnt || 0) > 0) return;
+    await tx.execute({
+      sql: `
+        INSERT OR IGNORE INTO admin_users (id, email, full_name, password_hash, role, status)
+        VALUES (?, ?, ?, ?, 'super_admin', 'active')
+      `,
+      args: [newId(), email, fullName, passwordHash],
+    });
+  });
+}
 
 export function ensureReady() {
   if (!readyPromise) {
@@ -17,6 +52,7 @@ export function ensureReady() {
       const db = getDb();
       await runMigrations(db);
       await ensurePracticalsSeeded(db);
+      await ensureBootstrapAdmin(db);
     })().catch((err) => {
       readyPromise = null;
       throw err;
