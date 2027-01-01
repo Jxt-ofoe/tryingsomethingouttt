@@ -3,6 +3,7 @@ import { AlertCircle, CheckCircle2 } from 'lucide-react';
 import { apiFetch, formatDate, formatDateTime } from '../api/client.js';
 import { useAuth } from '../context/AuthContext.jsx';
 import { StudentLayout } from '../components/Layout.jsx';
+import { PasswordInput } from '../components/PasswordInput.jsx';
 
 export default function AccountSettingsPage() {
   const { student, refreshStudent } = useAuth();
@@ -159,9 +160,8 @@ export default function AccountSettingsPage() {
           <form className="form-stack" onSubmit={handlePasswordSave}>
             <div className="field">
               <label htmlFor="settings-cur-pw">Current Password</label>
-              <input
+              <PasswordInput
                 id="settings-cur-pw"
-                type="password"
                 autoComplete="current-password"
                 value={currentPassword}
                 onChange={(e) => setCurrentPassword(e.target.value)}
@@ -170,9 +170,8 @@ export default function AccountSettingsPage() {
             </div>
             <div className="field">
               <label htmlFor="settings-new-pw">New Password</label>
-              <input
+              <PasswordInput
                 id="settings-new-pw"
-                type="password"
                 autoComplete="new-password"
                 placeholder="Min 10 chars, upper, lower, number"
                 value={newPassword}
@@ -182,9 +181,8 @@ export default function AccountSettingsPage() {
             </div>
             <div className="field">
               <label htmlFor="settings-confirm-pw">Confirm New Password</label>
-              <input
+              <PasswordInput
                 id="settings-confirm-pw"
-                type="password"
                 autoComplete="new-password"
                 value={confirmPassword}
                 onChange={(e) => setConfirmPassword(e.target.value)}

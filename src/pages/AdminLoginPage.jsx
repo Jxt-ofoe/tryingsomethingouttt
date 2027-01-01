@@ -4,6 +4,7 @@ import { AlertCircle, Shield } from 'lucide-react';
 import { apiFetch } from '../api/client.js';
 import { useAuth } from '../context/AuthContext.jsx';
 import { BrandMark } from '../components/Layout.jsx';
+import { PasswordInput } from '../components/PasswordInput.jsx';
 
 export default function AdminLoginPage() {
   const { setAdminSession } = useAuth();
@@ -74,9 +75,8 @@ export default function AdminLoginPage() {
 
               <div className="field">
                 <label htmlFor="admin-password">Password</label>
-                <input
+                <PasswordInput
                   id="admin-password"
-                  type="password"
                   autoComplete="current-password"
                   placeholder="Enter administrator password"
                   value={password}

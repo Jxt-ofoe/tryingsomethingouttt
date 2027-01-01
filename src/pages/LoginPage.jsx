@@ -4,6 +4,7 @@ import { AlertCircle, CheckCircle2, Laptop, Lock, Shield, ShieldCheck, Smartphon
 import { apiFetch, formatDateTime } from '../api/client.js';
 import { useAuth } from '../context/AuthContext.jsx';
 import { BrandMark } from '../components/Layout.jsx';
+import { PasswordInput } from '../components/PasswordInput.jsx';
 
 export default function LoginPage() {
   const { setStudentSession } = useAuth();
@@ -158,9 +159,8 @@ export default function LoginPage() {
 
                   <div className="field">
                     <label htmlFor="login-password">Password</label>
-                    <input
+                    <PasswordInput
                       id="login-password"
-                      type="password"
                       autoComplete="current-password"
                       placeholder="Enter your password"
                       value={password}

@@ -13,9 +13,9 @@ import adminRoutes from './routes/admin.js';
 const BOOTSTRAP_EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 let readyPromise = null;
 
-async function ensureBootstrapAdmin(db) {
+export async function ensureBootstrapAdmin(db) {
   const email = process.env.ADMIN_BOOTSTRAP_EMAIL?.trim().toLowerCase() || '';
-  const password = process.env.ADMIN_BOOTSTRAP_PASSWORD || '';
+  const password = process.env.ADMIN_BOOTSTRAP_PASSWORD?.trim() || '';
   const fullName = (process.env.ADMIN_BOOTSTRAP_NAME || 'Lab Administrator').trim().slice(0, 120) || 'Lab Administrator';
 
   if (!email || !password) return;
@@ -23,10 +23,13 @@ async function ensureBootstrapAdmin(db) {
     console.warn('[bootstrap] Ignoring invalid ADMIN_BOOTSTRAP_EMAIL.');
     return;
   }
+  if (password.length < 8) {
+    console.warn('[bootstrap] Ignoring ADMIN_BOOTSTRAP_PASSWORD shorter than 8 characters.');
+    return;
+  }
   const pwErr = validatePasswordStrength(password);
   if (pwErr) {
-    console.warn(`[bootstrap] Ignoring weak ADMIN_BOOTSTRAP_PASSWORD: ${pwErr}`);
-    return;
+    console.warn(`[bootstrap] ADMIN_BOOTSTRAP_PASSWORD warning: ${pwErr}`);
   }
 
   const countRes = await db.execute('SELECT COUNT(*) AS cnt FROM admin_users');
