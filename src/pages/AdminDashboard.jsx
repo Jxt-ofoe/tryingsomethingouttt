@@ -27,6 +27,7 @@ export default function AdminDashboard() {
   const navigate = useNavigate();
 
   const [tab, setTab] = useState('overview');
+  const [tabLoading, setTabLoading] = useState(false);
   const [banner, setBanner] = useState({ type: '', text: '' });
 
   // Overview
@@ -36,6 +37,7 @@ export default function AdminDashboard() {
   // Students
   const [students, setStudents] = useState([]);
   const [studentSearch, setStudentSearch] = useState('');
+  const [submittedSearch, setSubmittedSearch] = useState('');
   const [studentStatusFilter, setStudentStatusFilter] = useState('');
   const [showAddStudent, setShowAddStudent] = useState(false);
   const [showCsvModal, setShowCsvModal] = useState(false);
@@ -64,6 +66,19 @@ export default function AdminDashboard() {
 
   const flash = (type, text) => setBanner({ type, text });
 
+  useEffect(() => {
+    function onKeyDown(e) {
+      if (e.key === 'Escape') {
+        setShowAddStudent(false);
+        setShowCsvModal(false);
+        setSelectedStudent(null);
+        setIssuedReset(null);
+      }
+    }
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
+
   const handleAdminAuthError = useCallback((err) => {
     if (err.status === 401) {
       navigate('/admin/login', { replace: true });
@@ -74,6 +89,7 @@ export default function AdminDashboard() {
 
   const loadOverview = useCallback(async () => {
     setOverviewLoading(true);
+    setTabLoading(true);
     try {
       const data = await apiFetch('/api/admin/overview');
       setOverview(data);
@@ -81,22 +97,28 @@ export default function AdminDashboard() {
       if (!handleAdminAuthError(err)) flash('error', err.message);
     } finally {
       setOverviewLoading(false);
+      setTabLoading(false);
     }
   }, [handleAdminAuthError]);
 
-  const loadStudents = useCallback(async () => {
+  const loadStudents = useCallback(async (overrideSearch) => {
+    setTabLoading(true);
     try {
+      const queryText = typeof overrideSearch === 'string' ? overrideSearch : submittedSearch;
       const params = new URLSearchParams();
-      if (studentSearch.trim()) params.set('search', studentSearch.trim());
+      if (queryText.trim()) params.set('search', queryText.trim());
       if (studentStatusFilter) params.set('status', studentStatusFilter);
       const data = await apiFetch(`/api/admin/students?${params.toString()}`);
       setStudents(data.students || []);
     } catch (err) {
       if (!handleAdminAuthError(err)) flash('error', err.message);
+    } finally {
+      setTabLoading(false);
     }
-  }, [studentSearch, studentStatusFilter, handleAdminAuthError]);
+  }, [submittedSearch, studentStatusFilter, handleAdminAuthError]);
 
   const loadDevicesAndRequests = useCallback(async () => {
+    setTabLoading(true);
     try {
       const dParams = new URLSearchParams();
       if (deviceFilter) dParams.set('status', deviceFilter);
@@ -110,19 +132,25 @@ export default function AdminDashboard() {
       setRequests(rRes.requests || []);
     } catch (err) {
       if (!handleAdminAuthError(err)) flash('error', err.message);
+    } finally {
+      setTabLoading(false);
     }
   }, [deviceFilter, requestFilter, handleAdminAuthError]);
 
   const loadPracticals = useCallback(async () => {
+    setTabLoading(true);
     try {
       const data = await apiFetch('/api/admin/practicals');
       setPracticals(data.practicals || []);
     } catch (err) {
       if (!handleAdminAuthError(err)) flash('error', err.message);
+    } finally {
+      setTabLoading(false);
     }
   }, [handleAdminAuthError]);
 
   const loadLogs = useCallback(async () => {
+    setTabLoading(true);
     try {
       const params = new URLSearchParams({ limit: '100' });
       if (suspiciousOnly) params.set('suspicious', 'true');
@@ -130,6 +158,8 @@ export default function AdminDashboard() {
       setLogs(data.logs || []);
     } catch (err) {
       if (!handleAdminAuthError(err)) flash('error', err.message);
+    } finally {
+      setTabLoading(false);
     }
   }, [suspiciousOnly, handleAdminAuthError]);
 
@@ -326,6 +356,7 @@ export default function AdminDashboard() {
         <button
           type="button"
           className="btn btn--secondary btn--sm"
+          disabled={tabLoading}
           onClick={() => {
             if (tab === 'overview') loadOverview();
             else if (tab === 'students') loadStudents();
@@ -334,7 +365,7 @@ export default function AdminDashboard() {
             else if (tab === 'logs') loadLogs();
           }}
         >
-          <RefreshCw size={14} /> Refresh
+          <RefreshCw size={14} className={tabLoading ? 'spin-icon' : ''} /> {tabLoading ? 'Refreshing…' : 'Refresh'}
         </button>
       </div>
 
@@ -423,7 +454,7 @@ export default function AdminDashboard() {
                     <div className="empty-state">No logins recorded yet.</div>
                   ) : (
                     <div className="table-wrap">
-                      <table className="data-table overview-table">
+                      <table className="data-table data-table--responsive overview-table">
                         <thead>
                           <tr>
                             <th>User</th>
@@ -435,13 +466,15 @@ export default function AdminDashboard() {
                         <tbody>
                           {overview.recentLogins.map((ev) => (
                             <tr key={ev.id}>
-                              <td>
-                                <strong>{ev.full_name || (ev.event_type === 'admin_login_success' ? 'Administrator' : '—')}</strong>
-                                {ev.student_id && <div className="mono muted">{ev.student_id}</div>}
+                              <td data-label="User">
+                                <div>
+                                  <strong>{ev.full_name || (ev.event_type === 'admin_login_success' ? 'Administrator' : '—')}</strong>
+                                  {ev.student_id && <div className="mono muted">{ev.student_id}</div>}
+                                </div>
                               </td>
-                              <td>{ev.device_name || (ev.event_type === 'admin_login_success' ? 'Admin Console' : '—')}</td>
-                              <td className="mono muted">{ev.ip_address || '—'}</td>
-                              <td style={{ whiteSpace: 'nowrap' }}>{formatDateTime(ev.created_at)}</td>
+                              <td data-label="Device">{ev.device_name || (ev.event_type === 'admin_login_success' ? 'Admin Console' : '—')}</td>
+                              <td data-label="IP" className="mono muted">{ev.ip_address || '—'}</td>
+                              <td data-label="Time" style={{ whiteSpace: 'nowrap' }}>{formatDateTime(ev.created_at)}</td>
                             </tr>
                           ))}
                         </tbody>
@@ -460,7 +493,7 @@ export default function AdminDashboard() {
                     <div className="empty-state">No suspicious events detected.</div>
                   ) : (
                     <div className="table-wrap">
-                      <table className="data-table overview-table">
+                      <table className="data-table data-table--responsive overview-table">
                         <thead>
                           <tr>
                             <th>Event</th>
@@ -472,15 +505,17 @@ export default function AdminDashboard() {
                         <tbody>
                           {overview.suspiciousEvents.map((ev) => (
                             <tr key={ev.id}>
-                              <td>
+                              <td data-label="Event">
                                 <span className="mono">{ev.event_type}</span>
                               </td>
-                              <td><span className={`badge badge--${ev.severity}`}>{ev.severity}</span></td>
-                              <td>
-                                {ev.student_id ? <strong className="mono">{ev.student_id}</strong> : <span className="muted">Anonymous</span>}
-                                <div className="mono muted">{ev.ip_address || '—'}</div>
+                              <td data-label="Severity"><span className={`badge badge--${ev.severity}`}>{ev.severity}</span></td>
+                              <td data-label="Student / IP">
+                                <div>
+                                  {ev.student_id ? <strong className="mono">{ev.student_id}</strong> : <span className="muted">Anonymous</span>}
+                                  <div className="mono muted">{ev.ip_address || '—'}</div>
+                                </div>
                               </td>
-                              <td style={{ whiteSpace: 'nowrap' }}>{formatDateTime(ev.created_at)}</td>
+                              <td data-label="Time" style={{ whiteSpace: 'nowrap' }}>{formatDateTime(ev.created_at)}</td>
                             </tr>
                           ))}
                         </tbody>
@@ -509,7 +544,15 @@ export default function AdminDashboard() {
             </div>
           </div>
 
-          <div className="toolbar" style={{ marginBottom: 16 }}>
+          <form
+            className="toolbar"
+            style={{ marginBottom: 16 }}
+            onSubmit={(e) => {
+              e.preventDefault();
+              setSubmittedSearch(studentSearch);
+              loadStudents(studentSearch);
+            }}
+          >
             <div className="search-input">
               <Search size={15} />
               <input
@@ -517,7 +560,10 @@ export default function AdminDashboard() {
                 type="search"
                 placeholder="Search by student ID, name, or email…"
                 value={studentSearch}
-                onChange={(e) => setStudentSearch(e.target.value)}
+                onChange={(e) => {
+                  setStudentSearch(e.target.value);
+                  if (e.target.value === '') setSubmittedSearch('');
+                }}
               />
             </div>
             <select
@@ -531,16 +577,16 @@ export default function AdminDashboard() {
               <option value="pending">Pending registration</option>
               <option value="suspended">Suspended</option>
             </select>
-            <button type="button" className="btn btn--secondary btn--sm" onClick={loadStudents}>
+            <button type="submit" className="btn btn--secondary btn--sm">
               Search
             </button>
-          </div>
+          </form>
 
           {students.length === 0 ? (
             <div className="empty-state">No students match the current filter.</div>
           ) : (
             <div className="table-wrap">
-              <table className="data-table">
+              <table className="data-table data-table--responsive">
                 <thead>
                   <tr>
                     <th>Student ID</th>
@@ -556,17 +602,19 @@ export default function AdminDashboard() {
                 <tbody>
                   {students.map((s) => (
                     <tr key={s.id}>
-                      <td className="mono"><strong>{s.student_id}</strong></td>
-                      <td>
-                        {s.full_name}
-                        {s.department && <div className="muted" style={{ fontSize: '0.76rem' }}>{s.department}</div>}
+                      <td data-label="Student ID" className="mono"><strong>{s.student_id}</strong></td>
+                      <td data-label="Full Name">
+                        <div>
+                          {s.full_name}
+                          {s.department && <div className="muted" style={{ fontSize: '0.76rem' }}>{s.department}</div>}
+                        </div>
                       </td>
-                      <td className="muted">{s.email || '—'}</td>
-                      <td><span className={`badge badge--${s.status}`}>{s.status}</span></td>
-                      <td>{s.active_device_count} / 2</td>
-                      <td>{s.active_session_count}</td>
-                      <td style={{ whiteSpace: 'nowrap' }}>{formatDateTime(s.last_login_at)}</td>
-                      <td>
+                      <td data-label="Email" className="muted">{s.email || '—'}</td>
+                      <td data-label="Status"><span className={`badge badge--${s.status}`}>{s.status}</span></td>
+                      <td data-label="Devices">{s.active_device_count} / 2</td>
+                      <td data-label="Sessions">{s.active_session_count}</td>
+                      <td data-label="Last Login" style={{ whiteSpace: 'nowrap' }}>{formatDateTime(s.last_login_at)}</td>
+                      <td data-label="Actions" className="td-stack">
                         <div className="action-group">
                           <button type="button" className="btn btn--secondary btn--sm" onClick={() => openStudentDetail(s.id)}>
                             Manage
@@ -614,7 +662,7 @@ export default function AdminDashboard() {
               <div className="empty-state">No device replacement requests found.</div>
             ) : (
               <div className="table-wrap">
-                <table className="data-table">
+                <table className="data-table data-table--responsive">
                   <thead>
                     <tr>
                       <th>Student</th>
@@ -628,26 +676,30 @@ export default function AdminDashboard() {
                   <tbody>
                     {requests.map((r) => (
                       <tr key={r.id}>
-                        <td>
-                          <strong>{r.full_name}</strong>
-                          <div className="mono muted">{r.student_id}</div>
+                        <td data-label="Student">
+                          <div>
+                            <strong>{r.full_name}</strong>
+                            <div className="mono muted">{r.student_id}</div>
+                          </div>
                         </td>
-                        <td>
-                          <strong>{r.old_device_name}</strong>
-                          <div className="muted" style={{ fontSize: '0.76rem' }}>Slot {r.old_device_slot} · {r.old_device_type}</div>
+                        <td data-label="Old Device">
+                          <div>
+                            <strong>{r.old_device_name}</strong>
+                            <div className="muted" style={{ fontSize: '0.76rem' }}>Slot {r.old_device_slot} · {r.old_device_type}</div>
+                          </div>
                         </td>
-                        <td>{r.requested_device_name || 'Next login device'}</td>
-                        <td style={{ maxWidth: 260 }}>{r.reason}</td>
-                        <td><span className={`badge badge--${r.status}`}>{r.status}</span></td>
-                        <td>
+                        <td data-label="Requested">{r.requested_device_name || 'Next login device'}</td>
+                        <td data-label="Reason" className="td-stack" style={{ maxWidth: 260 }}>{r.reason}</td>
+                        <td data-label="Status"><span className={`badge badge--${r.status}`}>{r.status}</span></td>
+                        <td data-label="Review" className="td-stack">
                           {r.status === 'pending' ? (
-                            <div style={{ display: 'flex', flexDirection: 'column', gap: 6, minWidth: 190 }}>
+                            <div style={{ display: 'flex', flexDirection: 'column', gap: 6, width: '100%' }}>
                               <input
                                 type="text"
                                 placeholder="Optional admin note"
                                 value={reviewNotes[r.id] || ''}
                                 onChange={(e) => setReviewNotes((prev) => ({ ...prev, [r.id]: e.target.value }))}
-                                style={{ padding: '5px 8px', borderRadius: 8, border: '1px solid var(--line-strong)', fontSize: '0.78rem' }}
+                                style={{ padding: '7px 9px', borderRadius: 8, border: '1px solid var(--line-strong)', fontSize: '0.82rem', width: '100%' }}
                               />
                               <div className="action-group">
                                 <button type="button" className="btn btn--primary btn--sm" onClick={() => handleReviewRequest(r.id, 'approve')}>
@@ -693,7 +745,7 @@ export default function AdminDashboard() {
               <div className="empty-state">No registered devices found.</div>
             ) : (
               <div className="table-wrap">
-                <table className="data-table">
+                <table className="data-table data-table--responsive">
                   <thead>
                     <tr>
                       <th>Student</th>
@@ -707,21 +759,27 @@ export default function AdminDashboard() {
                   <tbody>
                     {devices.map((d) => (
                       <tr key={d.id}>
-                        <td>
-                          <strong>{d.full_name}</strong>
-                          <div className="mono muted">{d.student_id}</div>
+                        <td data-label="Student">
+                          <div>
+                            <strong>{d.full_name}</strong>
+                            <div className="mono muted">{d.student_id}</div>
+                          </div>
                         </td>
-                        <td>
-                          <strong>{d.device_name}</strong>
-                          <div className="muted" style={{ fontSize: '0.76rem', textTransform: 'capitalize' }}>{d.device_type}</div>
+                        <td data-label="Device">
+                          <div>
+                            <strong>{d.device_name}</strong>
+                            <div className="muted" style={{ fontSize: '0.76rem', textTransform: 'capitalize' }}>{d.device_type}</div>
+                          </div>
                         </td>
-                        <td>Slot {d.slot_number}</td>
-                        <td><span className={`badge badge--${d.status}`}>{d.status}</span></td>
-                        <td>
-                          {formatDateTime(d.last_active_at)}
-                          <div className="mono muted" style={{ fontSize: '0.76rem' }}>{d.last_ip || '—'}</div>
+                        <td data-label="Slot">Slot {d.slot_number}</td>
+                        <td data-label="Status"><span className={`badge badge--${d.status}`}>{d.status}</span></td>
+                        <td data-label="Last Active">
+                          <div>
+                            {formatDateTime(d.last_active_at)}
+                            <div className="mono muted" style={{ fontSize: '0.76rem' }}>{d.last_ip || '—'}</div>
+                          </div>
                         </td>
-                        <td>
+                        <td data-label="Actions" className="td-stack">
                           <div className="action-group">
                             {d.active_session_id && (
                               <button type="button" className="btn btn--secondary btn--sm" onClick={() => handleRevokeSingleSession(d.active_session_id)}>
@@ -754,7 +812,7 @@ export default function AdminDashboard() {
           </div>
 
           <div className="table-wrap">
-            <table className="data-table">
+            <table className="data-table data-table--responsive">
               <thead>
                 <tr>
                   <th>#</th>
@@ -768,11 +826,11 @@ export default function AdminDashboard() {
               <tbody>
                 {practicals.map((p) => (
                   <tr key={p.id}>
-                    <td className="mono"><strong>{String(p.display_order).padStart(2, '0')}</strong></td>
-                    <td><strong><FormattedTitle text={p.title} /></strong></td>
-                    <td className="muted">{p.category}</td>
-                    <td className="mono muted">{p.file_name || 'Not uploaded'}</td>
-                    <td>
+                    <td data-label="#" className="mono"><strong>{String(p.display_order).padStart(2, '0')}</strong></td>
+                    <td data-label="Practical" className="td-stack"><strong><FormattedTitle text={p.title} /></strong></td>
+                    <td data-label="Category" className="muted">{p.category}</td>
+                    <td data-label="File" className="mono muted">{p.file_name || 'Not uploaded'}</td>
+                    <td data-label="Status">
                       {p.is_coming_soon ? (
                         <span className="badge badge--info">Coming soon</span>
                       ) : p.is_enabled ? (
@@ -781,7 +839,7 @@ export default function AdminDashboard() {
                         <span className="badge badge--suspended">Disabled</span>
                       )}
                     </td>
-                    <td>
+                    <td data-label="Availability">
                       {p.is_coming_soon ? (
                         <span className="muted" style={{ fontSize: '0.8rem' }}>Awaiting file</span>
                       ) : (
@@ -822,7 +880,7 @@ export default function AdminDashboard() {
             <div className="empty-state">No audit logs recorded yet.</div>
           ) : (
             <div className="table-wrap">
-              <table className="data-table">
+              <table className="data-table data-table--responsive">
                 <thead>
                   <tr>
                     <th>Time</th>
@@ -836,26 +894,30 @@ export default function AdminDashboard() {
                 <tbody>
                   {logs.map((l) => (
                     <tr key={l.id}>
-                      <td style={{ whiteSpace: 'nowrap' }}>{formatDateTime(l.created_at)}</td>
-                      <td>
-                        <span className="mono">{l.event_type}</span>
-                        {l.suspicious && <span className="badge badge--critical" style={{ marginLeft: 6 }}>Alert</span>}
+                      <td data-label="Time" style={{ whiteSpace: 'nowrap' }}>{formatDateTime(l.created_at)}</td>
+                      <td data-label="Event">
+                        <div>
+                          <span className="mono">{l.event_type}</span>
+                          {l.suspicious && <span className="badge badge--critical" style={{ marginLeft: 6 }}>Alert</span>}
+                        </div>
                       </td>
-                      <td><span className={`badge badge--${l.severity}`}>{l.severity}</span></td>
-                      <td>
-                        {l.student_id ? (
-                          <>
-                            <strong className="mono">{l.student_id}</strong>
-                            {l.device_name && <div className="muted" style={{ fontSize: '0.75rem' }}>{l.device_name}</div>}
-                          </>
-                        ) : l.admin_email ? (
-                          <span>{l.admin_email}</span>
-                        ) : (
-                          <span className="muted">{l.actor_type}</span>
-                        )}
+                      <td data-label="Severity"><span className={`badge badge--${l.severity}`}>{l.severity}</span></td>
+                      <td data-label="Actor">
+                        <div>
+                          {l.student_id ? (
+                            <>
+                              <strong className="mono">{l.student_id}</strong>
+                              {l.device_name && <div className="muted" style={{ fontSize: '0.75rem' }}>{l.device_name}</div>}
+                            </>
+                          ) : l.admin_email ? (
+                            <span>{l.admin_email}</span>
+                          ) : (
+                            <span className="muted">{l.actor_type}</span>
+                          )}
+                        </div>
                       </td>
-                      <td className="mono muted">{l.ip_address || '—'}</td>
-                      <td className="mono muted" style={{ fontSize: '0.75rem', maxWidth: 260, wordBreak: 'break-word' }}>
+                      <td data-label="IP" className="mono muted">{l.ip_address || '—'}</td>
+                      <td data-label="Details" className="mono muted td-stack" style={{ fontSize: '0.75rem', maxWidth: 260, wordBreak: 'break-word' }}>
                         {l.details ? JSON.stringify(l.details) : '—'}
                       </td>
                     </tr>
@@ -869,7 +931,7 @@ export default function AdminDashboard() {
 
       {/* ====================== ADD STUDENT MODAL ====================== */}
       {showAddStudent && (
-        <div className="modal-backdrop" role="dialog" aria-modal="true" aria-label="Add Student">
+        <div className="modal-backdrop" role="dialog" aria-modal="true" aria-label="Add Student" onClick={(e) => { if (e.target === e.currentTarget) setShowAddStudent(false); }}>
           <div className="modal-card modal-card--sm">
             <div className="modal-head">
               <h2>Add Approved Student ID</h2>
@@ -903,7 +965,7 @@ export default function AdminDashboard() {
 
       {/* ====================== BULK CSV IMPORT MODAL ====================== */}
       {showCsvModal && (
-        <div className="modal-backdrop" role="dialog" aria-modal="true" aria-label="Bulk CSV Import">
+        <div className="modal-backdrop" role="dialog" aria-modal="true" aria-label="Bulk CSV Import" onClick={(e) => { if (e.target === e.currentTarget) setShowCsvModal(false); }}>
           <div className="modal-card modal-card--sm">
             <div className="modal-head">
               <h2>Bulk Import Students (CSV)</h2>
@@ -956,7 +1018,18 @@ export default function AdminDashboard() {
 
       {/* ====================== STUDENT PROFILE MODAL ====================== */}
       {(selectedStudent || studentDetailLoading) && (
-        <div className="modal-backdrop" role="dialog" aria-modal="true" aria-label="Student Profile Details">
+        <div
+          className="modal-backdrop"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Student Profile Details"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) {
+              setSelectedStudent(null);
+              setIssuedReset(null);
+            }
+          }}
+        >
           <div className="modal-card">
             <div className="modal-head">
               <div>
@@ -1002,18 +1075,18 @@ export default function AdminDashboard() {
                     <p className="muted" style={{ fontSize: '0.84rem' }}>No devices registered yet.</p>
                   ) : (
                     <div className="table-wrap">
-                      <table className="data-table">
+                      <table className="data-table data-table--responsive">
                         <thead>
                           <tr><th>Device</th><th>Slot</th><th>Status</th><th>Last Active</th><th>Action</th></tr>
                         </thead>
                         <tbody>
                           {selectedStudent.devices.map((d) => (
                             <tr key={d.id}>
-                              <td><strong>{d.device_name}</strong> ({d.device_type})</td>
-                              <td>{d.slot_number}</td>
-                              <td><span className={`badge badge--${d.status}`}>{d.status}</span></td>
-                              <td>{formatDateTime(d.last_active_at)}</td>
-                              <td>
+                              <td data-label="Device"><strong>{d.device_name}</strong> ({d.device_type})</td>
+                              <td data-label="Slot">{d.slot_number}</td>
+                              <td data-label="Status"><span className={`badge badge--${d.status}`}>{d.status}</span></td>
+                              <td data-label="Last Active">{formatDateTime(d.last_active_at)}</td>
+                              <td data-label="Action">
                                 {d.status === 'active' ? (
                                   <button type="button" className="btn btn--danger-soft btn--sm" onClick={() => handleRemoveDevice(d.id, selectedStudent.student.id)}>
                                     Remove
@@ -1034,20 +1107,20 @@ export default function AdminDashboard() {
                     <p className="muted" style={{ fontSize: '0.84rem' }}>No sessions recorded.</p>
                   ) : (
                     <div className="table-wrap">
-                      <table className="data-table">
+                      <table className="data-table data-table--responsive">
                         <thead>
                           <tr><th>Device</th><th>IP</th><th>Last Active</th><th>Status</th><th>Action</th></tr>
                         </thead>
                         <tbody>
                           {selectedStudent.sessions.map((sess) => (
                             <tr key={sess.id}>
-                              <td>{sess.device_name || '—'}</td>
-                              <td className="mono muted">{sess.ip_address || '—'}</td>
-                              <td>{formatDateTime(sess.last_active_at)}</td>
-                              <td>
+                              <td data-label="Device">{sess.device_name || '—'}</td>
+                              <td data-label="IP" className="mono muted">{sess.ip_address || '—'}</td>
+                              <td data-label="Last Active">{formatDateTime(sess.last_active_at)}</td>
+                              <td data-label="Status">
                                 {sess.is_active ? <span className="badge badge--active">Active</span> : <span className="badge badge--revoked">{sess.revoked_reason || 'Expired'}</span>}
                               </td>
-                              <td>
+                              <td data-label="Action">
                                 {sess.is_active ? (
                                   <button type="button" className="btn btn--danger-soft btn--sm" onClick={() => handleRevokeSingleSession(sess.id, selectedStudent.student.id)}>
                                     Revoke
@@ -1065,14 +1138,14 @@ export default function AdminDashboard() {
                 <div>
                   <h3 style={{ margin: '8px 0 8px', fontSize: '0.95rem' }}>Recent Activity</h3>
                   <div className="table-wrap">
-                    <table className="data-table">
+                    <table className="data-table data-table--responsive">
                       <thead><tr><th>Time</th><th>Event</th><th>IP</th></tr></thead>
                       <tbody>
                         {selectedStudent.logs.slice(0, 10).map((l) => (
                           <tr key={l.id}>
-                            <td style={{ whiteSpace: 'nowrap' }}>{formatDateTime(l.created_at)}</td>
-                            <td className="mono">{l.event_type}</td>
-                            <td className="mono muted">{l.ip_address || '—'}</td>
+                            <td data-label="Time" style={{ whiteSpace: 'nowrap' }}>{formatDateTime(l.created_at)}</td>
+                            <td data-label="Event" className="mono">{l.event_type}</td>
+                            <td data-label="IP" className="mono muted">{l.ip_address || '—'}</td>
                           </tr>
                         ))}
                       </tbody>
