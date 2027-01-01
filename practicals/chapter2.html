@@ -1,752 +1,496 @@
-<!DOCTYPE html>
-<html lang="en">
-
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>Virtual lab: boiling point elevation bench</title>
-  <style>
-    :root {
-      --bg: #e8eff1;
-      --card: #f8fbfb;
-      --ink: #10222b;
-      --mut: #566a74;
-      --line: #cddae0;
-      --acc: #0a6d78;
-      --accI: #fff;
-      --water: #8fd0ee;
-      --glass: #7b929e;
-      --hot: #e0531a;
-      --ok: #1b7a3d;
-      --okBg: #dff1e4;
-      --warn: #9a5200;
-      --warnBg: #fbebd0;
-      --plate: #3c444b;
-      color-scheme: light;
-      box-sizing: border-box;
-      padding-top: env(safe-area-inset-top, 0px);
-      padding-bottom: env(safe-area-inset-bottom, 0px)
-    }
-
-    @media (prefers-color-scheme:dark) {
-      :root:not([data-theme="light"]) {
-        --bg: #0d171c;
-        --card: #152229;
-        --ink: #e6eef1;
-        --mut: #8fa3ad;
-        --line: #27373f;
-        --acc: #46c3cf;
-        --accI: #04202a;
-        --water: #2a73a0;
-        --glass: #6d8795;
-        --ok: #72d68d;
-        --okBg: #12301c;
-        --warn: #f0b35a;
-        --warnBg: #392a10;
-        --plate: #56606a;
-        color-scheme: dark
-      }
-    }
-
-    :root[data-theme="dark"] {
-      --bg: #0d171c;
-      --card: #152229;
-      --ink: #e6eef1;
-      --mut: #8fa3ad;
-      --line: #27373f;
-      --acc: #46c3cf;
-      --accI: #04202a;
-      --water: #2a73a0;
-      --glass: #6d8795;
-      --ok: #72d68d;
-      --okBg: #12301c;
-      --warn: #f0b35a;
-      --warnBg: #392a10;
-      --plate: #56606a;
-      color-scheme: dark
-    }
-
-    * {
-      box-sizing: border-box
-    }
-
-    html {
-      scroll-padding-top: env(safe-area-inset-top, 0px)
-    }
-
-    [hidden] {
-      display: none !important
-    }
-
-    body {
-      margin: 0;
-      background: var(--bg);
-      color: var(--ink);
-      font: 16px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif
-    }
-
-    main {
-      max-width: 520px;
-      margin: 0 auto;
-      padding: 14px
-    }
-
-    h1 {
-      font-size: 1.2rem;
-      margin: 0;
-      line-height: 1.25
-    }
-
-    .sub {
-      color: var(--mut);
-      font-size: .82rem
-    }
-
-    .top {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 8px
-    }
-
-    .top-actions {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      flex-shrink: 0
-    }
-
-    .book-link {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      border: 1px solid var(--line);
-      border-radius: 10px;
-      padding: 4px 10px;
-      color: var(--ink);
-      text-decoration: none
-    }
-
-    .card {
-      background: var(--card);
-      border: 1px solid var(--line);
-      border-radius: 14px;
-      padding: 12px;
-      margin-top: 12px
-    }
-
-    .lcd {
-      display: flex;
-      background: #0b1f1d;
-      border-radius: 12px;
-      padding: 10px 4px;
-      margin-top: 6px
-    }
-
-    .lcd div {
-      flex: 1;
-      text-align: center
-    }
-
-    .lcd small {
-      display: block;
-      color: #7fb5a8;
-      font-size: .72rem
-    }
-
-    .lcd b {
-      font: 600 1.45rem ui-monospace, Menlo, Consolas, monospace;
-      color: #9dffc0;
-      text-shadow: 0 0 8px #3fe08a88
-    }
-
-    .big {
-      padding: 14px 4px
-    }
-
-    .big b {
-      font-size: 2.3rem
-    }
-
-    .msg {
-      margin: 10px 0;
-      padding: 9px 11px;
-      border-radius: 10px;
-      background: var(--bg);
-      font-size: .93rem
-    }
-
-    .msg.ok {
-      background: var(--okBg);
-      color: var(--ok)
-    }
-
-    .msg.warn {
-      background: var(--warnBg);
-      color: var(--warn)
-    }
-
-    button {
-      font: inherit;
-      border-radius: 10px;
-      border: 1px solid var(--line);
-      background: var(--card);
-      color: var(--ink);
-      padding: 10px 12px;
-      min-height: 44px;
-      user-select: none;
-      -webkit-user-select: none;
-      -webkit-touch-callout: none;
-      touch-action: manipulation
-    }
-
-    button.on {
-      border-color: var(--acc);
-      box-shadow: inset 0 0 0 1px var(--acc)
-    }
-
-    #main {
-      width: 100%
-    }
-
-    #main.p {
-      background: var(--acc);
-      color: var(--accI);
-      border-color: var(--acc);
-      font-weight: 600
-    }
-
-    #ice {
-      width: 100%;
-      margin-top: 8px
-    }
-
-    .sm {
-      min-height: 36px;
-      padding: 4px 10px;
-      font-size: .85rem
-    }
-
-    .seg {
-      display: flex;
-      gap: 6px;
-      margin-top: 4px
-    }
-
-    .seg button {
-      flex: 1;
-      min-height: 38px;
-      padding: 4px
-    }
-
-    .row {
-      display: flex;
-      gap: 8px;
-      margin-top: 8px;
-      align-items: center
-    }
-
-    .row button {
-      flex: 1
-    }
-
-    .lab {
-      flex: 2;
-      font-size: .92rem
-    }
-
-    .jars {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 6px;
-      margin-top: 8px
-    }
-
-    .jar {
-      display: flex;
-      flex-direction: column;
-      border-left: 5px solid var(--acc);
-      text-align: left;
-      padding: 6px 8px;
-      line-height: 1.2
-    }
-
-    .jar span {
-      font-size: .72rem;
-      color: var(--mut)
-    }
-
-    svg {
-      display: block;
-      width: 100%;
-      height: auto
-    }
-
-    .gl {
-      fill: none;
-      stroke: var(--glass);
-      stroke-width: 3;
-      stroke-linejoin: round
-    }
-
-    .gl2 {
-      fill: var(--glass)
-    }
-
-    .wt {
-      fill: var(--water)
-    }
-
-    .tb {
-      fill: var(--card);
-      stroke: var(--glass)
-    }
-
-    .lb {
-      font: 10px system-ui, sans-serif;
-      fill: var(--mut)
-    }
-
-    .gr {
-      stroke: var(--line);
-      stroke-width: 1
-    }
-
-    .bb {
-      fill: none;
-      stroke: #fff;
-      stroke-width: 1;
-      opacity: .75
-    }
-
-    #plate {
-      fill: var(--plate);
-      transition: fill .6s
-    }
-
-    #plate.on {
-      fill: var(--hot)
-    }
-
-    p {
-      margin: .5rem 0 0
-    }
-
-    main {
-      width: 100%
-    }
-
-    .lcd div {
-      min-width: 0
-    }
-
-    .lcd b {
-      overflow-wrap: anywhere
-    }
-
-    .top h1 {
-      overflow-wrap: anywhere
-    }
-
-    @media (min-width:700px) {
-      main {
-        max-width: 1180px
-      }
-
-      .card {
-        padding: 16px
-      }
-
-      #bench {
-        max-height: 380px
-      }
-    }
-
-    @media (min-width:900px) {
-      main {
-        max-width: none;
-        width: 100%;
-        display: grid;
-        grid-template-columns: minmax(0, 1.25fr) minmax(330px, .75fr);
-        gap: 16px;
-        padding: 16px 24px;
-      }
-
-      .top {
-        grid-column: 1/-1
-      }
-
-      .card {
-        margin-top: 0
-      }
-
-      #bench {
-        max-height: 410px
-      }
-    }
-
-    @media (max-width:420px) {
-      main {
-        padding: 8px
-      }
-
-      .top {
-        gap: 6px
-      }
-
-      h1 {
-        font-size: 1.05rem
-      }
-
-      .sub {
-        font-size: .78rem
-      }
-
-      .card {
-        padding: 10px;
-        margin-top: 8px;
-        border-radius: 12px
-      }
-
-      .lcd {
-        padding: 8px 2px
-      }
-
-      .lcd b {
-        font-size: 1.25rem
-      }
-
-      .big b {
-        font-size: clamp(1.6rem, 9vw, 2.1rem)
-      }
-
-      .row {
-        gap: 5px
-      }
-
-      .row button {
-        padding: 8px 6px
-      }
-
-      .lab {
-        flex: 1.5
-      }
-
-      .jars {
-        gap: 4px
-      }
-
-      .jar {
-        padding: 6px 5px
-      }
-
-      .jar b {
-        font-size: .9rem
-      }
-
-      .jar span {
-        font-size: .68rem
-      }
-
-      #bench {
-        min-height: 280px
-      }
-    }
-
-    @media (max-width:300px) {
-      .top {
-        align-items: flex-start
-      }
-
-      .top {
-        flex-wrap: wrap
-      }
-
-      .top-actions {
-        margin-left: auto
-      }
-
-      .top #new {
-        max-width: 90px;
-        font-size: .78rem
-      }
-
-      .lcd b {
-        font-size: 1rem
-      }
-
-      .jars {
-        grid-template-columns: 1fr
-      }
-
-      .jar {
-        display: grid;
-        grid-template-columns: auto 1fr;
-        gap: 5px;
-        align-items: center
-      }
-
-      .row {
-        flex-wrap: wrap
-      }
-
-      .row button {
-        min-width: 44%
-      }
-
-      .lab {
-        flex-basis: 100%
-      }
-    }
-
-    @media (orientation:landscape) and (max-height:520px) {
-      main {
-        max-width: 760px;
-        padding: 6px 12px
-      }
-
-      .top {
-        position: sticky;
-        top: 0;
-        z-index: 5;
-        background: var(--bg);
-        padding: 4px 0
-      }
-
-      .card {
-        margin-top: 6px
-      }
-
-      #bench {
-        max-height: 260px
-      }
-    }
-  </style>
-</head>
-
-<body>
-  <main>
-    <div class="top">
-      <div>
-        <h1>Boiling point elevation bench</h1>
-        <div class="sub">Experiment IV. Sample set <span id="sid"></span></div>
-      </div>
-      <div class="top-actions"><a class="sm book-link" href="index.html">← Practical book</a><button class="sm"
-          id="new">New sample set</button></div>
-    </div>
-    <div class="card">
-      <svg id="bench" viewBox="0 0 320 345" style="touch-action:none" role="img"
-        aria-label="Lab bench with hot plate, heatproof mat and equipment tray">
-        <rect id="plate" x="100" y="205" width="120" height="22" rx="4" />
-        <text x="160" y="220" text-anchor="middle" fill="#fff" font-size="9">Hot plate</text>
-        <rect x="236" y="205" width="72" height="6" rx="3" class="gl2" />
-        <text x="272" y="224" text-anchor="middle" class="lb">Heatproof mat</text>
-        <rect x="50" y="198" width="46" height="7" rx="2" class="gl2" />
-        <rect x="70" y="70" width="6" height="128" rx="3" class="gl2" />
-        <rect x="73" y="126" width="80" height="5" rx="2" class="gl2" />
-        <rect x="144" y="121" width="12" height="15" rx="3" fill="none" style="stroke:var(--glass);stroke-width:3" />
-        <text x="46" y="217" class="lb">Iron stand</text>
-        <line x1="8" x2="312" y1="234" y2="234" class="gr" />
-        <text x="312" y="246" text-anchor="end" class="lb">Equipment tray</text>
-        <g id="B" data-k="b">
-          <rect x="-36" y="-92" width="72" height="92" fill="transparent" />
-          <rect id="wt" class="wt" x="-31" y="0" width="62" height="0" opacity=".9" />
-          <g id="pl" style="opacity:0"></g>
-          <g id="bub"></g>
-          <g id="gr"></g>
-          <path class="gl" d="M-32 -84V0H32V-84" />
-          <defs>
-            <radialGradient id="vg">
-              <stop offset="0" style="stop-color:var(--mut);stop-opacity:.9" />
-              <stop offset="1" style="stop-color:var(--mut);stop-opacity:0" />
-            </radialGradient>
-          </defs>
-          <g id="vap" style="pointer-events:none"></g><text id="vl" x="0" y="-90" text-anchor="middle"
-            class="lb"></text>
-        </g>
-        <g id="R" data-k="r">
-          <rect x="-18" y="-14" width="36" height="20" fill="transparent" />
-          <rect id="rb" x="-9" y="-4" width="18" height="5" rx="2" fill="#9aa7b0" />
-        </g>
-        <g id="T" data-k="t">
-          <rect x="-16" y="-96" width="32" height="100" fill="transparent" />
-          <rect class="tb" x="-3" y="-92" width="6" height="86" rx="3" />
-          <rect id="hg" x="-1.5" width="3" y="-6" height="0" fill="#e03131" />
-          <circle cy="-6" r="6" fill="#e03131" />
-        </g>
-      </svg>
-      <div class="lcd big">
-        <div><small>Digital thermometer</small><b id="temp">--</b></div>
-        <div><small id="swl">Stopwatch</small><b id="clock">00:00</b></div>
-      </div>
-      <div class="row"><button id="swgo">Start</button><button id="swrs">Reset</button><button id="pz">⏸ Pause</button>
-      </div>
-      <p class="sub">Read the display and record the time and temperature in your own notebook.</p>
-      <div class="msg" id="msg"></div>
-      <button id="main"></button>
-      <button id="stir" style="width:100%;margin-top:8px"></button>
-      <button id="ice" hidden>🧊 Use an ice bath to cool faster</button>
-
-    </div>
-    <div class="card"><b>Reagents and balance</b>
-      <div class="row">
-        <div class="lab">Deionized water<br><span class="sub">Hold Pour to fill the beaker</span></div><button
-          id="pin">Pour</button><button id="pout">Pour out</button>
-      </div>
-      <div class="jars" id="jars"></div>
-      <div class="lcd">
-        <div><small>Balance</small><b id="bal">0.00 g</b></div>
-        <div><small>Weighing boat</small><b id="bl" style="font-size:1rem">empty</b></div>
-      </div>
-      <div class="row"><button id="tare">Tare</button><button id="tip">Tip into beaker</button></div>
-      <div class="row"><button id="less">Remove 0.1 g</button><button id="eb">Empty boat</button></div>
-      <p class="sub">Each tap on a jar adds 0.1 g. Hold to add faster.</p>
-    </div>
-  </main>
-  <script>
-    const $ = id => document.getElementById(id), NS = 'http://www.w3.org/2000/svg';
-    const SOL = { nacl: { f: 'NaCl', n: 'Sodium chloride', M: 58.44, c: '#1c7ed6', i: m => 2 * (.97 - .02 * m) }, mgcl2: { f: 'MgCl₂', n: 'Magnesium chloride', M: 95.21, c: '#ae3ec9', i: m => 3 * (.8 + .1 * m) }, sug: { f: 'Sucrose', n: 'Sugar', M: 342.3, c: '#f08c00', i: m => 1 + .02 * m } };
-    let R, S, speed = 1, D = null;
-    function rng(a) { return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296 } }
-    const g = () => Math.sqrt(-2 * Math.log(1 - R())) * Math.cos(6.2832 * R());
-    const sense = T => Math.round((T + S.off + g() * .06) * 10) / 10;
-    const meas = () => (S.th === 1 && S.loc === 'plate' && S.vol >= 140) || (S.th === 2 && S.vol >= 50) ? S.T : S.Tr;
-    const mmss = s => String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0');
-    function init() {
-      const seed = 1000 + Math.floor(Math.random() * 9000); R = rng(seed); const Tr = 22 + R() * 6;
-      S = { seed, Tr, Tb0: 100 + (R() - .5) * .2, off: (R() - .5) * .3, P: 170 * (.92 + R() * .16), run: null, sw: false, Pe: 0, stir: false, und: 0, ang: 0, disp: null, tick: 0, dtick: -1, plate: false, loc: 'tray', th: false, bar: false, vol: 0, mass: 0, sol: null, T: Tr, t: 0, ice: false, boat: { id: null, g: 0 }, tare: 0, C: 1400, Tbt: 100, note: '', nt: 0 };
-      $('sid').textContent = '#' + seed; render()
-    }
-    function note(t) { S.note = t; S.nt = performance.now(); render(); setTimeout(render, 3600) }
-    /* bench geometry */
-    const bpos = () => D && D.k === 'b' ? [D.x, D.y] : ({ tray: [48, 336], plate: [160, 205], mat: [272, 205] })[S.loc];
-    function anchor(k) {
-      const [bx, by] = bpos(); if (k === 'b') return [bx, by]; if (D && D.k === k) return [D.x, D.y];
-      return k === 't' ? (S.th === 1 ? [150, 190] : S.th === 2 ? [bx + 18, by] : [125, 336]) : (S.bar ? [bx - 4, by - 2] : [215, 336])
-    }
-    const svg = $('bench');
-    const P = e => { const p = svg.createSVGPoint(); p.x = e.clientX; p.y = e.clientY; return p.matrixTransform(svg.getScreenCTM().inverse()) };
-    svg.addEventListener('pointerdown', e => {
-      const el = e.target.closest('[data-k]'); if (!el) return; e.preventDefault(); svg.setPointerCapture(e.pointerId);
-      const p = P(e), a = anchor(el.dataset.k); D = { k: el.dataset.k, dx: a[0] - p.x, dy: a[1] - p.y, x: a[0], y: a[1] }
-    });
-    svg.addEventListener('pointermove', e => { if (!D) return; const p = P(e); D.x = p.x + D.dx; D.y = p.y + D.dy; draw() });
-    function drop() {
-      if (!D) return; const { k, x, y } = D; D = null;
-      if (k === 'b') { const z = [['plate', 160], ['mat', 272]].find(([n, cx]) => Math.abs(x - cx) < 50 && y > 110 && y < 250); const l = z ? z[0] : 'tray'; if (S.run && l !== 'plate') endRun(); S.loc = l; if (l === 'plate' && S.th === 2) { S.th = 0; note('A thermometer cannot rest in a beaker on the hot plate. Clamp it in the stand.') } }
-      else { const [bx, by] = bpos(), near = Math.hypot(x - bx, y - (by - 40)) < 55; if (k === 't') { if (Math.hypot(x - 150, y - 190) < 40) S.th = 1; else if (near && S.loc !== 'plate') S.th = 2; else { S.th = 0; if (near && S.loc === 'plate') note('Clamp the thermometer in the iron stand. It should not rest in the beaker on the hot plate.') } } else S.bar = near }
-      S.disp = null; render()
-    }
-    svg.addEventListener('pointerup', drop); svg.addEventListener('pointercancel', drop);
-    /* pouring and weighing */
-    function hold(el, fn) {
-      let to, iv, n = 0; const stop = () => { clearTimeout(to); clearInterval(iv) };
-      el.addEventListener('pointerdown', e => { e.preventDefault(); n = 0; fn(0); to = setTimeout(() => iv = setInterval(() => fn(++n), 90), 350) });
-      ['pointerup', 'pointerleave', 'pointercancel'].forEach(n => el.addEventListener(n, stop)); el.addEventListener('contextmenu', e => e.preventDefault())
-    }
-    function pour(d) {
-      if (S.run) { note('Switch the hot plate off first.'); return }
-      const v = Math.max(0, Math.min(500, S.vol + d)); if (v === S.vol) { if (d > 0) note('The beaker is full (500 mL).'); return }
-      if (d > 0) S.T = S.vol ? (S.T * S.vol + S.Tr * d) / (S.vol + d) : S.Tr; else if (S.vol) S.mass *= v / S.vol;
-      S.vol = v; S.disp = null; if (!v) { S.mass = 0; S.sol = null; S.und = 0 } render()
-    }
-    function scoop(id, n) {
-      if (S.boat.id && S.boat.id !== id) { note('The boat already holds ' + SOL[S.boat.id].f + '. Empty it first.'); return }
-      S.boat.id = id; S.boat.g = Math.round((S.boat.g + (n < 10 ? .1 : .5)) * 10) / 10; render()
-    }
-    function less(n) { if (S.boat.g <= 0) return; S.boat.g = Math.max(0, Math.round((S.boat.g - (n < 10 ? .1 : .5)) * 10) / 10); if (!S.boat.g) S.boat.id = null; render() }
-    function tip() {
-      if (!S.boat.g) return; if (S.run) { note('Switch the hot plate off first.'); return }
-      if (S.vol < 50) { note('Pour water into the beaker first.'); return }
-      if (S.sol && S.sol !== S.boat.id) { note('The beaker already holds ' + SOL[S.sol].f + '. Pour it out first.'); return }
-      S.sol = S.boat.id; S.und = (S.und * S.mass + S.boat.g) / (S.mass + S.boat.g); S.mass += S.boat.g; S.boat = { id: null, g: 0 }; S.tare = 0; render()
-    }
-    hold($('less'), n => less(n)); hold($('pin'), () => pour(5)); hold($('pout'), () => pour(-5));
-    $('jars').innerHTML = Object.keys(SOL).map(k => `<button class="jar" data-id="${k}" style="border-left-color:${SOL[k].c}"><b>${SOL[k].f}</b><span>${SOL[k].n}</span></button>`).join('');
-    [...$('jars').children].forEach(b => hold(b, n => scoop(b.dataset.id, n)));
-    $('tare').onclick = () => { S.tare = S.boat.g; render() }; $('tip').onclick = tip; $('eb').onclick = () => { S.boat = { id: null, g: 0 }; S.tare = 0; render() };
-    /* heating */
-    const ready = () => S.loc !== 'plate' ? 'Drag the beaker onto the hot plate.' : S.vol < 140 ? 'Pour deionized water into the beaker (aim for about 300 mL).' : S.th !== 1 ? 'Drag the thermometer to the clamp on the iron stand so its bulb is in the water.' : !S.bar ? 'Drag the magnetic stirrer bar into the beaker.' : '';
-    function startRun() {
-      if (S.und > .02) { note('Dissolve the solid completely first. Switch the magnetic stirrer on and wait until no solid is left.'); return } if (S.T > S.Tr + 3) { note('The water is still hot. Let it cool to room temperature first.'); return }
-      S.run = true; S.plate = true; S.disp = null
-    }
-    function endRun() { S.run = null; S.plate = false }
-    function step() {
-      S.tick++; if (S.sw) S.t++;
-      const sl = SOL[S.sol], m = sl && S.vol ? S.mass * (1 - S.und) / sl.M / (S.vol * .000997) : 0, ic = S.ice && S.loc === 'mat';
-      if (S.und > 0) { S.und -= S.und * (S.stir && S.bar && S.loc === 'plate' ? 1 / 6 : 1 / 600) * (1 + (S.T - S.Tr) / 50); if (S.und < .02) S.und = 0 }
-      S.Tbt = S.Tb0 + (sl ? sl.i(m) * .512 * m : 0); S.Pe += ((S.plate ? S.P : 0) - S.Pe) / (S.plate ? 100 : 60);
-      const q = (S.loc === 'plate' ? S.Pe : 0) - 1.2 * (S.T - S.Tr) - (ic ? 14 * (S.T - S.Tr + 10) : 0); let d = q / (4.18 * S.vol + 1.5 * S.mass + 150);
-      if (d > 0) d *= Math.min(1, Math.max(.08, (S.Tbt - S.T) / 1.2));
-      S.T = Math.max(S.Tr, Math.min(S.Tbt, S.T + d))
-    }
-    $('main').onclick = () => { if (S.run) endRun(); else { const m = ready(); if (m) note(m); else startRun() } render() };
-    $('ice').onclick = () => { S.ice = !S.ice; render() }; $('new').onclick = init;
-    $('swgo').onclick = () => { S.sw = !S.sw; render() }; $('stir').onclick = () => { S.stir = !S.stir; if (S.stir && !(S.bar && S.loc === 'plate')) note('The stirrer bar must be in the beaker on the hot plate to spin.'); render() }; $('swrs').onclick = () => { S.sw = false; S.t = 0; render() }; $('pz').onclick = () => { speed = speed ? 0 : 1; render() };
-
-    $('pl').innerHTML = Array.from({ length: 12 }, (_, i) => `<circle cx="${-26 + i * 4.7}" cy="${-2 - (i % 3) * 2.5}" r="2" fill="#fff"/>`).join('');
-    $('gr').innerHTML = [100, 200, 300, 400, 500].map(v => `<line x1="22" x2="31" y1="${-v * .152}" y2="${-v * .152}" stroke="var(--glass)"/><text x="20" y="${-v * .152 + 3}" text-anchor="end" class="lb" style="font-size:8px">${v}</text>`).join('');
-    /* drawing */
-    function draw() {
-      const [bx, by] = bpos(), h = S.vol * .152, [tx, ty] = anchor('t'), [rx, ry] = anchor('r'), tt = meas();
-      $('B').setAttribute('transform', `translate(${bx},${by})`); $('wt').setAttribute('y', -h); $('wt').setAttribute('height', h);
-      $('vl').textContent = S.vol ? Math.round(S.vol) + ' mL' : ''; $('pl').style.opacity = S.und >= .02 ? Math.min(1, .2 + S.und) : 0;
-      $('T').setAttribute('transform', `translate(${tx},${ty})`); $('R').setAttribute('transform', `translate(${rx},${ry})`);
-      $('hg').setAttribute('y', -6 - tt * .8); $('hg').setAttribute('height', tt * .8); $('plate').setAttribute('class', S.plate || S.Pe > 30 ? 'on' : '')
-    }
-    const bg = $('bub'), B = []; for (let i = 0; i < 30; i++) { const c = document.createElementNS(NS, 'circle'); c.setAttribute('class', 'bb'); c.style.display = 'none'; bg.appendChild(c); B.push({ c, on: false }) }
-    function anim(dt) {
-      const I = S.loc === 'plate' && S.Pe > 30 ? Math.max(0, Math.min(1, (S.T - 60) / 40)) : 0, top = -S.vol * .152 + 2;
-      if (S.vol > 20 && Math.random() < I * I * .7 + (I && S.T > S.Tbt - .5 ? .3 : 0)) { const b = B.find(x => !x.on); if (b) { b.on = true; b.x = -27 + Math.random() * 54; b.y = -3; b.v = 25 + Math.random() * 40; b.c.style.display = ''; b.c.setAttribute('r', 1.5 + Math.random() * 2) } }
-      for (const b of B) if (b.on) { b.y -= b.v * dt; if (b.y < top) { b.on = false; b.c.style.display = 'none' } else { b.c.setAttribute('cx', b.x); b.c.setAttribute('cy', b.y) } }
-    }
-    function render() {
-      draw(); const r = S.run;
-      if (S.disp == null || S.dtick !== S.tick) { S.disp = sense(meas()); S.dtick = S.tick }
-      $('clock').textContent = mmss(S.t); $('temp').textContent = S.disp.toFixed(1) + ' °C';
-      $('pz').textContent = speed ? '⏸ Pause' : '▶ Resume'; $('pz').classList.toggle('on', !speed);
-      $('stir').textContent = 'Magnetic stirrer: ' + (S.stir ? 'on' : 'off'); $('stir').classList.toggle('on', S.stir);
-      $('swgo').textContent = S.sw ? 'Stop' : 'Start'; $('swgo').classList.toggle('on', S.sw);
-
-      let t, c = '';
-      if (S.note && performance.now() - S.nt < 3500) { t = S.note; c = 'warn' }
-      else if (!speed) t = 'Paused. Time and temperature are frozen. Press Resume to continue.';
-      else if (r) t = !S.sw && !S.t ? 'Heating has begun. Start the stopwatch, then record the temperature every 30 s.' : S.T > S.Tbt - .5 ? 'Boiling. Keep recording until the temperature is steady for 2–3 min.' : 'Heating. Record the temperature every 30 s.';
-      else if (S.loc === 'plate' && S.vol && !S.plate && S.Pe > 30) t = 'The hot plate is switched off but still hot, so it keeps heating the beaker. Lift the beaker onto the heatproof mat.';
-      else if (ready()) t = ready();
-      else if (S.vol && S.T > S.Tr + 3) t = S.loc === 'mat' ? 'Cooling on the mat. The ice bath speeds it up.' : 'Still hot. Lift the beaker onto the heatproof mat to cool, or pour it out and start fresh.';
-      else if (S.und > .02) t = S.stir && S.bar && S.loc === 'plate' ? 'Dissolving. Wait until no solid is left.' : 'Solid is in the beaker. Switch the magnetic stirrer on, with the bar in the beaker on the plate, to dissolve it.';
-      else t = 'Set up complete. Switch the hot plate on to start the run.';
-      $('msg').textContent = t; $('msg').className = 'msg ' + c;
-      $('main').textContent = r ? 'Switch hot plate off' : 'Switch hot plate on'; $('main').className = 'p';
-      $('ice').hidden = !(S.loc === 'mat' && S.vol && S.T > S.Tr + 1); $('ice').classList.toggle('on', S.ice);
-      $('bal').textContent = (S.boat.g - S.tare).toFixed(1) + ' g'; $('bl').textContent = S.boat.id ? SOL[S.boat.id].f : 'empty';
-
-    }
-    function spin(dt) {
-      const on = S.stir && S.bar && S.loc === 'plate'; if (on) S.ang += dt * 18;
-      $('rb').setAttribute('transform', on ? 'scale(' + Math.max(.12, Math.abs(Math.cos(S.ang))) + ',1)' : '');
-      const sw = on && S.und > .02, h = S.vol * .152;
-      [...$('pl').children].forEach((c, i) => { if (sw) { const p = S.ang * (.25 + i % 4 * .07) + i; c.setAttribute('cx', 24 * Math.sin(p)); c.setAttribute('cy', -3 - (.5 + .5 * Math.sin(p * .7 + i)) * Math.max(0, h - 9) * .85) } else { c.setAttribute('cx', -26 + i * 4.7); c.setAttribute('cy', -2 - (i % 3) * 2.5) } })
-    }
-    const vg = $('vap'), V = []; for (let i = 0; i < 24; i++) { const c = document.createElementNS(NS, 'circle'); c.setAttribute('fill', 'url(#vg)'); c.style.display = 'none'; vg.appendChild(c); V.push({ c, on: false }) }
-    function steam(dt) {
-      const vi = S.vol > 20 ? Math.max(0, Math.min(1, (S.T - 55) / 45)) : 0, h = S.vol * .152;
-      if (Math.random() < vi * vi * dt * 8) { const p = V.find(x => !x.on); if (p) { p.on = true; p.x = -22 + Math.random() * 44; p.y = -h; p.a = 0; p.ph = Math.random() * 6; p.life = 2.6 + Math.random() * 1.6; p.c.style.display = '' } }
-      for (const p of V) if (p.on) {
-        p.a += dt; const k = p.a / p.life; if (k >= 1) { p.on = false; p.c.style.display = 'none'; continue }
-        p.y -= (16 + 22 * k) * dt; p.c.setAttribute('cx', p.x + Math.sin(p.ph + p.a * 1.6) * (3 + k * 7)); p.c.setAttribute('cy', p.y); p.c.setAttribute('r', 4 + k * 13); p.c.style.opacity = Math.sin(Math.PI * k) * (.25 + .55 * vi)
-      }
-    }
-    let last = performance.now(), acc = 0, rt = 0;
-    function frame(now) {
-      const dt = Math.min(.1, (now - last) / 1000); last = now;
-      if (S.run || S.sw || S.Pe > 1 || S.und > 0 || S.T > S.Tr + .01) { acc += dt * speed; for (let n = 0; acc >= 1 && n < 120; n++) { step(); acc-- } } else acc = 0;
-      if (speed) { anim(dt); spin(dt); steam(dt) } $('clock').textContent = mmss(S.t); rt += dt; if (rt > .25) { rt = 0; render() } requestAnimationFrame(frame)
-    }
-    init(); requestAnimationFrame(frame);
-  </script>
-</body>
-
-</html>
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Boiling Point Lab</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Space+Grotesk:wght@600;700&display=swap">
+<style>
+/* Layout: never scrolls down. One wide lab that pans sideways, like a real bench: shelves, burette, sink, balance, work area. */
+:root{
+  --bg:#e4ecef;--fg:#14232a;--ink:#14232a;--muted:#52646c;--panel:#fff;--line:#c9d6db;
+  --accent:#1668a8;--ink2:#b23a2c;--accent-ink:#fff;--accent-soft:#d8e9f7;
+  --wall:#d6e3e8;--tile:#c2d1d8;--shelf:#b48f66;--shelfback:#bfc9ce;
+  --bench:#27333a;--cab:#cbd5d9;--cabline:#a5b1b7;--floor:#87949a;
+  --steel:#b3bcc2;--steel2:#7d8a92;--water:#7cc3dc;--tank:#a9ccd8;
+  --glass:rgba(214,238,247,.42);--glassline:#6b94a4;--label:#f6f8f9;--labelink:#1f2f37;
+  --board:#f5f8f9;--boardink:#17262d;
+  --head:"Space Grotesk",system-ui,sans-serif;--body:"Inter",system-ui,sans-serif;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#0f171b;--fg:#e4edf0;--ink:#e4edf0;--muted:#98aab2;--panel:#18242a;--line:#2c3b43;
+  --accent:#62b4ee;--ink2:#f2816b;--accent-ink:#06151f;--accent-soft:#17334a;
+  --wall:#1b272d;--tile:#25353c;--shelf:#7a5e3f;--shelfback:#243239;
+  --bench:#0e1519;--cab:#2a373e;--cabline:#1b262b;--floor:#0b1114;
+  --steel:#8b979e;--steel2:#5d6a72;--water:#2f86a3;--tank:#1b3a46;
+  --glass:rgba(150,200,220,.17);--glassline:#7aa6b6;--label:#dfe7ea;--labelink:#17262d;
+  --board:#cfd9dd;--boardink:#10202a;color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0f171b;--fg:#e4edf0;--ink:#e4edf0;--muted:#98aab2;--panel:#18242a;--line:#2c3b43;
+  --accent:#62b4ee;--ink2:#f2816b;--accent-ink:#06151f;--accent-soft:#17334a;
+  --wall:#1b272d;--tile:#25353c;--shelf:#7a5e3f;--shelfback:#243239;
+  --bench:#0e1519;--cab:#2a373e;--cabline:#1b262b;--floor:#0b1114;
+  --steel:#8b979e;--steel2:#5d6a72;--water:#2f86a3;--tank:#1b3a46;
+  --glass:rgba(150,200,220,.17);--glassline:#7aa6b6;--label:#dfe7ea;--labelink:#17262d;
+  --board:#cfd9dd;--boardink:#10202a;color-scheme:dark}
+
+*{box-sizing:border-box}
+html,body{height:100%;overflow:hidden}
+body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.4 var(--body);display:flex;flex-direction:column;gap:5px;
+  width:100%;max-width:1600px;margin-inline:auto;padding-block:6px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));
+  -webkit-user-select:none;user-select:none;-webkit-touch-callout:none;overscroll-behavior:none}
+.top1{display:flex;align-items:center;gap:8px}.top1 h1{flex:1;min-width:0;font:700 16px var(--head);margin:0;white-space:nowrap;overflow:hidden}
+.ib{flex:none;font:600 13px var(--body);padding:5px 12px;border-radius:999px;border:1px solid var(--line);background:var(--panel);color:var(--fg);cursor:pointer;touch-action:manipulation}
+.ib.pri{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+#next{margin:0;flex:none;height:38px;overflow:hidden;display:flex;align-items:center;padding:0 10px;border-radius:10px;background:var(--accent-soft);font:600 13px/1.3 var(--body)}
+#next.msg{background:var(--panel);outline:1px solid var(--line);outline-offset:-1px}
+.zones{display:flex;gap:5px}.zones button{flex:1;min-width:0;padding:6px 2px}
+.view{flex:1;min-height:0;position:relative;border-radius:14px;border:1px solid var(--line);background:var(--wall);overflow:hidden}
+#stage{position:absolute;inset:0;overflow-x:auto;overflow-y:hidden;overscroll-behavior:contain;scrollbar-width:thin}
+svg#lab{display:block;touch-action:pan-x}
+svg#lab *{pointer-events:none}
+.arrow{position:absolute;bottom:8px;z-index:3;width:40px;height:52px;border-radius:12px;border:0;background:var(--accent);color:var(--accent-ink);font:700 24px var(--head);cursor:pointer;opacity:.92}
+#goL{left:4px}#goR{right:4px}.arrow[hidden]{display:none}
+.board{fill:var(--board);stroke:var(--steel2);stroke-width:2}
+.wall{fill:var(--wall)}.tileline{stroke:var(--tile);stroke-width:2;fill:none}
+.shelf{fill:var(--shelf)}.benchtop{fill:var(--bench)}.cab{fill:var(--cab)}
+.steel{fill:var(--steel);stroke:var(--steel2);stroke-width:1}.steel2{fill:var(--steel2)}
+.gl{fill:var(--glass);stroke:var(--glassline);stroke-width:1.8}.lab{fill:var(--label)}
+@keyframes hot{from{box-shadow:0 0 0 0 var(--accent)}to{box-shadow:0 0 0 3px var(--accent)}}.hot{animation:hot 1s ease-in-out infinite alternate}
+.modal{position:fixed;inset:0;background:rgba(5,12,16,.55);display:flex;align-items:center;justify-content:center;padding:16px;z-index:20}
+.modal[hidden]{display:none}
+.card{width:min(620px,100%);max-height:90%;overflow:auto;overscroll-behavior:contain;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px}
+.card .top{display:flex;align-items:center;gap:8px;margin-bottom:10px}
+.card h3{font:700 14px var(--head);margin:12px 0 4px}
+.seg{display:flex;background:var(--bg);border-radius:999px;padding:3px;gap:2px;flex:1;min-width:0}
+.seg button{flex:1;border:0;background:transparent;color:var(--muted);font:600 13px var(--body);padding:6px 8px;border-radius:999px;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--panel);color:var(--fg);box-shadow:0 1px 2px rgba(0,0,0,.2)}
+.scx{overflow-x:auto}
+table{width:100%;border-collapse:collapse;margin:4px 0 8px;font-variant-numeric:tabular-nums}
+th,td{padding:5px 6px;text-align:left;border-bottom:1px solid var(--line);font-size:12.5px}
+th{color:var(--muted);font-weight:600}
+.note{font-size:12.5px;color:var(--muted);margin:4px 0 8px}
+.eq{font:500 13.5px/1.7 var(--body);margin:4px 0 8px;padding:8px 10px;background:var(--bg);border-radius:10px}
+.ev{list-style:none;margin:4px 0 8px;padding:0;display:grid;gap:3px;font-size:13px}
+.ev li{display:flex;gap:8px}.ev li i{font-style:normal;width:1.2em;flex:none;text-align:center}
+.ok{color:#2e9e5b;font-weight:600}.bad{color:#d1453b;font-weight:600}
+.calc{width:min(380px,100%)}
+.calc input{width:100%;font:700 22px var(--head);padding:8px 10px;border-radius:10px;border:2px solid var(--line);background:var(--bg);color:var(--fg);-webkit-user-select:text;user-select:text}
+.calc .row{display:flex;gap:8px;margin-top:10px}.calc .row .ib{flex:1;padding:9px}
+#calcMsg{font-size:13px;margin:8px 0 0;min-height:1.4em}
+ol{padding-left:18px;margin:4px 0;font-size:13px;line-height:1.5}
+@media (max-height:640px){
+  body{gap:4px;padding-block:4px}#next{height:34px;font-size:12px}
+  .zones button{padding:3px 2px}.ib{padding:3px 11px}
+}
+.weigh{position:absolute;top:8px;left:50%;transform:translateX(-50%);z-index:3;max-width:calc(100% - 120px);white-space:nowrap;overflow:hidden;box-shadow:0 2px 8px rgba(0,0,0,.35)}
+.book{position:absolute;top:6px;right:6px;z-index:3;width:46px;height:54px;padding:0;border:0;background:none;cursor:pointer;touch-action:manipulation;filter:drop-shadow(0 2px 3px rgba(0,0,0,.4))}
+.book svg{display:block;width:100%;height:100%}
+.bookcard{width:min(940px,100%);height:min(720px,100%);display:flex;flex-direction:column;gap:8px;padding:8px;border-radius:14px;background:#7c2a24}
+.pages{flex:1;min-height:0;display:flex;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scrollbar-width:none;border-radius:8px}
+.pg{flex:0 0 100%;min-width:0;overflow-y:auto;overscroll-behavior-y:contain;scroll-snap-align:start;background:#fbf7ea;color:#201d17;padding:16px 16px 12px;font:15px/1.55 Georgia,"Times New Roman",serif}
+.pg h2,.pg h3,.pg h4{margin:0;text-align:center;font-size:15px}
+.pg h2{letter-spacing:.04em}.pg h3{margin-top:4px}.pg h4{text-align:left;text-decoration:underline;margin:14px 0 6px}
+.pg p{margin:0 0 9px}.pg ol{margin:0;padding-left:26px;font-size:15px;line-height:1.55}.pg li{margin-bottom:7px}
+.pg .rx{margin:2px 0 6px;line-height:2}
+.pg .sign{text-align:center;margin:12px 0 4px}
+.pg .mine{font:italic 12.5px/1.4 Georgia,serif;color:#8a3b12;margin:0 0 9px}
+.pg sup{line-height:0}
+.pg .num{text-align:center;font-size:13px;margin:14px 0 0}
+.bkbar{display:flex;justify-content:space-between;gap:8px}
+.bkbar .ib:disabled{opacity:.35;cursor:default}
+@media (min-width:760px){.pg{flex-basis:50%;padding:22px 26px 14px}.pg+.pg{box-shadow:inset 14px 0 18px -16px rgba(0,0,0,.6)}.turn{visibility:hidden}}
+</style>
+<div class="top1"><h1>Boiling Point Lab</h1><button class="ib pri" id="nbBtn">Notebook</button><button class="ib" id="reset">Reset</button></div>
+<div class="zones"><button class="ib" data-x="250">Shelves</button><button class="ib" data-x="784">Beakers</button><button class="ib" data-x="1150">Balance</button><button class="ib" data-x="1380">Hot plate</button><button class="ib" data-x="1690">Ice bath</button></div>
+<p id="next"></p>
+<div class="view"><div id="stage"><svg id="lab" role="img" aria-label="Laboratory bench"><g id="fixed"></g><g id="items"></g><g id="over"></g><g id="held"></g></svg></div>
+<button class="ib pri weigh" id="weigh" hidden></button>
+<button class="book" id="bookBtn" aria-label="Open the lab manual"><svg viewBox="0 0 44 52" aria-hidden="true"><rect x="2" y="2" width="40" height="48" rx="4" fill="#8e2f28" stroke="#f3ecd9" stroke-width="1.2"/><path d="M8 2V50" stroke="#5e1d19" stroke-width="2"/><rect x="9" y="43" width="32" height="4" fill="#f3ecd9"/><rect x="11" y="20" width="29" height="13" rx="2" fill="#f3ecd9"/><text x="25.5" y="29" text-anchor="middle" style="font:700 6.6px sans-serif;fill:#3a241c">MANUAL</text></svg></button></div>
+<style>#nb .top{position:sticky;top:-14px;margin:-14px -14px 10px;padding:14px 14px 8px;background:var(--panel);z-index:1}#nbBody table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:13px}#nbBody th,#nbBody td{border:1px solid var(--line);padding:3px 4px;text-align:center}#nbBody td.v{font-weight:700}#nbBody h4{margin:8px 0 4px;font-size:12.5px}#nbBody .what{margin:0 0 6px;font-size:12.5px}</style>
+<style>.zones button{white-space:nowrap;padding-left:2px;padding-right:2px;font-size:12px}</style>
+<div class="modal" id="nb" hidden><div class="card" role="dialog" aria-label="Notebook"><div class="top"><h3 style="flex:1;margin:0">Notebook</h3><button class="ib" id="nbX">Close</button></div><div id="nbBody"></div></div></div>
+<div class="modal" id="bk" hidden><div class="bookcard" role="dialog" aria-label="Lab manual, Experiment IV">
+<div class="pages" id="pages">
+<article class="pg"><h2>EXPERIMENT IV</h2><h3>COLLIGATIVE PROPERTY TWO (BOILING POINT ELEVATION)</h3>
+<h4>INTRODUCTION</h4><p>Colligative properties of solutions depend on the number of molecules or ions that are present in a solution and not on the nature of the species in solution. Examples include boiling point elevation, freezing point depression, lowering of vapor pressure and osmotic pressure. This experiment studies the boiling point elevation properties of different solute systems. The boiling point elevation of solutions may be described by the equation below;</p>
+<p style="text-align:center;margin-top:8px">ΔT<sub>b</sub> = T<sub>b,solution</sub> − T<sub>b,solvent</sub> = iK<sub>b</sub>m &nbsp;(1)</p>
+<p>T<sub>b</sub> = Boiling point elevation in degree Celsius<br>T<sub>b,solution</sub> = Boiling point of solution<br>T<sub>b,solvent</sub> = Boiling point of pure solvent<br>i = van't Hoff i factor<br>K<sub>b</sub> = Boiling-point depression constant of the solvent / °C kg<br>m = molality of solution / mol/kg</p>
+<p>For an aqueous system, T<sub>b,solvent</sub> is 100 °C. Van't Hoff factor is named after the first recipient of the Nobel Prize in Chemistry, the Dutch Chemist Jacobus van't Hoff (1852 – 1911). It measures the number of moles of species in solution per mole of solute originally added to that solution. For a non-associating or dissociating solute dissolved in a solvent the van't Hoff i factor is equal to unity. An example of such a system is a dilute sucrose solution. The value of van't Hoff i factor calculated may vary from the experimentally determined value for concentrated solutions. In theory, solutions of NaCl, MgCl<sub>2</sub> and sugar have van't Hoff factors of 2, 3, and 1 respectively. In this experiment, you are require to prepare 3 solutions with varying <b>molalities</b>. You will then measure the temperature of these solutions after heating them to their boiling points and make meaningful deductions by writing a comprehensive report of the experiment.</p></article>
+<article class="pg"><h4>PRELAB QUESTIONS</h4><p>1. Chloroform has a boiling point of 61.2 °C and density 1.49 g/cm³. If the boiling point elevation constant of chloroform is 3.63 °C/m, answer the following question;</p><p>a. What is the boiling point of a solution made from dissolution of 20 g of solid iodine in 250 mL of chloroform?</p><p>b. What is the boiling point of a solution made from dissolution of 20 g of solid naphthalene (C<sub>10</sub>H<sub>8</sub>) in 250 mL of chloroform?</p></article>
+<article class="pg"><h4>EXPERIMENTAL PROCEDURE</h4><h4>Part A: Determining the Boiling Point of Water</h4><p>Fill a 500 mL glass beaker with 300 mL of deionized Water. Put into the beaker a magnetic stirrer and set the experiment up as provided in figure 1. Heat the solution until boiling (until temperature is stabilized for 2-3 min) while recording the temperature change after every 30 s. Carefully take the solution off the hot plate and repeat the experiment one more time after allowing the water to cool to room temperature while you take record of the temperature changes after every 30 s. You may use an ice bath to speed up the cooling process.</p>
+<h4>Part B: Determining the Boiling Point of Salt Solution</h4><p>Fill three (3) 500 mL glass beakers with 300 mL of deionized water. Measure three (3) different salt masses (approximately 20 g, 30 g and 60 g) and dissolve separately in the three beakers. Calculate and record the molality of each salt solution based on the masses used. Insert 1 magnetic stirrer into each beaker and place one beaker on hot plate. Heat the solution until boiling (until temperature is stabilized for 2-3 min) while recording the temperature change after every 30 s. Carefully take the solution off the hot plate and repeat the experiment for the other two solutions with different concentrations. Repeat the experiment one more time for each solution and again record the temperature change.</p>
+<h4>Part C: Determining the Boiling Point of Sugar solution</h4><p>Fill a 500 mL glass beaker with 300 mL of deionized water. Measure approximately 60 g of sugar and dissolve it in the water. Again, calculate and record the molality of the sugar solution based on the mass weighed. Insert 1 magnetic stirrer into the beaker and place it on the hot plate. Heat the solution until boiling (until temperature is stabilized for 2-3 min) whiles recording the temperature change after every 30 s. Allow solution to cool and repeat the experiment one more time.</p></article>
+<article class="pg"><h4>REPORT:</h4><p>1. Tabulate any measurements taken and recording you made for the experiment.</p><p>2. Using Origin, Excel or any suitable software, draw (and label) appropriate graphs for the experiment.</p><p>3. Calculate the average boiling point of each solution over your 2 trial runs.</p><p>4. Calculate the change in boiling point temperature of each solution from the pure water (BP = 100 °C).</p><p>5. Plot the boiling point elevation (Y-axis) against the solution molality (X-Axis).</p><p>6. Add an extra point for (0, 0) for the pure solvent and draw a line of best fit (trend line) connecting the 4 points.</p><p>7. Using the best fit line and the van't Hoff equation, calculate K<sub>b</sub> for water.</p><p>8. From your results, discuss which of the solids (ionic or non-dissociating solids) has a greater effect on the boiling point of water?</p><p>9. Explain why the boiling points of the solutions are higher than the boiling point of water using vapor pressure.</p><p>10. Outline any precaution you took in conducting the experiment.</p></article>
+</div><div class="bkbar"><button class="ib turn" id="bkPrev">‹ Back</button><button class="ib" id="bkClose">Close</button><button class="ib turn" id="bkNext">Next ›</button></div></div></div>
+<script>
+'use strict';
+const $=s=>document.querySelector(s),svg=$('#lab'),stage=$('#stage'),Fx=$('#fixed'),Iv=$('#items'),Ov=$('#over'),Hd=$('#held');
+const BY=500,SH1=145,SH2=345,SHX=490,BAL=1150,HOT=1380,ICE=1630,SINK=1800,WD=1880;
+const BK=['b1','b2','b3','b4','b5'],BKX=[560,672,784,896,1008];
+/* water at 1 atm; ebullioscopic constant Kb; molar masses; hot-plate power in watts */
+const KB=.512,RHO=.997,MN=58.44,MS=342.3,PMAX=340;
+/* osmotic coefficient of NaCl(aq) at 100 °C against molality (NIST, Archer 1992, at 0.5, 1 and 3; others interpolated) */
+const PHI=[[0,1],[.1,.932],[.5,.914],[1,.934],[2,.987],[3,1.046],[4,1.108],[6,1.22],[12,1.3]];
+const interp=(P,x)=>{for(let i=1;i<P.length;i++)if(x<=P[i][0]){const[a,b]=P[i-1],[c,d]=P[i];return b+(d-b)*(x-a)/(c-a)}return P[P.length-1][1]};
+/* id: home x, home y, width, height, name */
+const I={water:[64,SH1,68,126,'Deionised water'],nacl:[162,SH1,70,96,'NaCl (salt)'],sugar:[254,SH1,70,96,'Sugar'],bar:[372,SH1,68,46,'Stir bar'],
+  therm:[84,SH2,40,176,'Thermometer'],boat:[236,SH2,96,40,'Weighing boat']};
+BK.forEach((k,i)=>I[k]=[BKX[i],BY,96,128,'Beaker '+(i+1)]);
+const GLASS={bar:3.42,therm:18.94,boat:2.15,b1:184.62,b2:186.05,b3:183.47,b4:185.11,b5:184.9};
+const rnd=i=>{const v=Math.sin(i*12.9898+4.1)*43758.5453;return v-Math.floor(v)};
+const isB=id=>!!id&&BK.includes(id);
+const beaker=(T=25)=>({V:0,s:0,u:0,sd:0,ud:0,T,bar:false,boil:false,off:0,pf:1,cf:1,cool:null});
+/* every student gets a slightly different bench (room, thermometer and air pressure, hot plate, ice) and every trial differs a little */
+const fresh=()=>{const room=+(24+Math.random()*5).toFixed(1),lab={room,cal:+(Math.random()*.14-.07).toFixed(3),power:.92+Math.random()*.16,ice:.9+Math.random()*.2};
+  return{lab,j:0,o:Object.fromEntries(Object.entries(I).map(([k,v])=>[k,{x:v[0],y:v[1],at:null}])),
+  b:Object.fromEntries(BK.map(k=>[k,beaker(room)])),boat:{s:0,u:0},used:{water:0,nacl:0,sugar:0},
+  tare:null,heat:false,stir:false,P:0,Ts:room,show:room,dc:0,speed:1,run:null,log:[],last:null}};
+let S=null;try{S=JSON.parse(localStorage.getItem('bp2'))}catch(e){}
+if(!S||!S.o)S=fresh();
+let K=1,TOP=0,drag=null,press=null,SEL=null,hov=null,act=null,msg='',msgT=0,clock=0;
+
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const hint=m=>{msg=m;msgT=3.5};
+const txt=(x,y,s,z=11,w=600,f='var(--ink)',a='middle')=>`<text x="${x}" y="${y}" text-anchor="${a}" style="font:${w} ${z}px var(--body);fill:${f}">${s}</text>`;
+const pill=(x,y,s)=>{const w=s.length*6.1+14;return`<rect x="${x-w/2}" y="${y-12}" width="${w}" height="17" rx="8.5" fill="var(--panel)" stroke="var(--line)"/>${txt(x,y,s,11,600,'var(--fg)')}`};
+const on=w=>Object.keys(I).find(k=>S.o[k].at===w);
+const reads=()=>{const a=S.o.therm.at;return a==='clamp'?on('hot')||null:isB(a)?a:null};
+const jit=()=>Math.random()*.04-.02;
+const shown=v=>(v+S.lab.cal+S.j).toFixed(2),probe=c=>(c.show+S.lab.cal+c.j).toFixed(2);
+const tgt=id=>id==='boat'?S.boat:S.b[id];
+const mass=id=>{if(isB(id)){const b=S.b[id];return GLASS[id]+b.V*RHO+b.s+b.u+(b.bar?GLASS.bar:0)}
+  if(id==='boat')return GLASS.boat+S.boat.s+S.boat.u;if(id==='water')return 420+(2500-S.used.water)*RHO;
+  if(id==='nacl')return 751.3-S.used.nacl;if(id==='sugar')return 748.6-S.used.sugar;return GLASS[id]};
+/* boiling point: Tb = 100 + Kb × (particles per kg water); only what has dissolved counts */
+function tb(b){const kg=b.V*RHO/1000;if(kg<.005)return 100;const n=b.sd/MN/kg,u=b.ud/MS/kg;
+  return 100+(b.off||0)+KB*(2*interp(PHI,n)*n+(1+.08*u)*u)}
+function home(id){const o=S.o[id];o.at=null;o.x=I[id][0];o.y=I[id][1]}
+function place(id,w){const o=S.o[id];o.at=w;
+  if(w==='bal'){o.x=BAL;o.y=BY-46}else if(w==='hot'){o.x=HOT;o.y=BY-44}else if(w==='ice'){o.x=ICE;o.y=BY-6}else if(w==='clamp'){o.x=HOT+30;o.y=BY-54}
+  follow_therm()}
+function follow_therm(){const o=S.o.therm;if(isB(o.at)){o.x=S.o[o.at].x+30;o.y=S.o[o.at].y-10}}
+function addW(k,d){const b=S.b[k];
+  if(d>0){d=Math.min(d,500-b.V);if(d<=0)return;b.T=(b.T*b.V+S.lab.room*d)/(b.V+d);b.V+=d;S.used.water+=d}
+  else{if(b.V<=0)return;d=Math.max(d,-b.V);const f=(b.V+d)/b.V;b.V+=d;S.used.water+=d;for(const q of['s','u','sd','ud'])b[q]*=f;
+    if(b.V<.5){b.V=0;b.T=S.lab.room;for(const q of['s','u','sd','ud'])b[q]=0}}}
+function addS(id,q,g){const t=tgt(id);g=clamp(g,-t[q],(id==='boat'?100:150)-t[q]);t[q]=Math.round((t[q]+g)*100)/100;S.used[q==='s'?'nacl':'sugar']+=g;
+  if(id!=='boat')t[q+'d']=Math.min(t[q+'d'],t[q])}
+
+/* ===== using one thing on another while it is held there ===== */
+function find(){
+  const id=drag.id,o=S.o[id],over=(k,w,lo,hi)=>{const p=S.o[k];return Math.abs(o.x-p.x)<w&&o.y<p.y-lo&&o.y>p.y-hi};
+  if(id==='water'){const k=BK.find(k=>over(k,56,60,340));return k?['water',k]:null}
+  if(id==='nacl'||id==='sugar'){if(over('boat',56,4,270))return['solid','boat'];const k=BK.find(k=>over(k,56,60,320));return k?['solid',k]:null}
+  if(id==='boat'&&S.boat.s+S.boat.u>.001){const k=BK.find(k=>over(k,60,50,300));return k?['tip',k]:null}
+  return null;
+}
+function use(dt){
+  act=null;if(!drag||!drag.moved){hov=null;return}
+  const f=find(),o=S.o[drag.id];if(!f){hov=null;return}
+  if(!hov||hov.key!==f.join()||Math.hypot(o.x-hov.x,o.y-hov.y)>40){hov={key:f.join(),t:0,x:o.x,y:o.y};return}
+  if((hov.t+=dt)<.3)return;
+  const[kind,k]=f;drag.used=true;act=f;
+  if(drag.wait>0){drag.wait-=dt;return}
+  const steps=rate=>{drag.acc=(drag.acc||0)+dt*rate;const n=Math.floor(drag.acc+1e-9);drag.acc-=n;return n};
+  if(kind==='water'){const b=S.b[k];let d=steps(60);if(b.V<300&&b.V+d>=300){d=300-b.V;drag.wait=1.2}addW(k,d);S.last={k:'w',id:k}}
+  else if(kind==='solid'){const q=drag.id==='nacl'?'s':'u',net=tgt(k)[q];let g=steps(70)/10;
+    /* rest a moment at the masses the sheet asks for */
+    for(const m of[20,30,60])if(net<m-.001&&net+g>=m-.001){g=m-net;drag.wait=1.2;break}
+    addS(k,q,g);S.last={k:q,id:k}}
+  else{let g=steps(400)/10;for(const q of['s','u']){const d=Math.min(S.boat[q],g);if(d>0){S.boat[q]=Math.round((S.boat[q]-d)*100)/100;S.b[k][q]=Math.round((S.b[k][q]+d)*100)/100;g-=d}}S.last=null}
+}
+
+/* ===== heat, boiling, dissolving, thermometer and the data logger ===== */
+function sim(dt){
+  S.P+=((S.heat?PMAX:0)-S.P)*(1-Math.exp(-dt/(S.heat?20:40)));
+  for(const k of BK){const b=S.b[k],at=S.o[k].at;b.boil=false;if(b.V<=0){b.T=S.lab.room;b.cool=null;continue}
+    const C=4.18*b.V*RHO+.9*(b.s+b.u)+170,left=b.s-b.sd+b.u-b.ud;
+    if(left>1e-3){const stir=at==='hot'&&S.stir&&b.bar,rate=stir?Math.max(1.2,left*.15):b.T>60?.4:.04,f=Math.min(1,rate*dt/left);
+      b.sd+=(b.s-b.sd)*f;b.ud+=(b.u-b.ud)*f;if(b.s-b.sd+b.u-b.ud<.02){b.sd=b.s;b.ud=b.u}}
+    if(at==='ice')b.T+=(0-b.T)*(1-Math.exp(-dt*1420*S.lab.ice*b.cf/(180*C)));
+    else{const hot=at==='hot',x=Math.max(0,(b.T-70)/30);
+      b.T+=((hot?S.P*S.lab.power*b.pf:0)-(b.T-S.lab.room)-(hot?80*x**4:0))*dt/C;
+      const top=tb(b);
+      if(b.T>=top){b.T=top;if(hot&&S.P>160){b.boil=true;b.V=Math.max(Math.min(b.V,20),b.V-.04*dt)}}}
+  }
+  follow_therm();
+  let r=S.run;const held=!!(r&&drag&&drag.moved&&drag.id===r.k);
+  const k=reads(),target=k?S.b[k].T:S.lab.room;
+  if(!held){S.Ts+=(target-S.Ts)*(1-Math.exp(-dt/2.5));if(Math.abs(target-S.Ts)<.005)S.Ts=target}
+  if((S.dc+=dt)>=1){S.dc=0;S.show=S.Ts;S.j=jit()}
+  const hk=on('hot');
+  if(r&&!held&&!(S.heat&&hk===r.k&&reads()===r.k&&S.b[r.k].V>=50)){
+    const b=S.b[r.k];S.run=null;
+    if((!S.heat||hk!==r.k)&&b.V>=50&&b.T>S.lab.room+5){startCool(r);hint(`Heating stopped at ${r.sec} s. Cooling is now being timed`)}
+    else hint(`Stopwatch stopped at ${r.sec} s. Readings are in the Notebook`);
+    r=null}
+  if(!r&&S.heat&&hk&&reads()===hk&&S.b[hk].V>=50){
+    const b=S.b[hk],c=b.cool;
+    if(c&&c.t<10&&S.log[c.i]){ /* HEAT tapped off and straight back on: carry on */
+      S.run={k:hk,t:c.heat+c.t,sec:Math.floor(c.heat+c.t),i:c.i};delete S.log[c.i].cool}
+    else{b.off=Math.random()*.08-.04;b.pf=.93+Math.random()*.14;b.cf=.92+Math.random()*.16;S.Ts=S.show=b.T;S.dc=0;S.j=jit();
+      S.run={k:hk,t:0,sec:0,i:S.log.length};S.log.push({k:hk,V:b.V,s:b.s,u:b.u,bt:0,rows:[[0,+shown(b.T)]]})}
+    b.cool=null}
+  else if(r){r.t+=dt;const L=S.log[r.i],b=S.b[r.k];if(b.boil)L.bt+=dt;L.s=b.s;L.u=b.u;
+    const sec=Math.floor(r.t+1e-6);if(sec!==r.sec){r.sec=sec;if(sec%30===0&&L.rows.length<200){S.show=S.Ts;S.dc=0;S.j=jit();L.rows.push([sec,+shown(S.Ts)])}}}
+  /* cooling: each beaker keeps its own thermometer until it reaches room temperature */
+  for(const k of BK){const b=S.b[k],c=b.cool;if(!c)continue;const L=S.log[c.i];if(!L||!L.cool){b.cool=null;continue}
+    c.t+=dt;c.Ts+=(b.T-c.Ts)*(1-Math.exp(-dt/2.5));if((c.dc+=dt)>=1){c.dc=0;c.show=c.Ts;c.j=jit()}
+    const sec=Math.floor(c.t+1e-6);if(sec!==c.sec){c.sec=sec;if(sec%30===0){c.show=c.Ts;c.dc=0;c.j=jit();L.cool.push([sec,+probe(c)]);
+      if(b.T<=S.lab.room+1||L.cool.length>=200){b.cool=null;hint(`${I[k][4]} is at room temperature${S.o[k].at==='ice'?': take it out of the ice':''}`)}}}}
+  const q=on('bal');if(S.tare&&S.tare.id!==q)S.tare=null;
+}
+function startCool(r){const b=S.b[r.k],L=S.log[r.i];b.cool={i:r.i,t:0,sec:0,heat:r.t,Ts:b.T,show:b.T,j:jit(),dc:0};L.cool=[[0,+probe(b.cool)]]}
+function step(dt){clock+=dt;if(msgT>0)msgT-=dt;use(dt);sim(dt)}
+
+/* ===== drawing ===== */
+const head=v=>`<rect x="-27" y="-176" width="54" height="42" rx="7" class="steel"/><rect x="-23" y="-170" width="46" height="24" rx="3" fill="#0c1417"/>${txt(0,-153,v,12,700,'#7ef0a6')}${txt(0,-137,'°C',9,700,'#22333a')}`;
+const label=(y,w,a,b)=>`<rect class="lab" x="${-w/2}" y="${y}" width="${w}" height="${b?32:20}" rx="3"/>${txt(0,y+14,a,11,700,'var(--labelink)')}${b?txt(0,y+27,b,9.5,600,'var(--labelink)'):''}`;
+const hasProbe=id=>!!(S.b[id].cool&&S.o.therm.at!==id&&reads()!==id);
+function beakerArt(id){
+  const b=S.b[id],h=b.V*.22,spin=S.o[id].at==='hot'&&S.stir&&b.bar;
+  let s='';
+  if(b.V>.5)s+=`<path d="M-43,${-h}H43V-8q0,6-8,6H-35q-8,0-8-6Z" fill="var(--water)" opacity=".5"/>`;
+  const left=b.s-b.sd+b.u-b.ud;
+  if(left>.05){const n=Math.min(44,Math.ceil(left*1.4)+4),H=Math.max(8,h-14);for(let i=0;i<n;i++){
+    const x=spin?Math.sin(clock*6+i*1.7)*34:-38+rnd(i)*72,y=spin?-9-rnd(i+50)*H*(.4+.4*Math.abs(Math.sin(clock*3+i))):-10-rnd(i+50)*Math.max(3,Math.min(18,left));
+    s+=`<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="3.8" height="3.8" fill="#fff" stroke="#778" stroke-width=".6"/>`}}
+  if(b.V>.5&&b.T>70&&S.o[id].at==='hot'&&S.P>60){const lv=Math.min(1,(b.T-70)/30),n=b.boil?28:Math.floor(lv*lv*12);for(let i=0;i<n;i++){
+    const u=(i*.37+clock*(b.boil?1.4:.5))%1,x=-36+(i*29%72)+Math.sin(clock*5+i)*3,y=-8-u*Math.max(1,h-10),r=b.boil?2+(i%4)*1.1:1+lv*1.2;
+    s+=`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r.toFixed(1)}" fill="#fff" fill-opacity=".35" stroke="#5d93ab" stroke-width="1"/>`}}
+  if(b.boil){let d=`M-43,${-h}`;for(let i=0;i<6;i++)d+=`q7,${(Math.sin(clock*14+i*2)*5).toFixed(1)} 14.33,0`;s+=`<path d="${d}" fill="none" stroke="#5d93ab" stroke-width="1.6"/>`}
+  if(b.V>.5&&b.T>82){const n=b.boil?7:3,op=b.boil?.6:.3;for(let i=0;i<n;i++){const u=(clock*.4+i/n)%1,x=-30+i*10+Math.sin(clock*2+i)*7;
+    s+=`<path d="M${x.toFixed(1)},${(-132-u*70).toFixed(1)}q-7,-9 0,-18t0,-18" fill="none" stroke="#9db4bf" stroke-width="3" stroke-linecap="round" opacity="${(op*(1-u)).toFixed(2)}"/>`}}
+  if(b.bar){const w=spin?Math.max(6,28*Math.abs(Math.cos(clock*17))):28;s+=`<rect x="${(-w/2).toFixed(1)}" y="-8" width="${w.toFixed(1)}" height="7" rx="3.5" fill="#fff" stroke="#556" stroke-width="1.2"/>`}
+  s+=`<path class="gl" style="fill:none" d="M-52,-126l8,8V-8q0,8 8,8h72q8,0 8-8V-124"/>`;
+  for(let v=100;v<=500;v+=100)s+=`<path d="M26,${-v*.22}H43" stroke="var(--glassline)" stroke-width="1.2"/>`+txt(23,-v*.22+3,v,8,600,'var(--muted)','end');
+  if(hasProbe(id))s+=`<g transform="translate(30,0)"><path d="M0,-134V-4" stroke="var(--steel2)" stroke-width="5" stroke-linecap="round"/><circle cy="-5" r="4" fill="#c8453a"/>${head(probe(b.cool))}</g>`;
+  return s+`<circle cx="-26" cy="-102" r="10" class="lab"/>${txt(-26,-98,id[1],12,700,'var(--labelink)')}`;
+}
+function art(id,held){
+  if(isB(id))return beakerArt(id);
+  if(id==='water'){const h=(2500-S.used.water)/2500*84;return`<path class="gl" d="M-13,-126h26v18q21,8 21,27V-8q0,8-8,8h-52q-8,0-8-8V-81q0-19 21-27Z"/><rect x="-31" y="${-3-h}" width="62" height="${h}" rx="5" fill="var(--water)" opacity=".4"/><rect x="-15" y="-133" width="30" height="11" rx="2" fill="#2f6fa8"/>${label(-62,60,'H₂O','deionised')}`}
+  if(id==='nacl'||id==='sugar'){const n=id==='nacl';return`<rect class="gl" x="-33" y="-84" width="66" height="84" rx="7"/><rect x="-30" y="-52" width="60" height="49" fill="${n?'#f4f4ef':'#fbf3dc'}" opacity=".9"/><rect x="-27" y="-96" width="54" height="13" rx="3" fill="${n?'#2f6fa8':'#c07a2c'}"/>${label(-50,56,n?'NaCl':'SUGAR',n?'salt':'sucrose')}`}
+  if(id==='bar')return(held?'':`<path class="steel" d="M-32,-8H32L26,0H-26Z"/>`)+`<rect x="-16" y="-17" width="32" height="9" rx="4.5" fill="#fff" stroke="#556" stroke-width="1.4"/><rect x="-2" y="-18" width="4" height="11" fill="#c9d3d8"/>`;
+  if(id==='boat'){const q=S.boat.s+S.boat.u,hh=q>0?Math.min(30,5+Math.sqrt(q)*3):0;
+    return(hh?`<path d="M-32,-12Q0,${-12-hh*1.7} 32,-12Z" fill="${S.boat.u>S.boat.s?'#fbf0d0':'#fff'}" stroke="#99a"/>`:'')+`<path d="M-47,-16H47L35,0H-35Z" fill="#dfe8ec" stroke="#8c9ca4" stroke-width="1.3"/>`}
+  const a=S.o.therm.at;return`<path d="M0,-134V-4" stroke="var(--steel2)" stroke-width="5" stroke-linecap="round"/><circle cy="-5" r="4" fill="#c8453a"/>`+head(((a?S.show:S.Ts)+S.lab.cal+(a?S.j:0)).toFixed(2));
+}
+const btn=(x,w,on_,a,b)=>`<rect x="${x}" y="${BY+6}" width="${w}" height="34" rx="9" fill="${on_?'var(--ink2)':'var(--accent)'}" stroke="#fff" stroke-opacity=".6"/>${txt(x+w/2,BY+28,on_?b:a,13,700,'var(--accent-ink)')}`;
+function fixedArt(){
+  let s=`<rect class="wall" x="0" y="${TOP}" width="${WD}" height="${600-TOP}"/>`;
+  for(let x=70;x<WD;x+=70)s+=`<path class="tileline" d="M${x},${TOP}V${BY}" opacity=".45"/>`;
+  s+=`<rect x="10" y="10" width="${SHX-14}" height="${SH2-2}" fill="var(--shelfback)" opacity=".35"/><rect class="shelf" x="10" y="${SH1}" width="${SHX-14}" height="8"/><rect class="shelf" x="10" y="${SH2}" width="${SHX-14}" height="8"/>`;
+  for(const k of['water','nacl','sugar','bar','therm','boat'])s+=txt(I[k][0],I[k][1]+21,I[k][4],10.5,700);
+  s+=`<rect class="benchtop" x="0" y="${BY}" width="${WD}" height="26"/><rect class="cab" x="0" y="526" width="${WD}" height="74"/>`;
+  for(let x=20;x<WD;x+=200)s+=`<rect x="${x}" y="536" width="180" height="70" rx="6" fill="none" stroke="var(--cabline)" stroke-width="2"/>`;
+  s+=txt((BKX[0]+BKX[4])/2,BY+19,'500 mL BEAKERS',10.5,700,'#cfd9dd');
+  const q=on('bal'),net=q&&S.tare,m=q?mass(q)-(net?S.tare.m:0):0;
+  s+=`<rect class="steel2" x="${BAL-36}" y="${BY-46}" width="72" height="7" rx="2"/><rect class="steel" x="${BAL-74}" y="${BY-39}" width="148" height="39" rx="8"/><rect x="${BAL-68}" y="${BY-32}" width="92" height="24" rx="4" fill="#0c1417"/>${txt(BAL-22,BY-15,(Math.abs(m)<.005?0:m).toFixed(2)+' g',14,700,'#7ef0a6')}<rect x="${BAL+29}" y="${BY-32}" width="40" height="24" rx="7" fill="var(--accent)"/>${txt(BAL+49,BY-16,'TARE',10.5,700,'var(--accent-ink)')}${txt(BAL,BY+19,net?'ZEROED':'BALANCE',11,700,'#cfd9dd')}`;
+  /* stand, clamp and hot plate */
+  const glow=S.P/PMAX;
+  s+=`<rect class="steel" x="${HOT+74}" y="${BY-9}" width="56" height="9" rx="2"/><rect class="steel2" x="${HOT+98}" y="${BY-300}" width="8" height="300"/><rect class="steel2" x="${HOT+30}" y="${BY-184}" width="72" height="7" rx="3"/>`;
+  s+=`<rect class="steel" x="${HOT-74}" y="${BY-38}" width="148" height="38" rx="7"/><rect x="${HOT-64}" y="${BY-44}" width="128" height="8" rx="2" fill="#3d474c"/><rect x="${HOT-64}" y="${BY-44}" width="128" height="8" rx="2" fill="#ff5a24" opacity="${(glow*.9).toFixed(2)}"/>${txt(HOT,BY-14,glow>.08?'HOT':'HOT PLATE',11,700,glow>.08?'#c2410c':'#22333a')}`;
+  s+=btn(HOT-92,88,S.stir,'STIR','STIR OFF')+btn(HOT+4,88,S.heat,'HEAT','HEAT OFF');
+  s+=`<rect x="${ICE-84}" y="${BY-84}" width="168" height="84" rx="10" fill="#bfe8f7" opacity=".55" stroke="#5d93ab" stroke-width="2"/>`+txt(ICE,BY+19,'ICE BATH',10.5,700,'#cfd9dd');
+  s+=`<path class="steel" d="M${SINK-58},${BY-60}h116l-10,52q-2,8-12,8h-72q-10,0-12-8Z"/><path d="M${SINK+40},${BY-60}v-56q0-16-18-16h-14v14" fill="none" stroke="var(--steel2)" stroke-width="8"/>`+txt(SINK,BY+19,'SINK (empties)',10.5,700,'#cfd9dd');
+  /* stopwatch board */
+  const r=S.run,L=r&&S.log[r.i],last=L&&L.rows[L.rows.length-1],k=reads(),ink='var(--boardink)';
+  const ck=!r&&BK.filter(k=>S.b[k].cool).sort((a,b)=>S.b[a].cool.t-S.b[b].cool.t)[0],c=ck&&S.b[ck].cool,cl=c&&S.log[c.i].cool.slice(-1)[0];
+  s+=`<rect class="board" x="${HOT-140}" y="28" width="280" height="122" rx="12"/>`+txt(HOT-68,55,ck?'COOLING TIME':'STOPWATCH',10.5,700,ink)+txt(HOT+62,55,'THERMOMETER',10.5,700,ink)
+    +txt(HOT-68,97,`${r?r.sec:c?c.sec:0} s`,31,700,ink)+txt(HOT+62,97,c?`${probe(c)} °C`:k?`${shown(S.show)} °C`:'—',26,700,ink)
+    +txt(HOT,134,r?(S.b[r.k].boil?`BOILING · noted ${last[0]} s → ${last[1].toFixed(2)} °C`:`Notebook: ${last[0]} s → ${last[1].toFixed(2)} °C`):c?`Cooling beaker ${ck[1]} · noted ${cl[0]} s → ${cl[1].toFixed(2)} °C`:'Starts when you press HEAT',11.5,600,ink);
+  s+=`<rect x="${HOT-66}" y="158" width="132" height="30" rx="15" fill="var(--panel)" stroke="var(--accent)" stroke-width="2"/>${txt(HOT,178,S.speed>1?'Time ×5 · tap for ×1':'Time ×1 · tap for ×5',11,700,'var(--fg)')}`;
+  return s;
+}
+function chips(){
+  const L=S.last,out=[];if(!L||(drag&&drag.moved))return out;
+  const o=S.o[L.id],pm=(f,u)=>[[`−1 ${u}`,()=>f(-1)],[`+1 ${u}`,()=>f(1)]];
+  const list=L.k==='w'?pm(d=>addW(L.id,d),'mL'):pm(d=>addS(L.id,L.k,d),'g');
+  const y=o.y<BY-60&&o.x<SHX?o.y+30:BY+64;let cx=clamp(o.x-62,6,WD-130);
+  for(const[s,f]of list){out.push({x:cx,y:y-17,w:58,s,f});cx+=62}return out;
+}
+const SOL=b=>[b.s>.004?`${b.s.toFixed(2)} g NaCl`:'',b.u>.004?`${b.u.toFixed(2)} g sugar`:''].filter(Boolean).join(' + ');
+function overArt(){
+  let s='';
+  /* ice and water in front of whatever stands in the ice bath */
+  s+=`<path d="M${ICE-82},${BY-52}H${ICE+82}V${BY-8}q0,6-8,6H${ICE-74}q-8,0-8-6Z" fill="#bfe8f7" opacity=".45"/>`;
+  for(let i=0;i<14;i++)s+=`<rect x="${ICE-78+(i*23%140)}" y="${BY-56+(i*17%40)}" width="13" height="13" rx="3" fill="#e8f8ff" stroke="#7fb9cf" opacity=".75" transform="rotate(${i*37%40-20} ${ICE-72+(i*23%140)} ${BY-50+(i*17%40)})"/>`;
+  for(const k of BK){const b=S.b[k],o=S.o[k];if((b.V<.5&&!SOL(b))||(drag&&drag.id===k&&drag.moved))continue;
+    const x=o.x-(o.at==='hot'?60:hasProbe(k)?46:0),py=o.y-138,left=b.s-b.sd+b.u-b.ud;
+    const tags=[`${Math.round(b.V)} mL`,SOL(b),left>.05?'not dissolved yet':'',b.cool?`cooling · ${b.cool.sec} s`:''].filter(Boolean);
+    tags.forEach((t,i)=>s+=pill(x,py-19*i,t))}
+  if(SOL(S.boat)&&!(drag&&drag.id==='boat'&&drag.moved))s+=pill(S.o.boat.x,S.o.boat.y-50,SOL(S.boat));
+  if(act){const o=S.o[drag.id],[kind,k]=act,p=S.o[k],h0=I[drag.id][3];
+    const end=k==='boat'?p.y-14:p.y-Math.max(8,S.b[k].V*.22);
+    if(!(drag.wait>0)){
+      if(kind==='water'){const mx=o.x-.3*h0,my=o.y-.6*h0;s+=`<path d="M${mx},${my}Q${mx-16},${my+6} ${mx-18},${end}" fill="none" stroke="var(--water)" stroke-width="6" stroke-linecap="round" stroke-dasharray="12 3" stroke-dashoffset="${-clock*80}"/>`}
+      else{const mx=kind==='tip'?o.x-34:o.x-.3*h0,my=kind==='tip'?o.y-6:o.y-.6*h0,fill=drag.id==='sugar'||(kind==='tip'&&S.boat.u>0)?'#fbf0d0':'#fff';
+        for(let i=0;i<12;i++){const u=(i/12+clock*1.9)%1;s+=`<rect x="${(mx-u*14+(i%3)*4).toFixed(1)}" y="${(my+u*u*(end-my)).toFixed(1)}" width="4.5" height="4.5" fill="${fill}" stroke="#889" stroke-width=".6"/>`}}}}
+  for(const c of chips())s+=`<rect x="${c.x}" y="${c.y}" width="${c.w}" height="34" rx="11" fill="var(--panel)" stroke="var(--accent)" stroke-width="2"/>${txt(c.x+c.w/2,c.y+22,c.s,12,700,'var(--fg)')}`;
+  return s;
+}
+const ORDER=['bar','water','nacl','sugar',...BK,'boat','therm'];
+const G={},cache={};
+for(const id of ORDER){const g=document.createElementNS('http://www.w3.org/2000/svg','g');Iv.appendChild(g);G[id]=g}
+const put=(el,k,s)=>{if(cache[k]!==s){el.innerHTML=s;cache[k]=s}};
+function render(){
+  put(Fx,'fx',fixedArt());
+  for(const id of ORDER){const o=S.o[id],g=G[id],held=!!(drag&&drag.id===id&&drag.moved);
+    let tr=`translate(${o.x},${o.y})`;
+    if(held&&act&&!(drag.wait>0)){if(act[0]==='tip')tr+=' rotate(-55 0 -8)';else tr+=` rotate(-108 0 ${-I[id][3]*.7})`}
+    g.setAttribute('transform',tr);put(g,id,art(id,held));
+    const want=held||(id==='therm'&&drag&&drag.id===S.o.therm.at&&drag.moved)?Hd:Iv;
+    if(g.parentNode!==want)want.appendChild(g)}
+  put(Ov,'ov',overArt());
+  const[m]=guide(),n=$('#next'),show=msgT>0?msg:m;if(n.textContent!==show)n.textContent=show;n.classList.toggle('msg',msgT>0);
+  const q=on('bal'),w=$('#weigh'),from=stage.scrollLeft/K,seen=BAL>from&&BAL<from+stage.clientWidth/K;
+  const l=drag&&drag.moved?'':SEL&&SEL!==q?`Weigh: ${I[SEL][4]}`:q&&seen?`Take off: ${I[q][4]}`:'';
+  if(w.textContent!==l)w.textContent=l;w.hidden=!l;
+}
+
+/* ===== the next step (only a suggestion: any amount works) ===== */
+const TASKS=[{at:'b1',name:'water'},{s:20,lo:15,hi:25,at:'b2'},{s:30,lo:25,hi:45,at:'b3'},{s:60,lo:45,hi:90,at:'b4'},{u:60,lo:40,hi:90,at:'b5'}];
+const fits=(x,t)=>t.s?x.u<.05&&x.s>=t.lo&&x.s<t.hi:t.u?x.s<.05&&x.u>=t.lo&&x.u<t.hi:x.s<.05&&x.u<.05;
+const done=t=>S.log.filter(l=>l.bt>=120&&fits(l,t)).length;
+function guide(){
+  const o=S.o,hk=on('hot'),r=S.run,name=k=>'beaker '+k[1];
+  const inIce=on('ice'),full=r&&S.log[r.i].bt>=150;
+  if(!full&&inIce&&S.b[inIce].V>0&&!S.b[inIce].cool&&S.b[inIce].T<=S.lab.room+1.5)return[`Beaker ${inIce[1]} is at room temperature: take it out of the ice bath`,ICE];
+  if(r){const L=S.log[r.i];return[L.bt>=150?'Steady for 2½ min: press HEAT OFF':S.b[r.k].boil?'Boiling: keep it on for 2–3 min':'Heating… the Notebook records every 30 s',HOT]}
+  const cold=k=>!S.b[k].cool&&S.b[k].T<=S.lab.room+1.5,ice=on('ice'),warm=BK.find(k=>S.b[k].cool&&o[k].at!=='ice'&&S.b[k].T>S.lab.room+1.5);
+  if(warm&&(!ice||cold(ice)))return[`Put ${name(warm)} in the ice bath: its cooling is being timed`,o[warm].x];
+  const open=TASKS.filter(t=>done(t)<2);
+  if(!open.length)return['All done ✓ Your readings are in the Notebook',null];
+  /* Part A, then Part B (make all three salt solutions first), then Part C */
+  const part=open[0].name?[open[0]]:open[0].s?open.filter(t=>t.s):[open[0]];
+  const where=t=>BK.find(k=>fits(S.b[k],t)&&(t.name?S.b[k].V>=250:S.b[k].s+S.b[k].u>0))||null;
+  const make=t=>{
+    const k=where(t)||(S.b[t.at].s+S.b[t.at].u===0?t.at:BK.find(k=>!S.b[k].V&&!S.b[k].s&&!S.b[k].u)),q=t.s?'s':t.u?'u':null,jar=t.s?'nacl':'sugar';
+    if(!k)return['Empty a beaker into the sink',SINK];
+    const b=S.b[k];
+    if(b.V<(done(t)?200:295))return[`Hold the water bottle over ${name(k)}: 300 mL`,o[k].x];
+    if(q&&b[q]<t.lo){const g=t[q],have=S.boat[q],what=q==='s'?'salt':'sugar';
+      if(have>=t.lo)return[`Tip the weighing boat into ${name(k)}`,o.boat.x];
+      if(o.boat.at!=='bal')return['Put the weighing boat on the balance',o.boat.x];
+      if(!S.tare)return['Press TARE on the balance',BAL];
+      return[`Hold the ${what} jar over the boat: ${g} g`,o[jar].x]}
+    if(!b.bar)return[`Drop a stir bar into ${name(k)}`,372];
+    return null};
+  for(const t of part){const m=make(t);if(m)return m}
+  const t=part.reduce((a,c)=>done(c)<done(a)?c:a),k=where(t),b=S.b[k];
+  if(done(t)>0&&!cold(k))return o[k].at==='ice'?[`Cooling ${name(k)} to room temperature…`,ICE]:[`Put ${name(k)} in the ice bath to cool`,o[k].x];
+  if(hk&&hk!==k)return[`Take ${name(hk)} off the hot plate`,HOT];
+  if(hk!==k)return[`Put ${name(k)} on the hot plate`,o[k].x];
+  if(reads()!==k)return['Put the thermometer in the beaker',o.therm.x];
+  if(!S.stir)return['Press STIR (magnetic stirrer)',HOT];
+  if(b.s-b.sd+b.u-b.ud>.05)return['Dissolving… wait until it is clear',HOT];
+  return['Press HEAT: recording starts',HOT];
+}
+
+/* ===== touch and mouse ===== */
+const pt=e=>{const r=svg.getBoundingClientRect();return{x:(e.clientX-r.left)/K,y:(e.clientY-r.top)/K+TOP}};
+const boxOf=id=>{const o=S.o[id],[, ,w,h]=I[id];return[o.x-w/2,o.y-h,o.x+w/2,o.y+4]};
+const inr=(p,x,y,w,h)=>p.x>x&&p.x<x+w&&p.y>y&&p.y<y+h;
+function hit(p){
+  for(const c of chips())if(inr(p,c.x,c.y,c.w,34))return{chip:c};
+  if(inr(p,HOT-92,BY+2,88,44))return{stir:1};
+  if(inr(p,HOT+4,BY+2,88,44))return{heat:1};
+  if(inr(p,HOT-70,154,140,40))return{speed:1};
+  if(inr(p,BAL+24,BY-40,50,50))return{tare:1};
+  for(const id of['therm','bar','boat','water','nacl','sugar',...BK]){const[a,b,c,d]=boxOf(id);if(p.x<a||p.x>c||p.y<b||p.y>d)continue;return{id}}
+  return null;
+}
+function release(){
+  const id=drag.id,o=S.o[id],near=(x,d,top=320)=>Math.abs(o.x-x)<d&&o.y>BY-top;
+  if(drag.used)return home(id);
+  const into=()=>BK.find(k=>{const p=S.o[k];return Math.abs(o.x-p.x)<56&&o.y<p.y+24&&o.y>p.y-290});
+  if(id==='bar'){const k=into();if(k){hint(S.b[k].bar?'That beaker already has a stir bar':`Stir bar in ${I[k][4].toLowerCase()}`);S.b[k].bar=true;return home(id)}}
+  if(id==='therm'){if(near(HOT,110,420))return place(id,'clamp');const k=into();if(k)return place(id,k)}
+  if(near(BAL,80,290)){const q=on('bal');if(q&&q!==id)home(q);place(id,'bal');return hint(`${I[id][4]}: ${mass(id).toFixed(2)} g`)}
+  if(isB(id)){
+    if(near(HOT,100)){const q=on('hot');if(q&&q!==id)home(q);return place(id,'hot')}
+    if(near(ICE,100)){const q=on('ice');if(q&&q!==id)home(q);return place(id,'ice')}
+    if(near(SINK,80)){const b=S.b[id];if(b.V>0||b.s+b.u>0)hint(b.bar?'Emptied (the stir bar was rinsed out too)':'Emptied into the sink');S.b[id]=beaker(S.lab.room);if(S.last&&S.last.id===id)S.last=null;return home(id)}
+    if(o.x>SHX+20&&o.x<BAL-80){const slot=[...BKX].sort((a,b)=>Math.abs(a-o.x)-Math.abs(b-o.x)).find(x=>!BK.some(k=>k!==id&&!S.o[k].at&&Math.abs(S.o[k].x-x)<60));if(slot){o.x=slot;o.y=BY;return follow_therm()}}
+    home(id);return follow_therm()}
+  if(near(SINK,80)){if(id==='boat'){S.boat={s:0,u:0};if(S.last&&S.last.id==='boat')S.last=null;hint('Boat emptied')}return home(id)}
+  if(o.x<SHX)o.y=o.y<(SH1+SH2)/2?SH1:o.y<(SH2+BY)/2?SH2:BY;
+  else{o.y=BY;if(o.x<BAL-90||[[HOT,150],[ICE,110],[SINK,90]].some(([x,d])=>Math.abs(o.x-x)<d))return home(id)}
+  o.x=clamp(o.x,30,WD-30);
+}
+function doPress(h){
+  const k=on('hot');
+  if(h.chip)h.chip.f();
+  else if(h.tare){const q=on('bal');if(q){S.tare={id:q,m:mass(q)};hint('Zeroed: now it shows only what you add')}else hint('Put something on the balance, then press TARE')}
+  else if(h.stir){S.stir=!S.stir;if(S.stir&&(!k||!S.b[k].bar))hint(k?'Drop a stir bar into the beaker':'Put a beaker on the hot plate')}
+  else if(h.heat){S.heat=!S.heat;if(S.heat){if(!k)hint('The hot plate is on: put a beaker on it');else if(reads()!==k)hint('Put the thermometer in the beaker to record');else if(S.b[k].T>S.lab.room+8)hint('Not at room temperature: cool it for a fresh trial')}}
+  else if(h.speed)S.speed=S.speed===1?5:1;
+}
+svg.addEventListener('pointerdown',e=>{
+  const p=pt(e),h=hit(p);if(!h){SEL=null;return}e.preventDefault();
+  if(!h.id){press={h,x:e.clientX,y:e.clientY,pid:e.pointerId};return}
+  const o=S.o[h.id];
+  drag={id:h.id,pid:e.pointerId,sx:e.clientX,sy:e.clientY,cx:e.clientX,cy:e.clientY,moved:false,used:false,dx:o.x-p.x,dy:o.y-p.y};
+  try{svg.setPointerCapture(e.pointerId)}catch(_){}
+});
+function follow(){const p=pt({clientX:drag.cx,clientY:drag.cy}),o=S.o[drag.id];o.x=clamp(p.x+drag.dx,24,WD-24);o.y=clamp(p.y+drag.dy,TOP+40,BY+8);follow_therm()}
+addEventListener('pointermove',e=>{
+  if(!drag||e.pointerId!==drag.pid)return;drag.cx=e.clientX;drag.cy=e.clientY;
+  if(!drag.moved){if(Math.hypot(e.clientX-drag.sx,e.clientY-drag.sy)<8)return;drag.moved=true;SEL=null;S.o[drag.id].at=null;if(isB(drag.id)&&S.last&&S.last.id===drag.id)S.last=null}
+  follow();
+});
+function up(e){
+  if(press&&e.pointerId===press.pid){if(Math.hypot(e.clientX-press.x,e.clientY-press.y)<20&&e.type==='pointerup')doPress(press.h);press=null}
+  if(drag&&e.pointerId===drag.pid){
+    if(drag.moved)release();else{SEL=drag.id;hint(`${I[drag.id][4]}: drag it, or tap Weigh`)}
+    drag=null;act=null}
+}
+addEventListener('pointerup',up);addEventListener('pointercancel',up);
+svg.addEventListener('touchstart',e=>{if(drag||press||hit(pt(e.touches[0])))e.preventDefault()},{passive:false});
+svg.addEventListener('touchmove',e=>{if(drag)e.preventDefault()},{passive:false});
+
+/* ===== buttons, notebook, manual ===== */
+const go=x=>x!=null&&stage.scrollTo({left:x*K-stage.clientWidth/2,behavior:'smooth'});
+document.querySelectorAll('.zones button').forEach(b=>b.onclick=()=>go(+b.dataset.x));
+$('#next').onclick=()=>go(guide()[1]);
+$('#weigh').onclick=()=>{const q=on('bal');if(SEL&&SEL!==q){if(q)home(q);place(SEL,'bal');hint(`${I[SEL][4]}: ${mass(SEL).toFixed(2)} g`);SEL=null;go(BAL)}else if(q){home(q);follow_therm();SEL=null}};
+const save=()=>{try{localStorage.setItem('bp2',JSON.stringify(S))}catch(e){}};
+let armed=0;$('#reset').onclick=e=>{const b=e.target;if(!armed){b.textContent='Sure?';armed=setTimeout(()=>{armed=0;b.textContent='Reset'},2500);return}
+  clearTimeout(armed);armed=0;b.textContent='Reset';S=fresh();drag=press=SEL=act=null;msgT=0;save();go(0)};
+/* the notebook: time and temperature of every trial, nothing worked out */
+const nb=$('#nb');let nbKey='';
+function notebook(){
+  const key=S.log.map(l=>l.rows.length+'.'+(l.cool?l.cool.length:0)).join();if(key===nbKey)return;nbKey=key;
+  const cell=r=>r?`<td>${r[0]}</td><td class="v">${r[1].toFixed(2)}</td>`:'<td></td><td></td>';
+  const table=R=>{const h=Math.ceil(R.length/2);let rows='';for(let i=0;i<h;i++)rows+=`<tr>${cell(R[i])}${cell(R[i+h])}</tr>`;
+    return`<table><tr><th>t / s</th><th>T / °C</th><th>t / s</th><th>T / °C</th></tr>${rows}</table>`};
+  const count={},cards=S.log.map(l=>{const id=`${l.k}|${l.s}|${l.u}`,n=count[id]=(count[id]||0)+1;
+    return`<h3>${I[l.k][4]} · trial ${n}</h3><p class="what">${Math.round(l.V)} mL deionised water${SOL(l)?' + '+SOL(l):''}</p><h4>Heating</h4>${table(l.rows)}<h4>Cooling</h4>${l.cool?table(l.cool):'<p class="what">Starts when you press HEAT OFF or lift the beaker off the hot plate.</p>'}`}).reverse().join('');
+  $('#nbBody').innerHTML=cards||'<p class="what">Heating and cooling readings appear here every 30 s.</p>';
+}
+$('#nbBtn').onclick=()=>{nbKey='?';nb.hidden=false;notebook()};
+$('#nbX').onclick=()=>{nb.hidden=true};nb.onclick=e=>{if(e.target===nb)nb.hidden=true};
+const bk=$('#bk'),pages=$('#pages');let page=0;
+const nowAt=()=>Math.round(pages.scrollLeft/(pages.clientWidth||1)),turn=n=>pages.scrollTo({left:n*pages.clientWidth,behavior:'smooth'});
+const mark=()=>{$('#bkPrev').disabled=nowAt()===0;$('#bkNext').disabled=nowAt()===pages.children.length-1},shut=()=>{if(!bk.hidden){page=nowAt();bk.hidden=true}};
+$('#bookBtn').onclick=()=>{bk.hidden=false;pages.scrollTo({left:page*pages.clientWidth,behavior:'instant'});mark()};
+$('#bkClose').onclick=shut;bk.onclick=e=>{if(e.target===bk)shut()};$('#bkPrev').onclick=()=>turn(nowAt()-1);$('#bkNext').onclick=()=>turn(nowAt()+1);pages.onscroll=mark;
+addEventListener('keydown',e=>{if(e.key==='Escape'){shut();nb.hidden=true}});
+
+function fit_(){const h=stage.clientHeight;if(!h)return;K=Math.min(h/600,1.05);const vh=h/K;TOP=600-vh;
+  svg.setAttribute('viewBox',`0 ${TOP} ${WD} ${vh}`);svg.setAttribute('width',WD*K);svg.setAttribute('height',h)}
+new ResizeObserver(fit_).observe(stage);fit_();
+let prev=0,saved=0;
+function frame(now){
+  const dt=Math.min(.05,(now-prev)/1000||0);prev=now;
+  if(drag&&drag.moved){const r=stage.getBoundingClientRect(),x=drag.cx-r.left;
+    if(x<54)stage.scrollLeft-=480*dt;else if(x>r.width-54)stage.scrollLeft+=480*dt;follow()}
+  clock+=dt;if(msgT>0)msgT-=dt;use(dt);for(let i=0;i<S.speed;i++)sim(dt);
+  render();if(!nb.hidden)notebook();
+  if(now-saved>1000){saved=now;save()}
+  requestAnimationFrame(frame);
+}
+addEventListener('pagehide',save);addEventListener('visibilitychange',save);
+requestAnimationFrame(frame);
+</script>
+
+</body></html>
