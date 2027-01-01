@@ -1,5 +1,5 @@
 <!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
-<title>Adsorption Lab</title>
+<title>Methyl Red Lab</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;700&display=swap">
@@ -47,7 +47,7 @@ body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.45 var(--body);
 .stage{max-width:1700px;margin:0 auto;border-radius:14px;border:1px solid var(--line);overflow-x:auto;overflow-y:hidden;height:clamp(420px,calc((100vw - 32px)*.4),78vh);background:var(--wall);scroll-behavior:smooth}
 @media(max-width:800px){.stage{height:min(74vh,640px)}}
 .stage.nosmooth{scroll-behavior:auto}
-svg#lab{display:block;height:100%;width:auto;aspect-ratio:2700/640}
+svg#lab{display:block;height:100%;width:auto;aspect-ratio:3100/640}
 
 /* scene */
 .wall{fill:var(--wall)}.tileline{stroke:var(--tile);stroke-width:2;fill:none}
@@ -106,31 +106,35 @@ td button:hover{color:var(--accent)}
 .ans{font-size:13px;line-height:1.5;margin:4px 0}
 .ans b{font-weight:700}
 .charts.one{grid-template-columns:minmax(0,340px)}
+.charts.wide{grid-template-columns:minmax(0,1fr)}
+.tw{display:inline-block;min-width:1.4em}
+.chip{display:inline-block;padding:1px 7px;border-radius:999px;background:var(--bg);font-size:12px;font-weight:600;margin:0 2px}
+.legend{display:flex;gap:12px;flex-wrap:wrap;font-size:12px;color:var(--muted);margin:0 0 6px}
+.legend i{display:inline-block;width:14px;height:3px;border-radius:2px;vertical-align:middle;margin-right:5px}
 .scrollx{overflow-x:auto;max-width:100%}.scrollx table{min-width:520px}
 .sig{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:4px 0 8px;font-size:13px}
 .sig input{width:84px;font:600 13px var(--body);padding:4px 8px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--fg)}
 .ok{color:#2e9e5b;font-weight:600}.bad{color:#d1453b;font-weight:600}
+details.log{margin-top:12px}details.log summary{cursor:pointer;font:600 13px var(--body);color:var(--muted)}
 </style>
 
 <div class="bar">
-  <h1>Adsorption Lab</h1>
+  <h1>Methyl Red Lab</h1>
   <span id="hint" aria-live="polite"></span>
   <span class="zones">
     <button class="ib" data-go="0" aria-label="Go to the shelves">Shelves</button>
-    <button class="ib" data-go="1" aria-label="Go to the balance">Balance</button>
-    <button class="ib" data-go="2" aria-label="Go to the shaker">Shaker</button>
-    <button class="ib" data-go="3" aria-label="Go to the filter rack">Filter</button>
-    <button class="ib" data-go="4" aria-label="Go to the titration stand">Titrate</button>
+    <button class="ib" data-go="1" aria-label="Go to the preparation bench">Prepare</button>
+    <button class="ib" data-go="2" aria-label="Go to the spectrophotometer and pH meter">Instruments</button>
   </span>
-  <span class="skip"><span>Wait</span><button class="ib" data-skip="60" aria-label="Skip one minute">+1 min</button><button class="ib" data-skip="300" aria-label="Skip five minutes">+5 min</button><button class="ib" data-skip="600" aria-label="Skip ten minutes">+10 min</button></span>
+  <span class="skip"><span>Wait</span><button class="ib" data-skip="60" aria-label="Skip one minute">+1 min</button><button class="ib" data-skip="300" aria-label="Skip five minutes">+5 min</button></span>
   <button class="ib pri" id="nbBtn" aria-label="Open notebook">Notebook</button>
   <button class="ib" id="resetBtn" aria-label="Reset the lab">Reset</button>
 </div>
-<div class="stage" id="stage"><svg id="lab" viewBox="0 0 2700 640" role="img" aria-label="Interactive adsorption laboratory bench"></svg></div>
+<div class="stage" id="stage"><svg id="lab" viewBox="0 0 3100 640" role="img" aria-label="Interactive methyl red laboratory bench"></svg></div>
 
 <div class="modal" id="nb" hidden>
   <div class="card" role="dialog" aria-label="Notebook">
-    <div class="top"><b style="font:700 16px var(--head);flex:1">Notebook</b><button class="ib" id="nbClear" aria-label="Clear all titres">Clear titres</button><button class="ib" id="nbClose" aria-label="Close notebook">Close</button></div>
+    <div class="top"><b style="font:700 16px var(--head);flex:1">Notebook</b><button class="ib" id="nbClear" aria-label="Clear all readings">Clear readings</button><button class="ib" id="nbClose" aria-label="Close notebook">Close</button></div>
     <div id="nbBody"></div>
   </div>
 </div>
@@ -140,105 +144,115 @@ td button:hover{color:var(--accent)}
 /* ================= basics ================= */
 const NS='http://www.w3.org/2000/svg',$=s=>document.querySelector(s);
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),lerp=(a,b,t)=>a+(b-a)*t;
-const hexA=c=>[1,3,5].map(i=>parseInt(c.slice(i,i+2),16)),mixA=(a,b,t)=>a.map((x,i)=>x+(b[i]-x)*t),rgb=a=>'rgb('+a.map(x=>Math.round(x)).join(',')+')';
-const BENCH=440,S1=160,S2=300,WORLD=2700,SHR=736,AMB=27;
-const BOOKX=800,BALX=960,PANY=BENCH-52;
-const SHK={x0:1110,x1:1610,slots:[1170,1260,1350,1440,1530],y:BENCH-36};
-const FX=[1700,1790,1880,1970,2060],STEMY=340,FRIM=242;
-const PLX=2215,PLY=BENCH-36,TILEX=2430,TILEY=436,WASTEX=2640;
+const hexA=c=>[1,3,5].map(i=>parseInt(c.slice(i,i+2),16)),mixA=(a,b,t)=>a.map((x,i)=>x+(b[i]-x)*t),rgb=a=>'rgb('+a.map(x=>Math.round(clamp(x,0,255))).join(',')+')';
+const BENCH=440,S1=160,S2=300,WORLD=3100,SHR=736,AMB=27;
+const BOOKX=772,WASTEX=884;
+const SP={wR:2420,wS:2476,y:344,x0:2080,x1:2520};          /* spectrophotometer: the two cuvette wells (reference, sample) */
+const PHX=2850,PHM={x0:2570,x1:2712},POLEX=2762;              /* pH meter body, stand, electrode and beaker platform */
 const svg=$('#lab'),stage=$('#stage');
 
 /* ---------- session: notebook and the hidden numbers live together so a reload keeps them consistent ---------- */
-let NB={rows:[],fl:{},area:.2,seed:0};
-try{const j=JSON.parse(sessionStorage.getItem('adsnb')||'null');if(j&&Array.isArray(j.rows))NB=Object.assign(NB,j)}catch(_){}
+let NB={rec:[],seed:0};
+try{const j=JSON.parse(sessionStorage.getItem('mrnb')||'null');if(j&&Array.isArray(j.rec))NB=Object.assign(NB,j)}catch(_){}
 if(!NB.seed)NB.seed=1+Math.floor(Math.random()*2e9);
-const saveNB=()=>{try{sessionStorage.setItem('adsnb',JSON.stringify(NB))}catch(_){}};
+const saveNB=()=>{try{sessionStorage.setItem('mrnb',JSON.stringify(NB))}catch(_){}};
 function mulberry(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
-let RND=mulberry(NB.seed),ISO,CMN;
-/* the charcoal and the permanganate differ a little from session to session */
-function seedParams(){RND=mulberry(NB.seed);ISO={qm:3.2*(.96+.08*RND()),K:4.5*(.92+.16*RND()),n:.9,k:.13,kS:.013};CMN=.1*(.94+.12*RND())}
+let RND=mulberry(NB.seed),P;
+/* what differs a little from session to session: the dye's pKa and purity, the instrument's wavelength scale, the electrode, the cuvettes */
+function seedParams(){
+  RND=mulberry(NB.seed);
+  P={pKa:5.04+(RND()-.5)*.07,purity:.975+.025*RND(),eScale:.97+.06*RND(),lamOff:(RND()-.5)*1.6,
+     phOff:(RND()-.5)*.36,phSlope:.955+.025*RND(),cell:[0,1,2,3].map(()=>(RND()-.5)*.0055)};
+}
 seedParams();
 
 /* ================= chemistry =================
-   Adsorption of oxalic acid on charcoal: q(C) = qm (K C)^n / (1 + (K C)^n)   (Langmuir-Freundlich; n = 1 is Langmuir)
-   approached as dq/dt = k (q(C) - q), k about 0.13 /min while shaking and ten times slower standing.
-   2 MnO4- + 5 H2C2O4 + 6 H+ -> 2 Mn2+ + 10 CO2 + 8 H2O, autocatalysed by Mn2+, slow in the cold.
-   Every vessel keeps amounts in mmol: oa free oxalic acid, qa oxalic acid on the charcoal, ch charcoal (g), mn permanganate,
-   m2 Mn(II), mo2 brown MnO2, h acid (H+). Volume V in mL, temperature T in C. */
-const GAS=8.314,CBOX=.5,MW=90.03,CAP={flask:250,cyl:101,burette:50.5,funnel:130};
-const FILM={flask:.3,cyl:.2,pip:0,funnel:0};
-const qeq=C=>{const x=Math.pow(ISO.K*Math.max(C,0),ISO.n);return ISO.qm*x/(1+x)};
-const NK=['oa','mn','m2','h','ch','qa','mo2'],DISS=['oa','mn','m2','h'];
-const emptyN=()=>({oa:0,mn:0,m2:0,h:0,ch:0,qa:0,mo2:0});
-const initS=o=>{o.V=0;o.n=emptyN();o.T=AMB;o.tag=null};
-const STK={ox:{n:{oa:CBOX},tag:'ox'},w:{n:{}},ac:{n:{h:2}},mn:{n:{}},ch:{n:{ch:1}}};
-const seedStock=()=>{STK.mn.n={mn:CMN}};
-function adsorb(o,dt){
-  const n=o.n,V=o.V;if(n.ch<1e-4||V<1)return;
-  const kk=(o.shake?ISO.k:ISO.kS)/60;let left=dt;
-  while(left>1e-9){
-    const h=Math.min(left,4);left-=h;
-    const q=n.qa/n.ch,dm=clamp((qeq(n.oa/V)-q)*(1-Math.exp(-kk*h))*n.ch,-n.qa,n.oa);
-    if(Math.abs(dm)<1e-12)break;n.qa+=dm;n.oa-=dm;o.chg=1;
-  }
-}
-/* permanganate and oxalic acid: rate = k(T) aH [MnO4-] f(ox) (c0 + [Mn2+]); with too little acid the product is brown MnO2 */
-const K70=42,C0M=2.3e-3,KOX=2e-3,EAM=70000;
-function mnRx(o,dt){
-  const n=o.n,V=o.V,mn0=n.mn,act=Math.exp(-EAM/GAS*(1/(o.T+273.15)-1/343.15));let left=dt;
-  while(left>1e-9){
-    const h=Math.min(left,.5);left-=h;
-    const H=n.h/V,ox=n.oa/V;
-    if(n.mn>1e-10&&n.oa>1e-9){
-      const Hr=H+.35*ox,lam=K70*act*(Hr/(Hr+.03))*(ox/(ox+KOX))*(C0M+n.m2/V),phi=clamp(1-Hr/.12,0,1),use=(1-phi)*2.5+phi*1.5;   /* oxalic acid itself supplies a little H+ */
-      let dm=n.mn*(1-Math.exp(-lam*h));if(dm*use>n.oa)dm=n.oa/use;
-      n.mn-=dm;n.oa-=dm*use;n.m2+=dm*(1-phi);n.mo2+=dm*phi;n.h=Math.max(0,n.h-3*dm*(1-phi));o.chg=1;
+   Methyl red in water: HMR (neutral zwitterion, red) <=> H+ + MR- (yellow), Ka = a(H+) g[MR-]/[HMR]; pKa about 5.0 at room temperature.
+   Every vessel keeps amounts in mmol: mr total dye, hcl HCl, na Na+, ac total acetate+acetic acid, and in mL: et pure ethanol, b4 / b7 pH 4.00 / 7.00 standard buffers.
+   The pH comes from the charge balance with Davies activity coefficients, and the absorbance from the two bands below. Volume V in mL. */
+const NK=['mr','hcl','na','ac','et','b4','b7'];
+const emptyN=()=>({mr:0,hcl:0,na:0,ac:0,et:0,b4:0,b7:0});
+const initS=o=>{o.V=0;o.n=emptyN();o.T=AMB};
+const MWMR=269.30,PKW=13.93,PKAC=4.757;
+const STK={
+  mr:{n:{mr:2/MWMR,et:.57}},        /* 1 g in 300 mL of 95 % ethanol made up to 500 mL: 2 g/L, 57 % ethanol */
+  et:{n:{et:.95}},w:{n:{}},hcl:{n:{hcl:1}},na:{n:{na:1,ac:1}},hoac:{n:{ac:1}},p4:{n:{b4:1}},p7:{n:{b7:1}}
+};
+const C_NOM=4/100*(2/MWMR)*10/100;                           /* the nominal total dye concentration of solution A, mol/L = 2.97e-5 */
+const nuOf=l=>1e4/l;
+function band(v,a,n0,sl,sh){const d=v-n0,s=d<0?sl:sh;return a*Math.exp(-.5*d*d/(s*s))}   /* a band in wavenumber (1000 cm-1), a little wider on the blue side */
+const epsH=l=>{const v=nuOf(l);return band(v,24000,19.15,.8,1.65)+band(v,1200,24.4,1.4,1.4)+band(v,3000,31,2,2)};     /* HMR: peak near 522 nm, e about 2.4e4 */
+const epsM=l=>{const v=nuOf(l);return band(v,19200,23.2,1.05,1.85)+band(v,3300,20,1.2,1.2)+band(v,3400,31,2,2)};      /* MR-: peak near 431 nm, e about 1.9e4 */
+function dav(I){const s=Math.sqrt(I);return Math.pow(10,-.511*(s/(1+s)-.3*I))}
+function phOf(n,V){
+  if(V<=.01)return null;
+  const cH=n.hcl/V,cNa=n.na/V,cAc=n.ac/V,cMR=n.mr/V,phi=n.et/V;
+  const std=n.b4+n.b7;
+  if(std>.5*V){const pH=(4*n.b4+7*n.b7)/std;return{pH,aH:Math.pow(10,-pH),g:1,I:.05,fM:0,cMR,cH,phi,std:1}}
+  const Ka=Math.pow(10,-(PKAC+.9*phi)),Km=Math.pow(10,-(P.pKa+.8*phi));
+  let I=cNa+cH+1e-7,pH=7,fM=0;
+  for(let it=0;it<5;it++){
+    const g=dav(I);let lo=-1,hi=15;
+    for(let k=0;k<50;k++){
+      const m=(lo+hi)/2,aH=Math.pow(10,-m),h=aH/g,oh=Math.pow(10,m-PKW)/g,ra=Ka/(aH*g),ac=cAc*ra/(1+ra),rm=Km/(aH*g),mr=cMR*rm/(1+rm);
+      if(h+cNa-cH-oh-ac-mr>0)lo=m;else hi=m;
     }
-    if(n.mo2>1e-10&&H>.12&&n.oa>1e-9){
-      const lam=.02*act*(ox/(ox+KOX)),d=Math.min(n.mo2*(1-Math.exp(-lam*h)),n.oa);
-      n.mo2-=d;n.oa-=d;n.m2+=d;n.h=Math.max(0,n.h-2*d);o.chg=1;
-    }
-    if(o.T>80&&n.h>0&&n.oa>1e-9){n.oa*=Math.exp(-2e-5*Math.exp((o.T-85)/5)*h);o.chg=1}
+    pH=(lo+hi)/2;const aH=Math.pow(10,-pH),h=aH/g,oh=Math.pow(10,pH-PKW)/g,ra=Ka/(aH*g),ac=cAc*ra/(1+ra),rm=Km/(aH*g),mr=cMR*rm/(1+rm);
+    fM=cMR>0?mr/cMR:0;I=.5*(h+cNa+cH+oh+ac+mr);
   }
-  o.fade=mn0>1e-10&&n.mn>1e-12?Math.log(mn0/n.mn)/dt:0;   /* how fast the colour is fading, per second */
+  return{pH,aH:Math.pow(10,-pH),g:dav(I),I,fM,cMR,cH,phi,std:0};
 }
-function react(o,dt){
-  if(o.V<=.01)return;
-  if(o.n.ch>1e-4)adsorb(o,dt);
-  if(o.n.mn>1e-10||o.n.mo2>1e-10||(o.T>80&&o.n.h>0&&o.n.oa>1e-9))mnRx(o,dt);else o.fade=0;
+function chemOf(o){
+  if(o.V<=.001)return null;
+  const sig=o.V.toFixed(4)+NK.map(k=>o.n[k].toFixed(6)).join('|');
+  if(o._cs!==sig){o._cs=sig;o._cc=phOf(o.n,o.V)}
+  return o._cc;
 }
-const C_WATER=hexA('#d3e8f1'),C_PINK=hexA('#e4709f'),C_PUR=hexA('#5a0b66'),C_BRN=hexA('#7a4a1e'),C_CH=hexA('#16191c');
-/* permanganate is pink when dilute and purple when strong; MnO2 is brown; charcoal makes the liquid black until it settles */
-function liqColor(V,n,o){
-  if(V<=0)return'#d3e8f1';
-  let col=C_WATER;const cm=n.mn/V;
-  if(cm>1e-9)col=mixA(col,mixA(C_PINK,C_PUR,clamp(Math.log10(cm/3e-5)/2.6,0,1)),1-Math.exp(-cm/3e-5));
-  const cb=n.mo2/V;if(cb>1e-9)col=mixA(col,C_BRN,.85*(1-Math.exp(-cb/1.5e-4)));
-  if(n.ch>1e-4){const tb=o&&o.turb!=null?o.turb:1;col=mixA(col,C_CH,.94*clamp(tb,0,1)*(1-Math.exp(-n.ch/V/.002)))}
+/* absorbance of a 1 cm cell of this vessel's solution at wavelength l (nm), versus nothing */
+function absOf(o,l){
+  const c=chemOf(o);if(!c||c.cMR<=0)return 0;
+  return P.eScale*P.purity*(epsH(l)*c.cMR*(1-c.fM)+epsM(l)*c.cMR*c.fM);
+}
+const WATERC=hexA('#d3e8f1'),CHL=[640,545,470],DEEP=[60,8,14];
+function colorFromChem(c){
+  if(!c||c.cMR<=0)return rgb(WATERC);
+  const col=WATERC.map((w,i)=>{const l=CHL[i],A=1.8*P.purity*P.eScale*c.cMR*(epsH(l)*(1-c.fM)+epsM(l)*c.fM),T=Math.pow(10,-A);return Math.max(DEEP[i],w*Math.pow(T,.5))});
   return rgb(col);
 }
+const liqColor=o=>o.rb?'#d3e8f1':colorFromChem(chemOf(o));
+/* the standard solutions' real pH, and what the electrode sees */
+const phTrue=o=>{const c=chemOf(o);return c?c.pH:null};
 
 /* ================= objects ================= */
 const objs=[],byId={};let nid=0;const layers={};
 const RB={
-  ox:{w:56,h:96,col:'#e6eef1',capc:'#b1403a',tag:['H₂C₂O₄','500 mol/m³'],vol:500},
-  w:{w:62,h:104,col:'#cde5ef',capc:'#3a3f46',tag:['Distilled','H₂O'],vol:1e9,inf:1},
-  mn:{w:56,h:96,col:'#7d2a86',capc:'#6b2d80',tag:['KMnO₄','≈ 0.1 M'],vol:500},
-  ac:{w:56,h:96,col:'#e3eef1',capc:'#d09a2a',tag:['H₂SO₄','dilute'],vol:500},
-  ch:{w:64,h:80,col:'#1b1e21',capc:'#3a3f46',tag:['Activated','charcoal'],vol:250}
+  mr:{w:56,h:96,col:'#8d1f1c',capc:'#2b2f35',tag:['Methyl red','stock','2 g/L'],vol:100},
+  et:{w:56,h:96,col:'#e3edf0',capc:'#3a3f46',tag:['Ethanol','95 %'],vol:500},
+  w:{w:62,h:104,col:'#cde5ef',capc:'#3a3f46',tag:['Deionised','water'],vol:1e9,inf:1},
+  hcl:{w:56,h:96,col:'#e6eef1',capc:'#b1403a',tag:['HCl','1.00 M'],vol:250},
+  na:{w:56,h:96,col:'#e6eef1',capc:'#2f6fa3',tag:['NaOAc','1.00 M'],vol:250},
+  hoac:{w:56,h:96,col:'#e6eef1',capc:'#d09a2a',tag:['HOAc','1.00 M'],vol:250},
+  p4:{w:52,h:80,col:'#efc9d3',capc:'#c0476a',tag:['pH 4.00','buffer'],vol:250},
+  p7:{w:52,h:80,col:'#dfeeb9',capc:'#6f9a3a',tag:['pH 7.00','buffer'],vol:250}
 };
 function mk(type,x,y,p={}){
   const o=Object.assign({id:++nid,type,x,y,ta:0,tilt:0,wob:0,dirty:1,open:false},p);
-  if(['flask','cyl','waste','pip','funnel'].includes(type))initS(o);
+  if(['vf','bk','cuv','pip','waste'].includes(type))initS(o);
   byId[o.id]=o;objs.push(o);
   o.g=document.createElementNS(NS,'g');
   o.g.setAttribute('class','obj'+(o.fixed?' fixed':'')+(o.passive?' passive':'')+(o.tap?' can':''));o.g.dataset.id=o.id;
   layers.items.appendChild(o.g);return o;
 }
-const GEO={rb:o=>o.h+(o.beaker?4:14),flask:()=>112,cyl:()=>103,pip:o=>o.L};
-const mouthH=o=>o.rb?GEO.rb(o):(GEO[o.type]?GEO[o.type](o):0);
-const HGT={flask:112,cyl:100},WID={flask:80,cyl:34,pip:26};
-const hOf=o=>o.rb?o.h:(o.L||HGT[o.type]||60),wOf=o=>o.rb?o.w:(WID[o.type]||40);
+/* glassware */
+const VF={100:{Rmax:30,Rn:6,Hb:70,Hn:38,Hr:20,Vb:92},250:{Rmax:42,Rn:7,Hb:92,Hn:34,Hr:22,Vb:243},25:{Rmax:18,Rn:5,Hb:44,Hn:30,Hr:16,Vb:21.5}};
+const VFH=c=>VF[c].Hb+VF[c].Hn+VF[c].Hr;
+const vfMax=c=>{const g=VF[c];return c+(g.Hr-4)*(c-g.Vb)/g.Hn};
+const BKH=68,BKW=56,BKPX=.62,CVH=46,CVW=16,CVCAP=3.5;
+const capOf=o=>o.type==='vf'?vfMax(o.cap):o.type==='bk'?150:o.type==='cuv'?CVCAP:o.type==='waste'?1e9:o.type==='pip'?o.set:0;
+const hOf=o=>o.rb?o.h:o.type==='vf'?VFH(o.cap):o.type==='bk'?BKH:o.type==='cuv'?CVH:o.type==='pip'?o.L:o.type==='wb'?76:60;
+const wOf=o=>o.rb?o.w:o.type==='vf'?2*VF[o.cap].Rmax:o.type==='bk'?BKW:o.type==='cuv'?CVW:o.type==='pip'?44:o.type==='wb'?64:40;
+const isCont=o=>o.type==='vf'||o.type==='bk'||o.type==='cuv';
+const mouthH=o=>o.rb?o.h+(o.beaker?4:14):o.type==='waste'?116:hOf(o);
 function place(o){
   let tr=`translate(${(o.x+(o.sx||0)).toFixed(1)} ${o.y.toFixed(1)})`;
   if(Math.abs(o.ta)>.3)tr+=` rotate(${o.ta.toFixed(1)} 0 ${-mouthH(o)})`;
@@ -249,127 +263,89 @@ function place(o){
 const gloss=(x,y,w,h,r=6)=>`<rect x="${x+3}" y="${y+4}" width="${Math.max(4,w*.22)}" height="${h-8}" rx="${r}" fill="url(#gloss)" pointer-events="none"/>`;
 const lblBox=(x,y,w,lines)=>`<rect class="lab" x="${x}" y="${y}" width="${w}" height="${lines.length*11+5}" rx="2"/>`+lines.map((t,i)=>`<text class="lt" x="${x+w/2}" y="${y+11+i*11}">${t}</text>`).join('');
 const fm=v=>v<10?v.toFixed(2):v.toFixed(1);
+const STKCOL={mr:'#8d1f1c'};
 function drawRB(o){
   const w=o.w,h=o.h,nw=Math.max(18,w*.42),lv=o.inf?.82:clamp(o.vol/(o.vol0||500),0,1)*.86,lh=lv*(h-8);
   let s=`<rect class="hit" x="${-w/2-8}" y="${-h-30}" width="${w+16}" height="${h+32}"/><ellipse class="shd" cx="0" cy="1" rx="${w*.55}" ry="4"/>`;
   if(lh>.5)s+=`<rect x="${-w/2+3}" y="${-lh-2}" width="${w-6}" height="${lh}" rx="5" fill="${o.col}" opacity=".95"/>`;
   s+=`<rect class="gl" x="${-w/2}" y="${-h}" width="${w}" height="${h}" rx="10"/><rect class="gl" x="${-nw/2}" y="${-h-12}" width="${nw}" height="13"/>`;
-  s+=lblBox(-w/2+4,-h*.66,w-8,o.tag);
+  s+=lblBox(-w/2+4,-h*.7,w-8,o.tag);
   if(o.open)s+=`<g transform="translate(${w/2+14},${-h-30}) rotate(32)"><rect x="${-nw/2-2}" y="-6" width="${nw+4}" height="12" rx="3" fill="${o.capc}"/></g>`;
   else s+=`<rect x="${-nw/2-2}" y="${-h-22}" width="${nw+4}" height="11" rx="3" fill="${o.capc}"/>`;
   return s+gloss(-w/2,-h,w,h,8);
 }
-function flaskPath(w,h){const nw=w*.26,bh=h*.68;return`M${-nw/2} ${-h}H${nw/2}V${-bh}L${w/2} -2Q${w/2} 0 ${w/2-3} 0H${-w/2+3}Q${-w/2} 0 ${-w/2} -2L${-nw/2} ${-bh}Z`}
-function flaskLiq(w,h,lvl){const nw=w*.26,bh=h*.68,yl=-lvl*bh,hw=nw/2+(w/2-nw/2)*((yl+bh)/bh);return`${-hw},${yl} ${hw},${yl} ${w/2-1},-2 ${-w/2+1},-2`}
-/* exact volume-to-height for the 250 mL conical flask body (frustum): 250 mL sits at the top of the body */
-const CON={R:38,r:9.88,bh:76.16};
-const conVol=y=>{const d=CON.R-CON.r;return Math.PI*y*(CON.R*CON.R-CON.R*d*y/CON.bh+d*d*y*y/(3*CON.bh*CON.bh))};
-const CON_MAX=conVol(CON.bh);
-function conY(v){const t=clamp(v/250,0,1)*CON_MAX;let lo=0,hi=CON.bh;for(let i=0;i<40;i++){const m=(lo+hi)/2;conVol(m)>t?hi=m:lo=m}return lo}
-const CYL_PX=.92;
-const flaskLabel=o=>o.kind==='shake'?String(o.no):o.kind==='recv'?'R'+(o.idx+1):'T'+(o.idx+1);
-const tagText=t=>t==null?'':t==='ox'?'oxalic':t==='mix'?'mixed':'F'+t;
-function drawFlask(o){
-  const w=76,h=112,y=conY(o.V);
-  let s=`<rect class="hit" x="-44" y="-132" width="88" height="136"/><ellipse class="shd" cx="0" cy="1" rx="44" ry="4"/>`;
-  if(o.V>.005){
-    s+=`<polygon points="${flaskLiq(w,h,Math.max(y/CON.bh,.02))}" fill="${liqColor(o.V,o.n,o)}" opacity=".96"/>`;
-    if(o.T>=66&&o.V>4){const t=performance.now()/260;for(let i=0;i<6;i++){const ph=(t+i*.37)%1,hh=3+Math.max(4,y-6)*ph,hw=(CON.r+(CON.R-CON.r)*(hh/CON.bh))*.8;s+=`<circle cx="${(Math.sin(i*2.3)*hw).toFixed(1)}" cy="${-hh.toFixed(1)}" r="${1.4+(i%3)*.6}" fill="#fff" opacity="${(.8*(1-ph)).toFixed(2)}"/>`}}
+/* volumetric flask: a pear-shaped bulb and a long neck with the calibration ring. Volume up to the shoulder is the exact integral of the drawn bulb. */
+const vfR=(g,t)=>{const f=t<.07?Math.sqrt(Math.max(0,1-((.07-t)/.07)**2)):1;return g.Rn+(g.Rmax-g.Rn)*Math.sqrt(Math.max(0,1-((t-.36)/.64)**2))*f};
+const VFT={};
+function vfTab(c){
+  if(VFT[c])return VFT[c];const g=VF[c],N=120,pts=[];let cum=0;
+  for(let i=0;i<=N;i++){const t=i/N,r=vfR(g,t);if(i)cum+=Math.PI*((r*r+pts[i-1].r*pts[i-1].r)/2)*(g.Hb/N);pts.push({y:t*g.Hb,r,c:cum})}
+  const k=g.Vb/cum;pts.forEach(p=>p.V=p.c*k);return VFT[c]=pts;
+}
+function vfY(c,V){
+  const g=VF[c],T=vfTab(c);if(V<=0)return 0;if(V>=g.Vb)return g.Hb+(V-g.Vb)/(c-g.Vb)*g.Hn;
+  let lo=0,hi=T.length-1;while(hi-lo>1){const m=(lo+hi)>>1;T[m].V<V?lo=m:hi=m}
+  return lerp(T[lo].y,T[hi].y,(V-T[lo].V)/(T[hi].V-T[lo].V||1));
+}
+function drawVF(o){
+  const g=VF[o.cap],T=vfTab(o.cap),H=VFH(o.cap),yL=o.V>.001?vfY(o.cap,o.V):0,pt=p=>`${p[0].toFixed(1)} ${p[1].toFixed(1)}`;
+  let s=`<rect class="hit" x="${-g.Rmax-6}" y="${-H-20}" width="${2*g.Rmax+12}" height="${H+24}"/><ellipse class="shd" cx="0" cy="1" rx="${g.Rmax*.85}" ry="4"/>`;
+  if(yL>0){
+    const A=[];for(const p of T){if(p.y<=yL)A.push(p);else break}
+    let rL=g.Rn;if(yL<g.Hb&&A.length<T.length){const a=T[A.length-1],b=T[A.length];rL=lerp(a.r,b.r,(yL-a.y)/(b.y-a.y))}
+    const poly=[...A.map(p=>[-p.r,-p.y]),[-rL,-yL],[rL,-yL],...A.map(p=>[p.r,-p.y]).reverse()];
+    s+=`<polygon points="${poly.map(p=>pt(p)).join(' ')}" fill="${liqColor(o)}" opacity=".96"/>`;
   }
-  if(o.n.ch>.02){const hh=Math.min(11,2+o.n.ch*2.4);s+=`<path d="M${-w/2+1} -2Q${-w/2+4} ${-hh-2} -14 ${-hh}Q0 ${-hh-3} 14 ${-hh}Q${w/2-4} ${-hh-2} ${w/2-1} -2Z" fill="#15181b" opacity=".96"/>`}
-  s+=`<path class="gl" d="${flaskPath(w,h)}"/>`;
-  [50,100,150,200,250].forEach(v=>{const yy=-conY(v),hw=CON.R-(CON.R-CON.r)*(-yy)/CON.bh;s+=`<path d="M${-hw+2} ${yy}h8" stroke="var(--glassline)" stroke-width="1.2"/>`+(v%100===50||v===250?`<text class="rd" x="${-hw+13}" y="${yy+3}" style="font-size:7.5px;opacity:.7">${v}</text>`:'')});
-  s+=`<rect class="lab" x="-17" y="-50" width="34" height="${o.tag!=null&&o.kind!=='shake'?30:22}" rx="2"/><text class="lt" x="0" y="-33" style="font-size:${o.kind==='shake'?17:13}px;font-weight:700">${flaskLabel(o)}</text>`;
-  if(o.tag!=null&&o.kind!=='shake')s+=`<text class="lt" x="0" y="-24" style="font-size:8.5px;font-weight:600">${tagText(o.tag)}</text>`;
-  if(o.stop)s+=`<path d="M-9.5 -124L9.5 -124L7.5 -108L-7.5 -108Z" fill="#6b3a26"/><rect x="-11.5" y="-127" width="23" height="5" rx="2.5" fill="#85493158" stroke="#4d2a1b"/>`;
-  return s+gloss(-w/2,-h,w,h,10);
+  const L=T.map(p=>[-p.r,-p.y]),R=T.map(p=>[p.r,-p.y]).reverse();
+  s+=`<path class="gl" d="M${L.map(pt).join('L')}L${-g.Rn} ${-H}L${g.Rn} ${-H}L${R.map(pt).join('L')}Z"/><path class="gl" d="M${-g.Rn-2.5} ${-H}H${g.Rn+2.5}" stroke-width="2.6"/>`;
+  const ym=-(g.Hb+g.Hn);
+  s+=`<path d="M${-g.Rn-5} ${ym}H${g.Rn+5}" stroke="var(--ink)" stroke-width="1.5"/><text class="rd" x="${g.Rn+8}" y="${ym+3}" style="font-size:8px;opacity:.8">${o.cap}</text>`;
+  const ly=-g.Hb*.48,lw=Math.min(15,g.Rmax*.62);
+  s+=`<rect class="lab" x="${-lw}" y="${ly-12}" width="${2*lw}" height="${o.lab?30:24}" rx="2"/><text class="lt" x="0" y="${ly+3}" style="font-size:${g.Rmax>25?14:11}px;font-weight:700">${o.no}</text><text class="lt" x="0" y="${ly+12}" style="font-size:7.5px;font-weight:600">${o.cap} mL</text>`+(o.lab?`<text class="lt" x="0" y="${ly+20}" style="font-size:7.5px;font-weight:700;fill:var(--accent)">${o.lab}</text>`:'');
+  if(o.stop)s+=`<path d="M${-g.Rn+1} ${-H-1}L${g.Rn-1} ${-H-1}L${g.Rn-2.5} ${-H-10}L${-g.Rn+2.5} ${-H-10}Z" fill="#8fb0bd"/><rect x="${-g.Rn-3.5}" y="${-H-15}" width="${2*g.Rn+7}" height="6" rx="3" fill="#a9c6d1" stroke="#6b94a4"/>`;
+  return s+gloss(-g.Rmax,-g.Hb,g.Rmax*2,g.Hb,10);
 }
-function drawCyl(o){
-  const h=100,lh=o.V*CYL_PX;
-  let s=`<rect class="hit" x="-24" y="-128" width="48" height="132"/><ellipse class="shd" cx="0" cy="1" rx="18" ry="3"/>`;
-  if(o.V>.005)s+=`<rect x="-8" y="${-lh-3}" width="16" height="${lh}" fill="${liqColor(o.V,o.n,o)}" opacity=".94"/>`;
-  s+=`<rect class="gl" x="-10" y="${-h-3}" width="20" height="${h+3}" rx="2"/><ellipse class="gl" cx="0" cy="-1" rx="17" ry="3.5"/>`;
-  for(let v=10;v<=100;v+=10){const y=-v*CYL_PX-3;s+=`<path d="M1 ${y}H10" stroke="var(--glassline)" stroke-width="1"/><text class="rd" x="-13" y="${y+3}" text-anchor="end" style="font-size:7.5px;opacity:.75">${v}</text>`}
-  for(let v=5;v<100;v+=10){const y=-v*CYL_PX-3;s+=`<path d="M6 ${y}H10" stroke="var(--glassline)" stroke-width="1"/>`}
-  if(o.V>0)s+=`<text class="rd" x="14" y="${-lh-2}" style="font-size:11px">${o.V.toFixed(1)}</text>`;
-  return s+gloss(-10,-h-3,20,h,3);
+function drawBK(o){
+  const lh=clamp(o.V*BKPX,0,BKH-4);
+  let s=`<rect class="hit" x="-34" y="${-BKH-16}" width="68" height="${BKH+20}"/><ellipse class="shd" cx="0" cy="1" rx="30" ry="4"/>`;
+  if(o.V>.005)s+=`<rect x="-26" y="${-lh-1.5}" width="52" height="${lh}" rx="3" fill="${liqColor(o)}" opacity=".96"/>`;
+  s+=`<path class="gl" d="M-30 ${-BKH-3}L-28 ${-BKH}L-28 -2Q-28 0 -25 0H25Q28 0 28 -2L28 ${-BKH}L33 ${-BKH-4}"/><path class="gl" d="M-29 ${-BKH}H29" stroke-width="2"/>`;
+  [25,50,75,100].forEach(v=>{const y=-v*BKPX-1.5;s+=`<path d="M18 ${y}H27" stroke="var(--glassline)" stroke-width="1.1"/><text class="rd" x="16" y="${y+3}" text-anchor="end" style="font-size:7px;opacity:.7">${v}</text>`});
+  s+=`<rect class="lab" x="-25" y="-30" width="28" height="15" rx="2"/><text class="lt" x="-11" y="-19" style="font-size:8.5px;font-weight:700">${o.lab||'Beaker'}</text>`;
+  return s+gloss(-28,-BKH,56,BKH,5);
 }
-/* filter funnel over a receiver flask: a glass cone with a paper cone inside, the charcoal collecting at the bottom */
-const FUN={R:41,r:3,H:74,y0:-24};
-const funVol=y=>{const a=(FUN.R-FUN.r)/FUN.H,r0=FUN.r;return Math.PI*(Math.pow(r0+a*y,3)-r0*r0*r0)/(3*a)};
-function funY(v){const t=clamp(v/CAP.funnel,0,1)*funVol(FUN.H);let lo=0,hi=FUN.H;for(let i=0;i<30;i++){const m=(lo+hi)/2;funVol(m)>t?hi=m:lo=m}return lo}
-function drawFunnel(o){
-  const a=(FUN.R-FUN.r)/FUN.H,rAt=y=>FUN.r+a*y,yb=FUN.y0,ytop=yb-FUN.H;
-  let s=`<rect class="hit" x="-50" y="${ytop-6}" width="100" height="${-ytop+6}"/>`;
-  s+=`<rect x="-10" y="${yb-8}" width="20" height="7" rx="3" class="steel2" opacity=".85"/>`;
-  if(o.V>.01){const ly=funY(o.V),hw=rAt(ly);s+=`<polygon points="${-FUN.r},${yb} ${FUN.r},${yb} ${hw},${yb-ly} ${-hw},${yb-ly}" fill="${liqColor(o.V,o.n,o)}" opacity=".95"/>`}
-  if(o.n.ch>.05){const hh=Math.min(16,3+o.n.ch*3.2);s+=`<path d="M${-rAt(hh)} ${yb-hh}Q0 ${yb-hh-5} ${rAt(hh)} ${yb-hh}L${FUN.r} ${yb}H${-FUN.r}Z" fill="#14171a"/>`}
-  s+=`<path d="M${-FUN.R+7} ${ytop+3}L${-FUN.r-1.5} ${yb}M${FUN.R-7} ${ytop+3}L${FUN.r+1.5} ${yb}" stroke="#f5f1e6" stroke-width="3.4" fill="none" opacity=".85"/>`;
-  s+=`<path class="gl" d="M${-FUN.R} ${ytop}L${-FUN.r} ${yb}V${-1}H${FUN.r}V${yb}L${FUN.R} ${ytop}Z"/><path class="gl" d="M${-FUN.R-2} ${ytop}H${FUN.R+2}" stroke-width="2.5"/>`;
-  s+=`<ellipse cx="0" cy="${yb-20}" rx="${rAt(20)+4}" ry="4" fill="none" stroke="var(--steel2)" stroke-width="3"/>`;
-  s+=`<path d="M${-FUN.R+8} ${ytop+8}L${-FUN.r-3} ${yb-3}" stroke="url(#gloss)" stroke-width="5" opacity=".6" fill="none"/>`;
-  return s;
+function drawCUV(o){
+  const lh=clamp(o.V/CVCAP*38,0,38);
+  let s=`<rect class="hit" x="-14" y="${-CVH-14}" width="28" height="${CVH+16}"/>`;
+  if(o.V>.005)s+=`<rect x="-6" y="${-lh-3}" width="12" height="${lh}" fill="${liqColor(o)}" opacity=".95"/>`;
+  s+=`<rect class="gl" x="-8" y="${-CVH}" width="16" height="${CVH}" rx="1.5"/><rect x="-8" y="${-CVH}" width="3.2" height="${CVH}" fill="#fff" opacity=".28"/><rect x="4.8" y="${-CVH}" width="3.2" height="${CVH}" fill="#fff" opacity=".28"/>`;
+  s+=`<text class="lt" x="0" y="${-CVH+10}" style="font-size:8px;font-weight:700;opacity:.8">${o.cn+1}</text><path d="M-8 ${-CVH+14}H8" stroke="var(--glassline)" stroke-width=".8" opacity=".6"/>`;
+  return s+gloss(-8,-CVH,16,CVH,2);
 }
 
-/* ---------- pipette, burette, balance, shaker, hot plate, notebook, waste ---------- */
-const SIM={t:0},BU_Y0=112,BU_PX=3;
+/* ---------- pipettors, wash bottle, waste, notebook, spectrophotometer, pH meter ---------- */
+const SIM={t:0};
 const mmss=s=>{const a=Math.max(0,Math.floor(s)),m=Math.floor(a/60),r=a-m*60;return String(m).padStart(2,'0')+':'+String(r).padStart(2,'0')};
+const TIPL=54,WB={tx:34,ty:-62};
+const tipOf=p=>p.type==='wb'?{x:p.x+WB.tx,y:p.y+WB.ty}:{x:p.x,y:p.y};
 function drawPip(o){
-  const L=o.L,f=o.V,ppm=(L-30)/o.vol;
-  let s=`<rect class="hit" x="-12" y="${-L-18}" width="24" height="${L+22}"/>`;
-  if(f>.001){const c=liqColor(f,o.n,o),yt=-8-ppm*f;
-    s+=`<rect x="-2.6" y="${yt}" width="5.2" height="${Math.max(0,-yt-5)}" fill="${c}" opacity=".95"/><path d="M-2.6 -5L0 1L2.6 -5Z" fill="${c}"/><text class="rd" x="8" y="${yt+3}" style="font-size:9px">${f.toFixed(2)}</text>`}
-  s+=`<rect class="gl" x="-3.4" y="${-L+8}" width="6.8" height="${L-14}"/><path class="gl" d="M-3.4 -6L0 2L3.4 -6Z"/><ellipse cx="0" cy="${-L+1}" rx="6" ry="9" fill="#c0392b"/>`;
-  const ym=-8-ppm*o.vol;
-  s+=`<path d="M-6 ${ym}H6" stroke="var(--ink)" stroke-width="1.4"/><text class="rd" x="-8" y="${ym+3}" text-anchor="end" style="font-size:9px;font-weight:700">${o.vol}</text><text class="rd" x="9" y="${ym+12}" style="font-size:7px;opacity:.7">mL</text>`;
+  const L=o.L,f=o.V;
+  let s=`<rect class="hit" x="-24" y="${-L-6}" width="48" height="${L+10}"/>`;
+  if(f>.001){const c=liqColor(o),h=Math.min(1,f/o.vmax)*(TIPL-8);s+=`<rect x="-1.6" y="${-2-h}" width="3.2" height="${h}" fill="${c}" opacity=".95"/><text class="rd" x="9" y="${-TIPL/2}" style="font-size:9px">${f.toFixed(2)}</text>`}
+  s+=`<path class="gl" d="M-1.8 0L1.8 0L4.6 ${-TIPL}L-4.6 ${-TIPL}Z"/><rect x="-7" y="${-TIPL-5}" width="14" height="6" rx="2" class="steel2"/>`;
+  s+=`<rect x="-22" y="${-L+9}" width="44" height="${L-9-TIPL-5}" rx="9" fill="${o.col}" stroke="var(--steel2)" stroke-width="1.2"/><rect x="-8" y="${-L}" width="16" height="12" rx="4" fill="#2b343a"/>`;
+  s+=`<rect x="-17" y="${-L+17}" width="34" height="17" rx="3" fill="#0b1519"/><text x="0" y="${-L+30}" text-anchor="middle" style="font:600 12.5px ui-monospace,monospace;fill:#8be0a0">${o.set.toFixed(2)}</text>`;
+  const B=[[-21,0,'-1','−1'],[1,0,'1','+1'],[-21,1,'-f','−.05'],[1,1,'f','+.05']];
+  B.forEach(([x,r,v,t])=>{const y=-L+38+r*15;s+=`<g data-act="adj" data-v="${v}" style="cursor:pointer"><rect x="${x}" y="${y}" width="20" height="13" rx="3.5" fill="var(--panel)" stroke="var(--steel2)"/><text x="${x+10}" y="${y+9.7}" text-anchor="middle" style="font:700 8px var(--body);fill:var(--ink)">${t}</text><rect x="${x-2}" y="${y-1}" width="24" height="15" fill="transparent"/></g>`});
+  s+=`<text class="rd" x="0" y="${-TIPL-9}" text-anchor="middle" style="font-size:7px;opacity:.7;letter-spacing:.04em">${o.vmin}–${o.vmax} mL</text>`;
   return s;
 }
-function drawBurette(o){
-  const cx=TILEX,r=clamp(50-o.v,-1.5,50),ty=BU_Y0+r*BU_PX,yb=BU_Y0+50*BU_PX;
-  let s=`<rect class="steel2" x="${cx-128}" y="96" width="8" height="338"/><rect class="steel2" x="${cx-140}" y="426" width="270" height="14" rx="4"/>`+
-  `<rect class="steel" x="${cx-132}" y="150" width="16" height="14" rx="2"/><rect class="steel2" x="${cx-116}" y="154" width="100" height="5"/><rect class="steel" x="${cx-24}" y="148" width="36" height="18" rx="3"/>`;
-  if(o.v>0)s+=`<rect x="${cx-7}" y="${ty}" width="14" height="${yb-ty}" fill="${liqColor(1,{mn:CMN,mo2:0,ch:0},null)}" opacity=".96"/><path d="M${cx-7} ${ty}Q${cx} ${ty+3} ${cx+7} ${ty}" fill="none" stroke="#c9a6d0" stroke-width="1.2"/>`;
-  s+=`<rect class="gl" x="${cx-9}" y="104" width="18" height="${yb-104}" rx="2"/><path class="gl" d="M${cx-24} 88H${cx+24}L${cx+9} 106H${cx-9}Z"/>`;
-  for(let i=0;i<=50;i++){const y=BU_Y0+i*BU_PX,l=i%10===0?9:(i%5===0?6:3.5);s+=`<path d="M${cx+9} ${y}H${cx+9-l}" stroke="var(--glassline)" stroke-width="${i%10?.9:1.3}"/>`;if(i%10===0)s+=`<text class="rd" x="${cx+13}" y="${y+3}" style="font-size:8.5px;opacity:.8">${i}</text>`}
-  s+=`<rect x="${cx-14}" y="${yb+2}" width="28" height="7" rx="2" fill="var(--accent)"/><path class="gl" d="M${cx-4} ${yb+9}H${cx+4}L${cx+1.5} ${yb+24}H${cx-1.5}Z"/>`+
-  `<g data-act="tap" style="cursor:pointer"><circle cx="${cx}" cy="${yb+5}" r="22" fill="transparent"/><rect x="${cx+12}" y="${yb+2}" width="26" height="6" rx="3" fill="var(--accent)"/></g>`;
-  const rd=Math.round(clamp(50-o.v,0,50)*20)/20;
-  s+=`<rect x="${cx+36}" y="190" width="62" height="24" rx="5" fill="#0b1519"/><text x="${cx+67}" y="207" text-anchor="middle" style="font:600 13px ui-monospace,monospace;fill:#8be0a0">${rd.toFixed(2)}</text>`;
-  return s;
-}
-const gross=o=>o.m0+(o.stop?6.2:0)+o.V+o.n.ch;
-const panFlask=()=>objs.find(o=>o.type==='flask'&&!isDrag(o)&&Math.abs(o.x-BALX)<8&&Math.abs(o.y-PANY)<8);
-const netRead=()=>{const f=panFlask();return(f?gross(f):0)-balO.tare};
-function drawBalance(o){
-  const rd=o.rd,txt=(rd<0?'-':'')+Math.abs(rd).toFixed(3)+' g';
-  let s=`<rect class="steel" x="-80" y="-44" width="160" height="44" rx="8"/><rect class="steel2" x="-5" y="-47" width="10" height="4"/><rect class="steel" x="-54" y="-52" width="108" height="6" rx="3"/>`;
-  s+=`<rect x="-72" y="-36" width="86" height="26" rx="4" fill="#0b1519"/><text x="-29" y="-17.5" text-anchor="middle" style="font:600 15px ui-monospace,monospace;fill:#8be0a0">${txt}</text>`;
-  s+=`<g data-act="tare" style="cursor:pointer"><rect x="20" y="-36" width="34" height="26" rx="6" class="steel2"/><text x="37" y="-19" text-anchor="middle" style="font:700 9.5px var(--body);fill:#fff;letter-spacing:.06em">TARE</text><rect x="16" y="-40" width="42" height="34" fill="transparent"/></g>`;
-  s+=`<g data-act="brec" style="cursor:pointer"><circle cx="67" cy="-23" r="11" fill="var(--accent)"/><path d="M61 -23l4.5 5 8-9.5" fill="none" stroke="var(--accent-ink)" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><circle cx="67" cy="-23" r="17" fill="transparent"/></g>`;
-  return s;
-}
-function drawShaker(o){
-  const x0=SHK.x0,x1=SHK.x1,on=o.on;
-  let s=`<rect class="steel" x="${x0}" y="-26" width="${x1-x0}" height="26" rx="6"/>`;
-  s+=`<g transform="translate(${o.dx.toFixed(1)} 0)"><rect class="steel2" x="${x0+10}" y="-36" width="${x1-x0-20}" height="10" rx="3"/>`+SHK.slots.map(sx=>`<rect x="${sx-42}" y="-38.5" width="84" height="3" rx="1.5" fill="var(--steel)"/>`).join('')+`</g>`;
-  s+=`<rect x="${x0+14}" y="-22" width="86" height="17" rx="4" fill="#0b1519"/><text x="${x0+57}" y="-9" text-anchor="middle" style="font:600 12.5px ui-monospace,monospace;fill:${on?'#8be0a0':'#7fa79a'}">${mmss(o.t)}</text>`;
-  s+=`<g data-act="shkgo" style="cursor:pointer"><circle cx="${x0+124}" cy="-13" r="9" fill="${on?'#1f6b3d':'#2e9e5b'}"/><path d="M${x0+121} -18L${x0+130} -13L${x0+121} -8Z" fill="#fff"/><circle cx="${x0+124}" cy="-13" r="15" fill="transparent"/></g>`;
-  s+=`<g data-act="shkstop" style="cursor:pointer"><circle cx="${x0+152}" cy="-13" r="9" fill="#d1453b"/><rect x="${x0+148}" y="-17" width="8" height="8" fill="#fff"/><circle cx="${x0+152}" cy="-13" r="15" fill="transparent"/></g>`;
-  s+=`<circle cx="${x0+178}" cy="-13" r="4" fill="${on?'#46d37a':'#46524f'}"/><text x="${x1-14}" y="-9" text-anchor="end" style="fill:var(--ink);font:700 9px var(--body);letter-spacing:.2em;opacity:.55">SHAKER</text>`;
-  return s;
-}
-const LVL=['OFF','LOW','MED','HIGH'];
-function drawPlate(o){
-  const heat=clamp((o.Tp-AMB)/110,0,1),top=rgb(mixA(hexA('#8e9aa1'),hexA('#e4572e'),heat));
-  let s=`<rect class="steel" x="-72" y="-30" width="144" height="30" rx="6"/><rect x="-68" y="-36" width="136" height="7" rx="3" fill="${top}"/>`;
-  if(heat>.25)s+=`<rect x="-68" y="-39" width="136" height="3" rx="1.5" fill="#ff8a4d" opacity="${(heat*.7).toFixed(2)}"/>`;
-  s+=`<circle cx="-52" cy="-14" r="4" fill="${o.lvl?'#ff6a3d':'#46524f'}"/><text x="-14" y="-10" text-anchor="middle" style="fill:var(--ink);font:700 10px var(--body);letter-spacing:.12em">${LVL[o.lvl]}</text>`;
-  s+=`<g data-act="plvl" style="cursor:pointer"><circle cx="46" cy="-14" r="11" class="steel2"/><path d="M46 -14L${(46+9*Math.sin((o.lvl*80-120)*Math.PI/180)).toFixed(1)} ${(-14-9*Math.cos((o.lvl*80-120)*Math.PI/180)).toFixed(1)}" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/><circle cx="46" cy="-14" r="17" fill="transparent"/></g>`;
-  return s;
-}
-function drawBook(){
-  return`<g transform="translate(${BOOKX-742} 0)"><rect class="hit" x="702" y="396" width="80" height="44"/><path d="M706 438L742 426V402L706 410Z" fill="var(--board)" stroke="var(--steel2)" stroke-width="1.5"/><path d="M778 438L742 426V402L778 410Z" fill="var(--board)" stroke="var(--steel2)" stroke-width="1.5"/>`+
-  `<path d="M714 414L734 408M714 421L734 415M714 428L734 422M750 408L770 414M750 415L770 421" stroke="var(--steel)" stroke-width="1.3"/><path d="M756 402v-8l5 4 5-4v10" fill="var(--accent)"/></g>`;
+function drawWB(o){
+  let s=`<rect class="hit" x="-26" y="-92" width="${WB.tx+34}" height="96"/><ellipse class="shd" cx="0" cy="1" rx="22" ry="4"/>`;
+  s+=`<rect x="-19" y="-58" width="38" height="58" rx="11" fill="#e8f3f7" stroke="var(--glassline)" stroke-width="1.5"/><rect x="-16" y="-34" width="32" height="30" rx="8" fill="#cde5ef" opacity=".9"/>`;
+  s+=`<rect x="-10" y="-64" width="20" height="8" rx="2" fill="#2f6fa3"/><path d="M0 -64V-76Q0 -84 9 -84L${WB.tx-2} ${WB.ty-4}L${WB.tx} ${WB.ty}" fill="none" stroke="#2f6fa3" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round"/>`;
+  s+=`<rect class="lab" x="-13" y="-52" width="26" height="14" rx="2"/><text class="lt" x="0" y="-42" style="font-size:8px">DI water</text>`;
+  return s+gloss(-19,-58,38,58,10);
 }
 function drawWaste(o){
   const lh=Math.min(90,o.V*.4);
@@ -379,67 +355,120 @@ function drawWaste(o){
   s+=lblBox(-26,-50,52,['AQUEOUS','WASTE']);
   return s+gloss(-32,-104,64,104,10);
 }
-const DRAW={rb:drawRB,flask:drawFlask,cyl:drawCyl,pip:drawPip,book:drawBook,waste:drawWaste,burette:drawBurette,balance:drawBalance,shaker:drawShaker,plate:drawPlate,funnel:drawFunnel};
+function drawBook(){
+  return`<g transform="translate(${BOOKX-742} 0)"><rect class="hit" x="702" y="396" width="80" height="44"/><path d="M706 438L742 426V402L706 410Z" fill="var(--board)" stroke="var(--steel2)" stroke-width="1.5"/><path d="M778 438L742 426V402L778 410Z" fill="var(--board)" stroke="var(--steel2)" stroke-width="1.5"/>`+
+  `<path d="M714 414L734 408M714 421L734 415M714 428L734 422M750 408L770 414M750 415L770 421" stroke="var(--steel)" stroke-width="1.3"/><path d="M756 402v-8l5 4 5-4v10" fill="var(--accent)"/></g>`;
+}
+
+/* --- the spectrophotometer: a monitor with the reading and a spectrum, a two-cell bay (reference, sample) and a front panel --- */
+const SPL={x0:2112,x1:2356,y0:246,y1:318,l0:350,l1:600};
+const SPX=l=>SPL.x0+(l-SPL.l0)/(SPL.l1-SPL.l0)*(SPL.x1-SPL.x0),SPY=(A,ym)=>SPL.y1-clamp(A/ym,-.05,1.02)*(SPL.y1-SPL.y0);
+const SPB=[['-50','−50',2113],['-10','−10',2154],['-1','−1',2195],['1','+1',2236],['10','+10',2277],['50','+50',2318]];
+function drawSpec(o){
+  const S=o.S,ym=S.ymax;
+  let s=`<rect class="steel" x="${SP.x0}" y="350" width="${SP.x1-SP.x0}" height="90" rx="8"/><rect x="2086" y="172" width="296" height="182" rx="12" fill="#1f2d34" stroke="var(--steel2)" stroke-width="2"/><rect x="2098" y="184" width="272" height="158" rx="5" fill="#07130f"/>`;
+  s+=`<rect x="2388" y="320" width="132" height="32" rx="6" fill="#25343b"/><rect x="2394" y="327" width="120" height="23" rx="4" fill="#0d1519"/>`;
+  s+=`<text class="rd" x="${SP.wR}" y="363" text-anchor="middle" style="font-size:7.5px;font-weight:700;letter-spacing:.1em;fill:var(--ink);opacity:.7">REF</text><text class="rd" x="${SP.wS}" y="363" text-anchor="middle" style="font-size:7.5px;font-weight:700;letter-spacing:.1em;fill:var(--ink);opacity:.7">SAMPLE</text>`;
+  const txt=S.valid?(S.A<0?'−':'')+Math.abs(S.A).toFixed(3):'– – –';
+  s+=`<text x="2108" y="214" style="font:700 27px ui-monospace,monospace;fill:${S.valid?'#8be0a0':'#4f7a69'}">${txt}</text><text x="2216" y="212" style="font:600 10px ui-monospace,monospace;fill:#6fae92">A</text>`;
+  s+=`<text x="2362" y="208" text-anchor="end" style="font:700 15px ui-monospace,monospace;fill:#e6f6ee">${S.lam} nm</text>`;
+  s+=`<text x="2108" y="232" style="font:600 9.5px ui-monospace,monospace;fill:${S.warn?'#ffcf70':'#6fae92'}">${S.msg}</text>`;
+  /* the plot */
+  s+=`<path d="M${SPL.x0} ${SPL.y0}V${SPL.y1}H${SPL.x1}" stroke="#2f5b4b" fill="none"/>`;
+  for(let l=350;l<=600;l+=50){const x=SPX(l);s+=`<path d="M${x} ${SPL.y0}V${SPL.y1}" stroke="#16342a" stroke-width=".8"/><text x="${x}" y="${SPL.y1+11}" text-anchor="middle" style="font:500 7.5px ui-monospace,monospace;fill:#6fae92">${l}</text>`}
+  for(let a=0;a<=ym+1e-9;a+=ym<=1.2?.25:.5){const y=SPY(a,ym);s+=`<path d="M${SPL.x0} ${y}H${SPL.x1}" stroke="#16342a" stroke-width=".8"/><text x="${SPL.x0-2}" y="${y+2.5}" text-anchor="end" style="font:500 7px ui-monospace,monospace;fill:#6fae92">${a%1?a.toFixed(2).replace(/0$/,''):a}</text>`}
+  if(S.trace&&S.trace.length>1)s+=`<path d="M${S.trace.map(p=>SPX(p[0]).toFixed(1)+' '+SPY(p[1],ym).toFixed(1)).join('L')}" fill="none" stroke="${S.tcol||'#8be0a0'}" stroke-width="1.8" stroke-linejoin="round"/>`;
+  if(S.lam>=SPL.l0&&S.lam<=SPL.l1){const x=SPX(S.lam);s+=`<path d="M${x} ${SPL.y0}V${SPL.y1}" stroke="#fff" stroke-width="1" opacity=".55" stroke-dasharray="3 3"/>`;if(S.valid)s+=`<circle cx="${x}" cy="${SPY(S.A,ym)}" r="3.2" fill="#ffd166"/>`}
+  s+=`<g data-act="lamb" style="cursor:ew-resize"><rect x="${SPL.x0-4}" y="${SPL.y0-6}" width="${SPL.x1-SPL.x0+8}" height="${SPL.y1-SPL.y0+16}" fill="transparent"/></g>`;
+  /* front panel */
+  SPB.forEach(([v,t,x])=>{s+=`<g data-act="lam" data-v="${v}" style="cursor:pointer"><rect x="${x-18}" y="364" width="36" height="26" rx="6" class="steel2"/><text x="${x}" y="381" text-anchor="middle" style="font:700 11.5px var(--body);fill:#fff">${t}</text><rect x="${x-20}" y="360" width="40" height="34" fill="transparent"/></g>`});
+  s+=`<g data-act="base" style="cursor:pointer"><rect x="2342" y="364" width="64" height="26" rx="6" fill="${S.base?'#2e6b4c':'var(--accent)'}"/><text x="2374" y="381" text-anchor="middle" style="font:700 8.8px var(--body);fill:#fff;letter-spacing:.06em">BASELINE</text><rect x="2340" y="360" width="68" height="34" fill="transparent"/></g>`;
+  s+=`<g data-act="scan" style="cursor:pointer"><rect x="2412" y="364" width="46" height="26" rx="6" fill="${S.scan?'#c98a1b':'var(--accent)'}"/><text x="2435" y="381" text-anchor="middle" style="font:700 10px var(--body);fill:#fff;letter-spacing:.06em">${S.scan?'STOP':'SCAN'}</text><rect x="2410" y="360" width="50" height="34" fill="transparent"/></g>`;
+  s+=`<g data-act="srec" style="cursor:pointer"><circle cx="2492" cy="377" r="14" fill="var(--accent)"/><path d="M2485 377l5 5.5 9-10.5" fill="none" stroke="var(--accent-ink)" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/><circle cx="2492" cy="377" r="19" fill="transparent"/></g>`;
+  s+=`<circle cx="2098" cy="420" r="4.2" fill="${S.warm?'#e6a23c':'#46d37a'}"/><text x="2108" y="423.5" style="fill:var(--ink);font:700 8.5px var(--body);letter-spacing:.14em;opacity:.7">${S.warm?'LAMP WARMING '+mmss(Math.max(0,600-SIM.t)):'LAMP READY'}</text>`;
+  s+=`<text x="2506" y="424" text-anchor="end" style="fill:var(--ink);font:700 8.5px var(--body);letter-spacing:.2em;opacity:.55">UV-VIS</text>`;
+  return s;
+}
+/* --- the pH meter and its stand --- */
+const PHY={up:322,down:416};
+function drawPH(o){
+  const S=o.S,tip=S.up?PHY.up:PHY.down;
+  let s=`<rect class="steel" x="${PHM.x0}" y="292" width="${PHM.x1-PHM.x0}" height="148" rx="9"/><rect x="${PHM.x0+9}" y="302" width="${PHM.x1-PHM.x0-18}" height="62" rx="5" fill="#07130f"/>`;
+  s+=`<text x="${PHM.x0+16}" y="338" style="font:700 30px ui-monospace,monospace;fill:${S.shown!=null?'#8be0a0':'#4f7a69'}">${S.shown!=null?S.shown.toFixed(2):'– – –'}</text><text x="${PHM.x1-16}" y="319" text-anchor="end" style="font:700 11px ui-monospace,monospace;fill:#6fae92">pH</text>`;
+  s+=`<text x="${PHM.x0+16}" y="351" style="font:600 8.5px ui-monospace,monospace;fill:${S.rdy?'#8be0a0':'#ffcf70'}">${S.shown==null?'ELECTRODE DRY':S.rdy?'READY':'SETTLING…'}</text><text x="${PHM.x1-16}" y="351" text-anchor="end" style="font:600 8.5px ui-monospace,monospace;fill:#6fae92">${S.calTxt}</text>`;
+  s+=`<g data-act="pcal" style="cursor:pointer"><rect x="${PHM.x0+12}" y="376" width="50" height="26" rx="6" fill="var(--accent)"/><text x="${PHM.x0+37}" y="393" text-anchor="middle" style="font:700 10px var(--body);fill:#fff;letter-spacing:.08em">CAL</text><rect x="${PHM.x0+8}" y="372" width="58" height="34" fill="transparent"/></g>`;
+  s+=`<g data-act="prec" style="cursor:pointer"><circle cx="${PHM.x1-34}" cy="389" r="14" fill="var(--accent)"/><path d="M${PHM.x1-41} 389l5 5.5 9-10.5" fill="none" stroke="var(--accent-ink)" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/><circle cx="${PHM.x1-34}" cy="389" r="19" fill="transparent"/></g>`;
+  s+=`<text x="${(PHM.x0+PHM.x1)/2}" y="428" text-anchor="middle" style="fill:var(--ink);font:700 8.5px var(--body);letter-spacing:.2em;opacity:.55">pH METER</text>`;
+  /* stand: pole, arm, the electrode on its lift, a cable to the meter */
+  s+=`<rect class="steel2" x="${POLEX-6}" y="120" width="12" height="320" rx="3"/><rect class="steel2" x="${POLEX-34}" y="432" width="${PHX-POLEX+80}" height="8" rx="3"/><rect class="steel2" x="${POLEX}" y="150" width="${PHX-POLEX+10}" height="9" rx="3"/>`;
+  s+=`<rect x="${PHX-46}" y="436" width="92" height="5" rx="1" fill="#f3f6f7" stroke="var(--steel2)"/>`;
+  s+=`<path d="M${PHX+3} 168C${PHX+40} 200 ${PHM.x1+36} 260 ${PHM.x1} 330" fill="none" stroke="#2b343a" stroke-width="2.4" opacity=".75"/>`;
+  s+=`<g data-act="eup" style="cursor:pointer"><rect x="${PHX-4.5}" y="156" width="9" height="${tip-166}" rx="3" fill="#cfe2ea" stroke="var(--glassline)"/><rect x="${PHX-7}" y="150" width="14" height="14" rx="3" fill="#2b343a"/><ellipse cx="${PHX}" cy="${tip-5}" rx="5.4" ry="7.5" fill="#dff1f6" stroke="var(--glassline)"/><rect x="${PHX-20}" y="150" width="40" height="${tip-134}" fill="transparent"/></g>`;
+  s+=`<text x="${PHX+16}" y="${S.up?200:240}" style="fill:var(--ink);font:600 8.5px var(--body);opacity:.7">${S.up?'tap: lower':'tap: lift'}</text>`;
+  return s;
+}
+const DRAW={rb:drawRB,vf:drawVF,bk:drawBK,cuv:drawCUV,pip:drawPip,wb:drawWB,book:drawBook,waste:drawWaste,spec:drawSpec,ph:drawPH};
 function redraw(o){o.g.innerHTML=(o.rb?DRAW.rb:DRAW[o.type])(o);place(o);o.dirty=0}
 
 /* ================= static background ================= */
+const boardLines=(x,y,w,title,lines,fs=12.5)=>`<rect class="board" x="${x}" y="${y}" width="${w}" height="${34+lines.length*(fs+8)}" rx="4"/><text class="bt" x="${x+14}" y="${y+22}" font-size="10.5" font-weight="700" letter-spacing="1.5">${title}</text>`+lines.map((t,i)=>`<text class="bt" x="${x+14}" y="${y+44+i*(fs+8)}" font-size="${fs}">${t}</text>`).join('');
 function bgSvg(){
   let s=`<defs><linearGradient id="gloss" x1="0" x2="1"><stop offset="0" stop-color="#fff" stop-opacity=".6"/><stop offset=".6" stop-color="#fff" stop-opacity="0"/></linearGradient>`+
   `<pattern id="tiles" width="64" height="40" patternUnits="userSpaceOnUse"><rect width="64" height="40" class="wall"/><path d="M0 0H64M0 0V40" class="tileline"/></pattern></defs>`;
   s+=`<rect width="${WORLD}" height="440" fill="url(#tiles)"/>`;
   s+=`<rect x="22" y="22" width="${SHR-30}" height="290" class="shelfback"/><rect x="16" y="10" width="${SHR-8}" height="12" rx="2" class="shelf"/><rect x="16" y="10" width="9" height="302" class="shelf"/><rect x="${SHR-17}" y="10" width="9" height="302" class="shelf"/>`+
      `<rect x="16" y="${S1}" width="${SHR-8}" height="8" class="shelf"/><rect x="16" y="${S2}" width="${SHR-8}" height="8" class="shelf"/><text class="plaque" x="${SHR/2}" y="20" style="fill:var(--label);font-size:9px">REAGENTS &amp; GLASSWARE</text>`;
-  /* the dilution table from the manual */
-  const R=[['flask',[1,2,3,4,5]],['mL oxalic acid',[50,40,30,20,10]],['mL water',[50,60,70,80,90]],['mol/m³',[250,200,150,100,50]]];
-  s+=`<rect class="board" x="762" y="26" width="336" height="136" rx="4"/><text class="bt" x="778" y="48" font-size="11" font-weight="700" letter-spacing="1.5">EXPERIMENT VIII · CHARCOAL + OXALIC ACID</text>`;
-  R.forEach(([l,v],r)=>{s+=`<text class="bt" x="778" y="${76+r*27}" font-size="${r?12.5:12}" ${r?'':'font-weight="700"'}>${l}</text>`+v.map((t,i)=>`<text class="bt" x="${918+i*40}" y="${76+r*27}" font-size="${r?15:13}" font-weight="${r?600:700}" text-anchor="middle">${t}</text>`).join('')});
-  s+=`<rect class="board" x="1190" y="64" width="360" height="56" rx="4"/><text class="bt" x="1210" y="88" font-size="11" font-weight="700" letter-spacing="1.5">SHAKE AT LEAST 20 MIN</text><text class="bt" x="1210" y="108" font-size="13">stopper on, then start</text>`;
-  s+=`<rect class="board" x="1670" y="64" width="420" height="56" rx="4"/><text class="bt" x="1690" y="88" font-size="11" font-weight="700" letter-spacing="1.5">FILTER · REJECT THE FIRST 10–20 mL</text><text class="bt" x="1690" y="108" font-size="13">paper adsorbs some oxalic acid</text>`;
-  s+=`<rect class="board" x="2130" y="40" width="156" height="104" rx="4"/><text class="bt" x="2144" y="62" font-size="11" font-weight="700" letter-spacing="1.5">TITRATE HOT</text><text class="bt" x="2144" y="84" font-size="13">dilute H₂SO₄ added</text><text class="bt" x="2144" y="104" font-size="13">warm to ≈ 70 °C</text><text class="bt" x="2144" y="124" font-size="13">until it bumps</text>`;
+  s+=boardLines(766,26,540,'EXPERIMENT IX · METHYL RED',['Standard: 4 mL stock + 50 mL ethanol → 100 mL','0.04 M NaOAc 250 mL · 0.01 M NaOAc 100 mL','0.02 M HOAc 100 mL · 0.1 M HCl 25 mL · 0.01 M HCl 100 mL','A: 10 mL standard + 10 mL 0.1 M HCl → 100 mL','B: 10 mL standard + 25 mL 0.04 M NaOAc → 100 mL','(the stock bottles are 1.00 M)'],12.5);
+  const T=[['#','std','HOAc','NaOAc'],['1','10','50','25'],['2','10','25','25'],['3','10','10','25'],['4','10','5','25']];
+  s+=`<rect class="board" x="1340" y="26" width="360" height="196" rx="4"/><text class="bt" x="1356" y="48" font-size="10.5" font-weight="700" letter-spacing="1.5">PART C · BUFFERS, EACH TO 100 mL</text><text class="bt" x="1356" y="68" font-size="11" opacity=".7">mL of standard MR, 0.02 M HOAc, 0.04 M NaOAc</text>`;
+  T.forEach((r,i)=>r.forEach((t,j)=>s+=`<text class="bt" x="${1388+j*84}" y="${96+i*28}" font-size="${i?15:11.5}" font-weight="${i?600:700}" text-anchor="middle" ${i?'':'opacity=".7"'}>${t}</text>`));
+  s+=boardLines(1760,26,300,'PART B · BEER’S LAW',['Dilute A to 0.75 · 0.50 · 0.25','with 0.01 M HCl','Dilute B the same way','with 0.01 M NaOAc'],12.5);
+  s+=boardLines(2086,26,300,'PART A · SPECTRA',['A and B versus water,','350 to 600 nm','peaks λA, λB · isosbestic point'],12.5);
+  s+=boardLines(2580,26,330,'pH METER',['Calibrate: pH 7.00, then pH 4.00','Pour at least 30 mL into a beaker','Lower the electrode into it'],12.5);
   s+=`<rect class="benchtop" x="0" y="440" width="${WORLD}" height="26"/><rect class="cab" x="0" y="466" width="${WORLD}" height="154"/><rect class="floor" x="0" y="620" width="${WORLD}" height="20"/>`;
-  for(let i=0;i<14;i++){const x=i*200;s+=`<rect class="cabline" x="${x+6}" y="472" width="188" height="28" rx="2"/><rect class="steel2" x="${x+78}" y="482" width="44" height="5" rx="2"/><rect class="cabline" x="${x+6}" y="506" width="188" height="106" rx="2"/><rect class="steel2" x="${x+92}" y="516" width="16" height="5" rx="2"/>`}
-  [['BALANCE',BALX],['SHAKER',1360],['FILTER RACK',1880],['HOT PLATE',PLX],['TITRATION',TILEX]].forEach(([t,x])=>s+=`<text class="plaque" x="${x}" y="458" style="fill:var(--label);opacity:.5;font-size:9.5px">${t}</text>`);
-  /* filter rack */
-  s+=`<rect class="steel2" x="1640" y="292" width="480" height="7" rx="2"/><rect class="steel2" x="1640" y="292" width="9" height="148"/><rect class="steel2" x="2111" y="292" width="9" height="148"/><rect class="steel2" x="1628" y="434" width="30" height="6" rx="2"/><rect class="steel2" x="2102" y="434" width="30" height="6" rx="2"/>`;
-  s+=`<rect x="${TILEX-70}" y="436" width="140" height="5" rx="1" fill="#f3f6f7" stroke="var(--steel2)"/>`;
+  for(let i=0;i<16;i++){const x=i*200;s+=`<rect class="cabline" x="${x+6}" y="472" width="188" height="28" rx="2"/><rect class="steel2" x="${x+78}" y="482" width="44" height="5" rx="2"/><rect class="cabline" x="${x+6}" y="506" width="188" height="106" rx="2"/><rect class="steel2" x="${x+92}" y="516" width="16" height="5" rx="2"/>`}
+  [['PREPARATION',1380],['SPECTROPHOTOMETER',2300],['pH METER',2640]].forEach(([t,x])=>s+=`<text class="plaque" x="${x}" y="458" style="fill:var(--label);opacity:.5;font-size:9.5px">${t}</text>`);
   return s;
 }
 const frontSvg=()=>'';
 
 /* ================= build ================= */
-let balO=null,shkO=null,plO=null,bookO=null,buO=null,firstOpen=false,firstPour=false;
+let specO=null,phO=null,bookO=null,firstOpen=false,firstPour=false;
 function mkRB(kind,x,y){return mk('rb',x,y,Object.assign({rb:kind,tap:1,vol0:RB[kind].vol},RB[kind]))}
 layers.bg=document.createElementNS(NS,'g');layers.items=document.createElementNS(NS,'g');layers.front=document.createElementNS(NS,'g');layers.fx=document.createElementNS(NS,'g');layers.fx.id='fx';
 [layers.bg,layers.items,layers.front,layers.fx].forEach(g=>svg.appendChild(g));layers.front.setAttribute('pointer-events','none');
+const newSpecState=()=>({lam:500,A:0,valid:false,msg:'NO SAMPLE CELL',warn:1,base:null,trace:[],tcol:'#8be0a0',scan:null,ymax:1,warm:1,nz:0});
+const newPhState=()=>({up:1,raw:7+P.phOff,shown:null,rdy:false,calTxt:'NO CAL',r7:null,r4:null,live:false,tgt:null});
 function buildLab(){
-  seedParams();seedStock();
+  seedParams();
   layers.bg.innerHTML=bgSvg();layers.front.innerHTML=frontSvg();layers.items.innerHTML='';layers.fx.innerHTML='';
   objs.length=0;Object.keys(byId).forEach(k=>delete byId[k]);SIM.t=0;
-  const fm0=()=>+(128+RND()*18).toFixed(3);
   bookO=mk('book',0,0,{fixed:1,tap:1});
-  balO=mk('balance',BALX,BENCH,{fixed:1,passive:1,tare:0,rd:0});
-  shkO=mk('shaker',0,BENCH,{fixed:1,passive:1,on:0,t:0,dx:0});
-  plO=mk('plate',PLX,BENCH,{fixed:1,passive:1,lvl:0,Tp:AMB});
-  buO=mk('burette',0,0,{fixed:1,v:0});
+  specO=mk('spec',0,0,{fixed:1,passive:1,S:newSpecState()});
+  phO=mk('ph',0,0,{fixed:1,passive:1,S:newPhState()});
   mk('waste',WASTEX,BENCH,{fixed:1});
-  FX.forEach((x,i)=>mk('funnel',x,STEMY,{fixed:1,idx:i}));
-  ['ox','w','mn','ac','ch'].forEach((k,i)=>mkRB(k,70+i*95,S1));
-  [0,1,2,3,4].forEach(i=>mk('flask',70+i*88,S2,{kind:'shake',no:i+1,idx:i,stop:1,m0:fm0()}));
-  [[50,132],[20,124],[10,116],[5,108]].forEach(([v,L],i)=>mk('pip',520+i*50,S2,{L,vol:v,src:null,meta:null,lock:0,still:0}));
-  [0,1,2].forEach(i=>mk('flask',90+i*100,BENCH,{kind:'titr',idx:i,m0:fm0()}));
-  [400,450].forEach(x=>mk('cyl',x,BENCH));
-  FX.forEach((x,i)=>mk('flask',x,BENCH,{kind:'recv',idx:i,m0:fm0()}));
+  ['mr','et','w','hcl','na','hoac'].forEach((k,i)=>mkRB(k,70+i*105,S1));
+  mkRB('p4',2965,BENCH);mkRB('p7',3040,BENCH);
+  mk('pip',58,S2,{L:138,vmin:1,vmax:10,set:5,col:'#dfe7ea',src:null,meta:null,lock:0,still:0});
+  mk('pip',122,S2,{L:138,vmin:5,vmax:50,set:25,col:'#cfe3d6',src:null,meta:null,lock:0,still:0});
+  mk('wb',190,S2,{still:0});
+  [0,1,2,3].forEach(i=>mk('cuv',262+i*26,S2,{cn:i}));
+  [0,1,2,3].forEach(i=>mk('bk',400+i*76,S2,{}));
+  mk('vf',990,BENCH,{cap:250,no:'250',stop:0});
+  for(let i=0;i<9;i++)mk('vf',1080+80*i,BENCH,{cap:100,no:String(i+1),stop:0});
+  for(let i=0;i<4;i++)mk('vf',1830+54*i,BENCH,{cap:25,no:'abcd'[i],stop:0});
+  specO.S.base=null;
 }
 
 /* ================= pouring ================= */
-const isCont=o=>o.type==='flask'||o.type==='cyl',BOARDS=[S1,S2],OMEGA=170;
+const BOARDS=[S1,S2],OMEGA=170;
+const EMPTYN=emptyN;
 function openingOf(t){
   switch(t.type){
-    case'flask':return{x:t.x+(t.sx||0),y:t.y-112,w:26};
-    case'cyl':return{x:t.x,y:t.y-103,w:18};
+    case'vf':return{x:t.x+(t.sx||0),y:t.y-VFH(t.cap),w:2*VF[t.cap].Rn+12};
+    case'bk':return{x:t.x,y:t.y-BKH,w:50};
+    case'cuv':return{x:t.x,y:t.y-CVH,w:12};
     case'waste':return{x:t.x,y:t.y-116,w:34};
-    case'burette':return{x:TILEX,y:88,w:44};
-    case'funnel':return{x:t.x,y:FRIM,w:76};
   }
   return null;
 }
@@ -448,35 +477,32 @@ const hasContent=o=>o.rb?(o.inf||o.vol>.01):isCont(o)&&o.V>.01;
 function canPour(s,t){
   if(t===s||!openingOf(t))return false;
   if(s.rb&&!s.open)return false;
-  if(s.type==='flask'&&s.stop)return false;
-  if(t.type==='flask'&&t.stop)return false;
-  if(s.rb==='ch')return t.type==='flask';
-  if(s.rb==='mn')return t.type==='burette';
-  if(t.type==='burette')return false;
+  if(s.type==='vf'&&s.stop)return false;
+  if(t.type==='vf'&&t.stop)return false;
   if(t.type==='waste')return!s.rb;
-  if(t.type==='funnel')return!s.rb||s.rb==='w';
   return true;
 }
-const GEOM={flask:[38,112],cyl:[10,100]},POUR_Q={ox:22,w:24,mn:22,ac:22,ch:.5,flask:24,cyl:10};
+const GEOM={vf:o=>[VF[o.cap].Rmax*.9,VFH(o.cap)],bk:()=>[28,BKH],cuv:()=>[7,CVH]},CAPN={vf:o=>o.cap,bk:()=>100,cuv:()=>CVCAP};
+const POUR_Q={mr:3,et:20,w:24,hcl:20,na:20,hoac:20,p4:20,p7:20,vf:12,bk:22,cuv:3};
 function geomOf(s){
   if(s.rb)return{r:s.w/2,H:s.h,fill:s.inf?80:s.vol,cap:s.inf?100:s.vol0,q:POUR_Q[s.rb]};
-  const D=GEOM[s.type];return{r:D[0],H:D[1],fill:s.V,cap:CAP[s.type],q:POUR_Q[s.type]};
+  const D=GEOM[s.type](s);return{r:D[0],H:D[1],fill:s.V,cap:CAPN[s.type](s),q:POUR_Q[s.type]};
 }
 /* the liquid reaches the rim when tan(theta) = (1-f)H/r; past that angle the flow grows with the head */
 const critAngle=g=>{const f=clamp(g.fill/g.cap,0,1);return Math.min(85,Math.atan(((1-f)*g.H)/g.r)*180/Math.PI)};
 function pourFlow(s){
   const g=geomOf(s),thc=critAngle(g),th=Math.abs(s.ta);
   if(Math.sign(s.ta)!==s.dir||th<=thc+1)return 0;
-  if(!s.rb&&s.V-FILM[s.type]<=.001)return 0;
+  if(!s.rb&&s.V<=.001)return 0;
   const x=clamp((th-thc)/(105-thc),0,1);
-  return g.q*Math.pow(x,.6)*Math.min(1,.2+Math.sqrt(Math.max(g.fill,0)/6));
+  return g.q*Math.pow(x,.6)*Math.min(1,.2+Math.sqrt(Math.max(g.fill,0)/(s.type==='cuv'?.6:6)));
 }
 function tiltTarget(s,r,dir){
   const thc=critAngle(geomOf(s)),my=s.y-mouthH(s),d=clamp((my-(r.y-110))/90,0,1);
   return dir*Math.min(105,thc+14+55*d);
 }
 function lipOf(s,dir,th){
-  const nw=s.rb?Math.max(18,s.w*.42):({flask:18,cyl:20}[s.type]||20),a=th*Math.PI/180;
+  const nw=s.rb?Math.max(18,s.w*.42):s.type==='vf'?2*VF[s.cap].Rn+3:s.type==='bk'?52:14,a=th*Math.PI/180;
   return{x:s.x+(s.sx||0)+dir*(nw/2)*Math.cos(a),y:s.y-mouthH(s)+(nw/2)*Math.sin(a)};
 }
 const isDrag=o=>drag&&drag.o===o;
@@ -485,7 +511,7 @@ function findTarget(s){
   for(const t of objs){
     if(t===s||isDrag(t))continue;const r=openingOf(t);if(!r)continue;
     const dx=Math.abs(mx-r.x);
-    if(dx>r.w/2+16||my>r.y+16||my<r.y-(t.type==='burette'?120:100)||dx>=bd||!canPour(s,t)||shelfBetween(mx,my,r.y))continue;
+    if(dx>r.w/2+16||my>r.y+16||my<r.y-100||dx>=bd||!canPour(s,t)||shelfBetween(mx,my,r.y))continue;
     best=t;bd=dx;
   }
   return best;
@@ -494,82 +520,57 @@ function whyNot(s){
   const mx=s.x,my=s.y-mouthH(s);
   for(const t of objs){
     if(t===s||isDrag(t))continue;const r=openingOf(t);if(!r)continue;
-    if(Math.abs(mx-r.x)>r.w/2+16||my>r.y+16||my<r.y-(t.type==='burette'?120:100))continue;
+    if(Math.abs(mx-r.x)>r.w/2+16||my>r.y+16||my<r.y-100)continue;
     if(s.rb&&!s.open)return'Tap the bottle to open it first';
-    if(s.type==='flask'&&s.stop)return'Take the stopper off first (tap the flask)';
-    if(t.type==='flask'&&t.stop)return'That flask is stoppered. Tap it to take the stopper off';
+    if(s.type==='vf'&&s.stop)return'Take the stopper off first (tap the flask)';
+    if(t.type==='vf'&&t.stop)return'That flask is stoppered. Tap it to take the stopper off';
     if(shelfBetween(mx,my,r.y))return'The shelf is in the way';
-    if(s.rb==='ch'&&t.type!=='flask')return'Charcoal goes into a flask';
-    if(s.rb==='mn'&&t.type!=='burette')return'Permanganate goes into the burette';
-    if(t.type==='burette'&&s.rb!=='mn')return'Only the permanganate goes in the burette';
-    if(t.type==='waste'&&s.rb)return'Pour from a flask into the waste, not from a stock bottle';
-    if(t.type==='funnel'&&s.rb)return'Pour into the funnel from a flask';
+    if(t.type==='waste'&&s.rb)return'Pour from a vessel into the waste, not from a stock bottle';
     if(!canPour(s,t))return'That can’t be poured in there';
-    if(!s.rb&&s.V-FILM[s.type]<=.001)return'Only a clinging film is left in there';
+    if(!s.rb&&s.V<=.001)return'It is empty';
   }
   return null;
 }
-const freeOf=t=>t.type==='waste'?1e9:t.type==='burette'?CAP.burette-t.v:CAP[t.type]-t.V;
-function resetSmp(o){o.sm=null;o.rec=0;o.thV=0;o.hinted=0;o.pinkT=0}
-/* pour out from the top: the mixture leaves in proportion (charcoal and all), except for a thin film that clings to the glass */
+const freeOf=t=>t.type==='waste'?1e9:capOf(t)-t.V;
+/* pour out from the top: the mixture leaves in proportion. A flask emptied into the waste is taken to be rinsed clean. */
 function take(s,dv){
   if(s.rb){
     const st=STK[s.rb],t=s.inf?dv:Math.min(dv,s.vol);if(t<=0)return null;if(!s.inf)s.vol-=t;
     const n=emptyN();for(const k of NK)n[k]=(st.n[k]||0)*t;
-    return{V:s.rb==='ch'?0:t,n,T:AMB,tag:st.tag!=null?st.tag:null};
+    return{V:t,n,T:AMB};
   }
-  const V=s.V,av=V-(FILM[s.type]||0);if(av<=1e-6)return null;
-  const t=Math.min(dv,av),f=t/V,n=emptyN();for(const k of NK){n[k]=s.n[k]*f;s.n[k]-=n[k]}
-  s.V=V-t;
-  if(s.V<=FILM[s.type]+.05&&s.type==='flask'){resetSmp(s);if(s.no==null)s.tag=null}
-  return{V:t,n,T:s.T,tag:s.no!=null?s.no:s.tag};
+  const V=s.V;if(V<=1e-6)return null;
+  const t=Math.min(dv,V),f=t/V,n=emptyN();for(const k of NK){n[k]=s.n[k]*f;s.n[k]-=n[k]}
+  s.V=V-t;if(s.V<1e-5){s.V=0;s.n=emptyN()}
+  return{V:t,n,T:s.T};
 }
 function give(t,c){
-  if(t.type==='burette'){t.v+=c.V;t.dirty=1;return}
-  const V0=t.V,V1=V0+c.V;
-  t.T=V1>0?(t.T*V0+c.T*c.V)/V1:c.T;t.V=V1;
+  const V1=t.V+c.V;t.T=AMB;t.V=V1;
   for(const k of NK)t.n[k]+=c.n[k]||0;
-  if(t.type!=='pip'&&t.no==null&&c.tag!=null){if(V0<.06||t.tag==null)t.tag=c.tag;else if(t.tag!==c.tag)t.tag='mix'}
-  if(c.n.ch>0)t.turb=1;
   t.dirty=1;
 }
 function moveLiquid(s,t,dv){
   dv=Math.min(dv,freeOf(t));if(dv<=1e-6)return 0;
   const c=take(s,dv);if(!c)return 0;give(t,c);s.dirty=t.dirty=1;return c.V;
 }
-/* what the notebook may know about a flask: the volumes it was given and the shaking it got, from the moment it is poured out */
-function logFlask(s){
-  const tot=s.n.oa+s.n.qa;
-  NB.fl[s.no]=Object.assign(NB.fl[s.no]||{},{c0:+(tot/s.V*1000).toFixed(2),vox:+(tot/CBOX).toFixed(2),vtot:+s.V.toFixed(2),shk:+((s.shk||0)/60).toFixed(1)});
-  s.logged=1;saveNB();
-}
-function streamColor(s){return s.rb?(s.rb==='ch'?'#1d2023':s.col):liqColor(s.V,s.n,s)}
+const streamColor=s=>s.rb?s.col:liqColor(s);
 function surfaceY(t){
   if(t.type==='waste')return t.y-(t.V>.01?Math.min(90,t.V*.4)+2:6);
-  if(t.type==='burette')return BU_Y0+clamp(50-t.v,-1.5,50)*BU_PX;
-  if(t.type==='funnel')return t.V>.01?t.y+FUN.y0-funY(t.V):t.y-2;
   if(t.V<=.01)return t.y-2;
-  if(t.type==='flask')return t.y-conY(t.V);
-  if(t.type==='cyl')return t.y-3-t.V*CYL_PX;
+  if(t.type==='vf')return t.y-vfY(t.cap,t.V);
+  if(t.type==='bk')return t.y-1.5-clamp(t.V*BKPX,0,BKH-4);
+  if(t.type==='cuv')return t.y-3-clamp(t.V/CVCAP*38,0,38);
   return t.y-2;
 }
-const streams=[],dropFx=[],fxInfo=[];
+const streams=[],fxInfo=[];
 function doPour(s,t,r,dir,dt,now){
   s.dir=dir;let Q=pourFlow(s);if(Q<=0)return;
-  Q=Math.min(Q,t.type==='burette'?25:t.type==='cyl'?12:t.type==='funnel'?30:99);
-  const lip=lipOf(s,dir,Math.abs(s.ta)),landX=clamp(lip.x+dir*clamp(Q*.35,2,14),r.x-r.w/2+3,r.x+r.w/2-3),y1=Math.max(surfaceY(t),lip.y+8),col=streamColor(s);
-  let moved=0;
-  if(t.type==='funnel'&&s.no!=null&&!s.logged)logFlask(s);
-  if(s.rb==='ch'){
-    const dm=Math.min(Q*dt,s.vol);if(dm<=1e-6)return;
-    const c=take(s,dm);if(!c)return;give(t,c);s.dirty=t.dirty=1;moved=c.n.ch;
-    streams.push({x0:lip.x,y0:lip.y,x1:landX,y1,w:2.6,col,Q:1});
-  }else{
-    if(freeOf(t)<1e-3){fxInfo.push({t,full:1});return}
-    moved=moveLiquid(s,t,Q*dt);
-    if(moved>0)streams.push({x0:lip.x,y0:lip.y,x1:landX,y1,w:clamp(1.6+Q/12,2,7),col,Q});
-  }
+  Q=Math.min(Q,t.type==='cuv'?2.2:t.type==='vf'?16:99);
+  const lip=lipOf(s,dir,Math.abs(s.ta)),landX=clamp(lip.x+dir*clamp(Q*.35,2,14),r.x-r.w/2+2,r.x+r.w/2-2),y1=Math.max(surfaceY(t),lip.y+8),col=streamColor(s);
+  if(freeOf(t)<1e-3){fxInfo.push({t,full:1});return}
+  const moved=moveLiquid(s,t,Q*dt);
   if(moved>0){
+    streams.push({x0:lip.x,y0:lip.y,x1:landX,y1,w:clamp(1.2+Q/12,1.6,7),col,Q});
     s.pouredNow=(s.pouredNow||0)+moved;fxInfo.push({t,s,full:0});
     if(!firstPour){firstPour=true;hint('')}
   }
@@ -577,37 +578,32 @@ function doPour(s,t,r,dir,dt,now){
 
 /* ================= support and collisions ================= */
 function supportY(o,x=o.x,y=o.y){
-  if(o.type==='flask'){
-    if(Math.abs(x-BALX)<46)return PANY;
-    if(Math.abs(x-TILEX)<46)return TILEY;
-    if(Math.abs(x-PLX)<46)return PLY;
-  }
+  if(o.type==='cuv'&&(Math.abs(x-SP.wR)<22||Math.abs(x-SP.wS)<22))return SP.y;
   if(x<=SHR){if(y<=S1+6)return S1;if(y<=S2+6)return S2}
   return BENCH;
 }
-/* bench stretches that cannot hold an object: notebook, balance, shaker, rack posts, hot plate, burette stand, waste bottle */
+/* bench stretches that cannot hold an object: notebook, waste, the spectrophotometer body, the pH meter and its stand */
 function keepOut(o){
-  const z=[[BOOKX-46,BOOKX+46],[1632,1656],[2104,2126],[WASTEX-46,WASTEX+46]];
-  if(o.type==='flask'){z.push([BALX-92,BALX-46],[BALX+46,BALX+92],[SHK.x0-6,SHK.x1+6],[PLX-76,PLX-46],[PLX+46,PLX+76],[TILEX-146,TILEX-62],[TILEX+62,TILEX+100])}
-  else z.push([BALX-92,BALX+92],[SHK.x0-6,SHK.x1+6],[PLX-76,PLX+76],[TILEX-146,TILEX+100]);
+  const z=[[BOOKX-46,BOOKX+46],[WASTEX-46,WASTEX+46],[SP.x0-4,SP.x1+4],[PHM.x0-6,PHM.x1+6],[POLEX-40,POLEX+34]];
+  if(o.type!=='bk')z.push([PHX-46,PHX+46]);
   return z;
 }
 function freeX(o){
   const w=wOf(o),onShelf=supportY(o)<BENCH-15&&o.x<=SHR,lo=onShelf?28+w/2:8+w/2,hi=onShelf?SHR-12-w/2:WORLD-8-w/2;
-  const others=objs.filter(p=>p!==o&&!p.fixed&&p.type!=='pip'&&!isDrag(p));
+  const others=objs.filter(p=>p!==o&&!p.fixed&&p.type!=='pip'&&p.type!=='wb'&&!isDrag(p));
   const ok=x=>{
     if(x<lo||x>hi)return false;
     const sy=supportY(o,x);
-    for(const p of others){const px=p.tx!=null?p.tx:p.x;if(p.slot!=null)continue;if(Math.abs(supportY(p,px,p.y)-sy)>6)continue;if(Math.abs(x-px)<(w+wOf(p))/2+2)return false}
+    for(const p of others){const px=p.tx!=null?p.tx:p.x;if(p.well!=null)continue;if(Math.abs(supportY(p,px,p.y)-sy)>6)continue;if(Math.abs(x-px)<(w+wOf(p))/2+2)return false}
     if(sy>=BENCH-15)for(const[a,b]of keepOut(o)){if(x+w/2>a&&x-w/2<b)return false}
     return true};
-  for(let k=0;k<700;k++){for(const sg of[1,-1]){const x=o.x+sg*k*5;if(ok(x))return x}}
+  for(let k=0;k<900;k++){for(const sg of[1,-1]){const x=o.x+sg*k*5;if(ok(x))return x}}
   return o.x;
 }
 function settle(o){const fx=freeX(o);if(Math.abs(fx-o.x)>.5)o.tx=fx}
 
 /* ================= input ================= */
-let drag=null,tapHold=null,lpT=0,hov=null,hovT=0,lastX=0,lastY=0,tipHide=0;
+let drag=null,hold=null,lpT=0,hov=null,hovT=0,lastX=0,lastY=0,tipHide=0,specDrag=false;
 const tip=$('#tip');
 function toWorld(cx,cy){const p=svg.createSVGPoint();p.x=cx;p.y=cy;const m=svg.getScreenCTM();return m?p.matrixTransform(m.inverse()):{x:0,y:0}}
 const front=o=>layers.items.appendChild(o.g);
@@ -618,18 +614,28 @@ function showTip(o,x,y){
   tip.innerHTML=`<b>${L[0]}</b>`+L.slice(1).map(l=>`<div>${l}</div>`).join('');tip.hidden=false;
   tip.style.left=Math.max(8,Math.min(innerWidth-tip.offsetWidth-8,x+14))+'px';tip.style.top=Math.max(8,Math.min(innerHeight-tip.offsetHeight-8,y+18))+'px';
 }
-function act(k,e){
-  if(k==='tare')tareBal();
-  else if(k==='brec')recBal();
-  else if(k==='shkgo')shkStart();
-  else if(k==='shkstop')shkStop();
-  else if(k==='plvl')plateLevel();
-  else if(k==='rec')recordTitre();
-  else if(k==='tap'){tapHold={t0:performance.now(),down:true};try{svg.setPointerCapture(e.pointerId)}catch(_){}}
+function setLamFromX(e){const w=toWorld(e.clientX,e.clientY);specO.S.lam=clamp(Math.round(SPL.l0+(w.x-SPL.x0)/(SPL.x1-SPL.x0)*(SPL.l1-SPL.l0)),340,650);specO.dirty=1}
+function stepLam(d){const S=specO.S;if(S.scan)return;S.lam=clamp(S.lam+d,340,650);specO.dirty=1}
+function adjPip(p,v,heldS){
+  if(!p||p.type!=='pip')return;
+  if(p.V>.001){hintOnce('Empty the pipette before changing its volume');return}
+  const big=v==='1'||v==='-1',f=big?1:(heldS>1.3?.5:heldS>.8?.25:.05),d=(v[0]==='-'?-1:1)*f;
+  p.set=clamp(Math.round((p.set+d)*100)/100,p.vmin,p.vmax);p.dirty=1;
+}
+function act(k,e,v,o){
+  if(k==='lam'){stepLam(+v);hold={k,v,t0:performance.now(),last:performance.now()};try{svg.setPointerCapture(e.pointerId)}catch(_){}}
+  else if(k==='adj'){adjPip(o,v,0);hold={k,v,o,t0:performance.now(),last:performance.now()};try{svg.setPointerCapture(e.pointerId)}catch(_){}}
+  else if(k==='lamb'){if(!specO.S.scan){specDrag=true;setLamFromX(e);try{svg.setPointerCapture(e.pointerId)}catch(_){}}}
+  else if(k==='base')doBaseline();
+  else if(k==='scan')toggleScan();
+  else if(k==='srec')recordAbs();
+  else if(k==='pcal')calPH();
+  else if(k==='prec')recordPH();
+  else if(k==='eup')toggleElectrode();
 }
 svg.addEventListener('pointerdown',e=>{
   hideTip();
-  const a=e.target.closest('[data-act]');if(a){act(a.dataset.act,e);return}
+  const a=e.target.closest('[data-act]');if(a){const g=a.closest('.obj');act(a.dataset.act,e,a.dataset.v,g?byId[g.dataset.id]:null);return}
   const g=e.target.closest('.obj');if(!g)return;const o=byId[g.dataset.id];if(!o)return;
   const w=toWorld(e.clientX,e.clientY);
   drag={o,id:e.pointerId,ox:o.x-w.x,oy:o.y-w.y,cx:e.clientX,cy:e.clientY,sx:e.clientX,sy:e.clientY,t0:performance.now(),moved:false,speed:0,fixed:!!o.fixed};
@@ -639,6 +645,7 @@ svg.addEventListener('pointerdown',e=>{
 });
 svg.addEventListener('pointermove',e=>{
   lastX=e.clientX;lastY=e.clientY;
+  if(specDrag){setLamFromX(e);return}
   if(drag&&e.pointerId===drag.id){drag.cx=e.clientX;drag.cy=e.clientY;if(Math.hypot(e.clientX-drag.sx,e.clientY-drag.sy)>7){drag.moved=true;clearTimeout(lpT);hideTip()}return}
   if(!drag&&e.pointerType==='mouse'){
     const g=e.target.closest&&e.target.closest('.obj'),o=g?byId[g.dataset.id]:null;
@@ -646,278 +653,293 @@ svg.addEventListener('pointermove',e=>{
   }
 });
 svg.addEventListener('pointerleave',()=>{hov=null;if(!drag)hideTip()});
-const occupied=(o,x)=>objs.some(p=>p!==o&&p.type==='flask'&&!isDrag(p)&&p.slot==null&&Math.abs(p.x-x)<8&&Math.abs(p.y-supportY(p,x,p.y))<10);
+const wellFree=(o,w)=>!objs.some(p=>p!==o&&p.type==='cuv'&&p.well===w&&!isDrag(p));
+const platFree=o=>!objs.some(p=>p!==o&&p.type==='bk'&&!isDrag(p)&&Math.abs(p.x-PHX)<8&&Math.abs(p.y-BENCH)<4);
 function endPtr(e){
   clearTimeout(lpT);
-  if(tapHold&&tapHold.down){tapHold.down=false;if(performance.now()-tapHold.t0<260)dropOne();tapHold=null;return}
+  if(hold){hold=null}
+  if(specDrag){specDrag=false;return}
   if(!drag||e.pointerId!==drag.id)return;
   const d=drag;drag=null;const o=d.o;o.g.classList.remove('drag');
   if(!tip.hidden){clearTimeout(tipHide);tipHide=setTimeout(hideTip,2500)}
   if(!d.moved&&performance.now()-d.t0<400){tapObj(o);return}
   if(d.fixed)return;
-  o.tilt=0;o.wob=0;o.still=0;o.dirty=1;o.dropAcc=0;
-  if(o.type==='pip'){if(o.V<=.001)o.src=null;return}
-  if(o.type==='flask'){
-    if(o.kind==='shake'&&o.x>SHK.x0&&o.x<SHK.x1&&o.y>BENCH-170&&o.y<=BENCH+2){
-      const taken=x=>objs.some(p=>p!==o&&p.slot!=null&&Math.abs(p.x-x)<2),free=SHK.slots.filter(x=>!taken(x));
-      if(free.length){o.x=free.reduce((a,b)=>Math.abs(b-o.x)<Math.abs(a-o.x)?b:a);o.y=SHK.y;o.slot=SHK.slots.indexOf(o.x);o.vy=0;o.sx=shkO.dx;hintOnce(shkO.on?'Flask added while the shaker is running':'Stopper on? Then press the green button to shake');return}
-    }
-    if(Math.abs(o.x-BALX)<46&&!occupied(o,BALX)){o.x=BALX;if(o.kind==='shake')hintOnce('On the balance. Press TARE, then pour charcoal in: about 2 g, then tap the check');return}
-    if(Math.abs(o.x-TILEX)<46&&!occupied(o,TILEX)){o.x=TILEX;return}
-    if(Math.abs(o.x-PLX)<46&&!occupied(o,PLX)){o.x=PLX;if(!plO.lvl)hintOnce('On the hot plate. Turn the knob to LOW');return}
-    const fx=FX.find(x=>Math.abs(o.x-x)<22&&!occupied(o,x)&&o.x>SHR);if(fx!=null&&o.y>BENCH-60){o.x=fx;return}
+  o.tilt=0;o.wob=0;o.still=0;o.dirty=1;
+  if(o.type==='pip'||o.type==='wb'){if(o.type==='pip'&&o.V<=.001)o.src=null;return}
+  if(o.type==='cuv'){
+    const w=[['R',SP.wR],['S',SP.wS]].filter(([k,x])=>Math.abs(o.x-x)<32&&o.y>SP.y-90&&wellFree(o,k)).sort((a,b)=>Math.abs(o.x-a[1])-Math.abs(o.x-b[1]))[0];
+    if(w){o.x=w[1];o.well=w[0];o.vy=0;hintOnce(w[0]==='R'?'Reference cell in. Fill it with water':'Sample cell in');return}
   }
+  if(o.type==='bk'&&Math.abs(o.x-PHX)<34&&platFree(o)){o.x=PHX;hintOnce('Beaker under the electrode. Pour in at least 30 mL, then lower the electrode');return}
   settle(o);
 }
 svg.addEventListener('pointerup',endPtr);svg.addEventListener('pointercancel',endPtr);
-const FNAME={flask:'250 mL conical flask',cyl:'100 mL measuring cylinder'};
-const RBN={ox:'Oxalic acid, 500 mol/m³',w:'Distilled water',mn:'Potassium permanganate, about 0.1 M (concentration to be found)',ac:'Dilute sulphuric acid',ch:'Activated charcoal'};
+const RBN={mr:'Methyl red stock, 1 g in 300 mL of 95 % ethanol made up to 500 mL (2 g/L)',et:'Ethanol, 95 %',w:'Deionised water',hcl:'Hydrochloric acid, 1.00 M',na:'Sodium acetate, 1.00 M',hoac:'Acetic acid, 1.00 M',p4:'pH 4.00 standard buffer',p7:'pH 7.00 standard buffer'};
+function whatIs(o){
+  const n=o.n,L=[];if(n.mr>1e-9)L.push('methyl red');if(n.et/o.V>.002)L.push('ethanol');if(n.hcl>1e-6)L.push('HCl');if(n.ac>1e-6)L.push(n.na>1e-6?(n.ac-n.na>1e-6?'acetate + acetic acid':'sodium acetate'):'acetic acid');if(n.b4/o.V>.2)L.push('pH 4.00 buffer');if(n.b7/o.V>.2)L.push('pH 7.00 buffer');
+  return L;
+}
 function describe(o){
-  if(o.rb)return[RBN[o.rb],o.inf?'Refills as you pour':o.rb==='ch'?`${o.vol.toFixed(0)} g left`:`${fm(o.vol)} mL left`];
-  const what=(n,V)=>{const L=[];if(n.oa>1e-6)L.push('oxalic acid');if(n.ch>1e-4)L.push('charcoal');if(V>0&&n.mn/V>1e-6)L.push('permanganate');if(n.h>1e-4)L.push('sulphuric acid');if(V>0&&n.mo2/V>1e-5)L.push('brown MnO₂');return L};
-  if(o.type==='pip')return[`${o.vol} mL pipette`,o.V>.001?`${fm(o.V)} mL inside`:'Empty',...(o.V>.001&&what(o.n,o.V).length?['Contains '+what(o.n,o.V).join(', ')]:[])];
+  if(o.rb)return[RBN[o.rb],o.inf?'Refills as you pour':`${fm(o.vol)} mL left`];
+  if(o.type==='pip')return[`Adjustable pipette ${o.vmin}–${o.vmax} mL`,`Set to ${o.set.toFixed(2)} mL`,o.V>.001?`${fm(o.V)} mL inside`:'Empty',...(o.V>.001&&whatIs(o).length?['Contains '+whatIs(o).join(', ')]:[]),'Hold the tip still in a liquid to draw, and still in a vessel to deliver'];
+  if(o.type==='wb')return['Wash bottle with deionised water','Hold the tip still over a vessel opening: the longer you hold, the faster it flows'];
   if(o.type==='waste')return['Aqueous waste',`${fm(o.V)} mL collected`];
-  if(o.type==='burette')return['50 mL burette','KMnO₄, about 0.1 M',`${fm(o.v)} mL loaded`];
-  if(o.type==='funnel'){const L=[`Filter funnel ${o.idx+1}`];if(o.V<=.05)L.push('Dry');else{L.push(`${fm(o.V)} mL in the funnel`);if(o.n.ch>.05)L.push('Charcoal on the paper')}return L}
+  if(o.type==='spec')return['UV-visible spectrophotometer','Reference cell on the left, sample cell on the right; both read against each other'];
+  if(o.type==='ph')return['pH meter','Glass electrode; calibrate with the pH 7.00 and 4.00 buffers'];
   if(isCont(o)){
-    const nm=o.kind==='shake'?`Stoppered flask ${o.no}`:o.kind==='recv'?`Receiver flask ${o.idx+1}`:o.kind==='titr'?`Titration flask ${o.idx+1}`:FNAME[o.type];
-    const L=[`${nm} · ${fm(o.V)} / ${CAP[o.type]} mL`];
-    if(o.kind==='shake')L.push(o.stop?'Stopper in':'Stopper off');
-    if(o.V<=.005)L.push('Empty');else{L.push(`${o.T.toFixed(1)} °C`);const w=what(o.n,o.V);if(w.length)L.push('Contains '+w.join(', '));if(o.slot!=null&&shkO.on)L.push('Shaking')}
+    const nm=o.type==='vf'?`Volumetric flask ${o.no} · ${o.cap} mL`:o.type==='bk'?'Beaker, 100 mL':`Cuvette ${o.cn+1}${o.well==='R'?' · reference well':o.well==='S'?' · sample well':''} · 1 cm`;
+    const L=[`${nm}`,`${o.V.toFixed(2)} mL`];
+    if(o.type==='vf'){const g=VF[o.cap];if(o.V>.01&&Math.abs(o.V-o.cap)<1.6){const d=o.V-o.cap;L.push(Math.abs(d)<.03?'Meniscus on the mark':`${Math.abs(d).toFixed(2)} mL ${d>0?'above':'below'} the mark`)}L.push(o.stop?'Stopper in':'Stopper off')}
+    if(o.V<=.005)L.push('Empty');else{const w=whatIs(o);if(w.length)L.push('Contains '+w.join(', '))}
     return L;
   }
   return null;
 }
 function tapObj(o){
   if(o.type==='book'){openNB();return}
-  if(o.rb){o.open=!o.open;o.dirty=1;if(o.open&&!firstOpen){firstOpen=true;hint('Drag it over a flask to pour')}return}
-  if(o.type==='flask'&&o.kind==='shake'){
-    if(o.slot!=null&&shkO.on){hintOnce('Stop the shaker before you open the flask');return}
-    o.stop=o.stop?0:1;o.dirty=1;hint(o.stop?`Flask ${o.no} stoppered`:`Flask ${o.no} open`);
+  if(o.rb){o.open=!o.open;o.dirty=1;if(o.open&&!firstOpen){firstOpen=true;hint('Drag it over a flask to pour, or dip a pipette in')}return}
+  if(o.type==='vf'){o.stop=o.stop?0:1;o.dirty=1;hint(o.stop?`Flask ${o.no} stoppered`:`Flask ${o.no} open`)}
+}
+
+/* ================= spectrophotometer ================= */
+const cellAt=w=>objs.find(o=>o.type==='cuv'&&!isDrag(o)&&o.well===w);
+const specCells=()=>({ref:cellAt('R'),smp:cellAt('S')});
+const totN=o=>NK.reduce((s,k)=>s+o.n[k],0);
+const isWater=o=>o.V>.001&&totN(o)<1e-4;
+const drift=(l,t)=>.012*Math.exp(-t/240)*(1+(l-475)/300);          /* lamp warm-up: a slow drift that dies away over about ten minutes */
+const stray=a=>-Math.log10((Math.pow(10,-a)+3e-4)/(1+3e-4));       /* 0.03 % stray light */
+const gauss=()=>(Math.random()+Math.random()+Math.random()-1.5)*1.4;
+function rawA(ls,c){
+  const l=ls+P.lamOff;
+  const as=absOf(c.smp,l)+P.cell[c.smp.cn],ar=absOf(c.ref,l)+P.cell[c.ref.cn];
+  return stray(as-ar)+drift(l,SIM.t);
+}
+function specRead(S){
+  const c=specCells();
+  if(!c.smp)return{ok:0,msg:'NO SAMPLE CELL'};
+  if(c.smp.V<1.3)return{ok:0,msg:'SAMPLE CELL UNDERFILLED'};
+  if(!c.ref)return{ok:0,msg:'NO REFERENCE CELL'};
+  if(c.ref.V<1.3)return{ok:0,msg:'REFERENCE CELL UNDERFILLED'};
+  let a=rawA(S.lam,c);if(S.base)a-=S.base.v[clamp(S.lam,340,650)-340];
+  a+=gauss()*6e-4;
+  const warn=!S.base||!isWater(c.ref);
+  return{ok:1,A:a,msg:!S.base?'NO BASELINE':!isWater(c.ref)?'REFERENCE IS NOT WATER':'READY · VERSUS WATER',warn};
+}
+function doBaseline(){
+  const S=specO.S,c=specCells();
+  if(S.scan)return;
+  if(!c.smp||!c.ref||c.smp.V<1.3||c.ref.V<1.3){hintOnce('Baseline needs a cell of water in each well, at least 1.5 mL');return}
+  if(!isWater(c.smp)||!isWater(c.ref)){hintOnce('Both cells must hold only water for the baseline');return}
+  const v=new Float32Array(311);for(let i=0;i<311;i++)v[i]=rawA(340+i,c);
+  S.base={t:SIM.t,v};specO.dirty=1;
+  hint(SIM.t<600?'Baseline stored. The lamp is still warming up, so a little drift will follow':'Baseline stored. The reference cell stays in as water');
+}
+function toggleScan(){
+  const S=specO.S;
+  if(S.scan){S.lam=S.scan.l0;S.scan=null;specO.dirty=1;hint('Scan stopped');return}
+  const c=specCells(),r=specRead(S);
+  if(!r.ok){hintOnce(r.msg.charAt(0)+r.msg.slice(1).toLowerCase()+'. Put a cuvette in each well');return}
+  S.scan={l:350,next:350,pts:[],l0:S.lam,sid:c.smp.id,rid:c.ref.id,info:sampleInfo(c.smp),refW:isWater(c.ref),base:!!S.base};
+  S.tcol=colorFromChem(chemOf(c.smp));S.trace=[];S.ymax=1;specO.dirty=1;
+}
+function scanStep(dt){
+  const S=specO.S,sc=S.scan;if(!sc)return;const c=specCells();
+  if(!c.smp||!c.ref||c.smp.id!==sc.sid||c.ref.id!==sc.rid||c.smp.V<1.3||c.ref.V<1.3){S.lam=sc.l0;S.scan=null;specO.dirty=1;hint('Scan stopped: a cell was moved');return}
+  sc.l+=60*dt;
+  while(sc.next<=Math.min(sc.l,600)){const ls=sc.next;let a=rawA(ls,c);if(S.base)a-=S.base.v[ls-340];a+=gauss()*6e-4;sc.pts.push([ls,+a.toFixed(4)]);sc.next+=2}
+  S.lam=Math.round(Math.min(sc.l,600));S.trace=sc.pts.slice();
+  const mx=Math.max(...sc.pts.map(p=>p[1]));S.ymax=Math.max(1,Math.ceil(mx*1.12*4)/4);specO.dirty=1;
+  if(sc.l>=600){
+    NB.rec.push({k:'scan',pts:sc.pts,s:sc.info,base:sc.base,refW:sc.refW,warm:SIM.t<600});saveNB();
+    S.lam=sc.l0;S.scan=null;hint('Scan saved to the notebook. Drag along the plot to read the peak');
   }
 }
-
-/* ================= balance, shaker, hot plate ================= */
-function tareBal(){const f=panFlask();balO.tare=f?gross(f):0;balO.dirty=1;if(!f)hintOnce('Put a flask on the pan first')}
-function recBal(){
-  const f=panFlask();
-  if(!f||f.kind!=='shake'){hintOnce('Put one of the numbered, stoppered flasks on the pan');return}
-  if(f.stop){hintOnce('The stopper is on the flask. Take it off so only the charcoal is weighed');return}
-  const net=gross(f)-balO.tare;
-  if(net<.3){hintOnce('Tare the flask, then pour in about 2 g of charcoal first');return}
-  NB.fl[f.no]=Object.assign(NB.fl[f.no]||{},{m:+net.toFixed(3)});saveNB();hint(`Saved: flask ${f.no} holds ${net.toFixed(3)} g of charcoal`);
-}
-function shkStart(){
-  const fl=objs.filter(o=>o.type==='flask'&&o.slot!=null);
-  if(!fl.length){hintOnce('Put a stoppered flask into a slot on the shaker first');return}
-  const bad=fl.find(f=>!f.stop);if(bad){hintOnce(`Flask ${bad.no} has no stopper. Tap it to put the stopper in`);return}
-  shkO.on=1;shkO.dirty=1;hint('Shaking. Give it at least 20 min (use Wait)');
-}
-function shkStop(){shkO.on=0;shkO.dx=0;shkO.dirty=1;objs.forEach(o=>{if(o.slot!=null)o.sx=0})}
-const TSET=[AMB,80,120,200];
-function plateLevel(){plO.lvl=(plO.lvl+1)%4;plO.dirty=1;hint(['Hot plate off','LOW: a flask settles near 70 °C','MEDIUM: hot enough to boil a flask dry','HIGH: boils quickly'][plO.lvl])}
-
-/* ================= burette and titration ================= */
-const flaskUnder=()=>objs.find(o=>o.type==='flask'&&!isDrag(o)&&Math.abs(o.x-TILEX)<8&&Math.abs(o.y-TILEY)<8);
-/* the end point: a pale pink that has lasted 30 s without visibly fading */
-const titrEnd=f=>!!(f.sm&&f.thV>0&&(f.pinkT||0)>=30&&(f.fade||0)*30<.05);
-function runBurette(dv){
-  const bu=buO;if(bu.v<=0){hintOnce('The burette is empty. Pour the permanganate in at the top');return}
-  const f=flaskUnder();if(!f){hintOnce('Put a flask on the white tile under the burette');return}
-  dv=Math.min(dv,bu.v,freeOf(f));if(dv<=1e-6){if(freeOf(f)<=1e-6)hintOnce('The flask is full');return}
-  bu.v-=dv;bu.dirty=1;give(f,{V:dv,n:{mn:dv*CMN},T:AMB});f.thV=(f.thV||0)+dv;
-}
-let dropQ=0;const dropOne=()=>{dropQ+=.05};
-function recordTitre(){
-  const f=flaskUnder();if(!f||!f.sm||f.rec)return;
-  if(!titrEnd(f)){hintOnce('Not at the end point yet: wait for a pale pink that lasts 30 s');return}
-  if(f.sm.mixed){hintOnce('This flask holds more than one kind of sample. Empty it into the waste and start again');return}
-  if(f.sm.kind==='other'){hintOnce('That sample was not oxalic acid stock or a clear filtrate');return}
-  NB.rows.push({kind:f.sm.kind,no:f.sm.no,Va:+f.sm.Va.toFixed(2),V:Math.round(f.thV*20)/20,T:Math.round(f.T)});
-  f.rec=1;f.dirty=1;saveNB();hint('Saved to the notebook. Empty the flask into the waste');
-}
-
-/* ================= pipette ================= */
-let metaId=0;
-function metaOf(c){
-  if(c.rb){if(c.rb==='w')return null;return{id:++metaId,kind:c.rb==='ox'?'std':'other',no:null}}
-  if(c.type==='flask'&&c.n.ch<1e-4&&c.n.qa<1e-4&&c.n.mn<1e-9){
-    if(c.tag==='ox'&&Math.abs(c.n.oa/c.V-CBOX)<.01)return{id:++metaId,kind:'std',no:null};
-    if(typeof c.tag==='number')return{id:++metaId,kind:'flt',no:c.tag};
+/* what the notebook may know about a solution: only its true make-up, volume and (computed) pH */
+function sampleInfo(o){
+  const c=chemOf(o);if(!c)return null;const n=o.n,V=o.V,hoac=n.ac-n.na;let kind='other',bid=0;
+  if(n.mr<1e-9)kind='blank';
+  else if(n.hcl>1e-6&&n.na<1e-6&&n.ac<1e-6&&c.pH<3.6)kind='acid';
+  else if(n.na>1e-6&&Math.abs(n.ac-n.na)<.02*n.na&&n.hcl<1e-6&&c.pH>7)kind='base';
+  else if(n.na>1e-6&&hoac>1e-6&&n.hcl<1e-6){
+    const r=hoac/n.na,T=[1,.5,.2,.1];let b=0,d=9;T.forEach((t,i)=>{const e=Math.abs(Math.log(r/t));if(e<d){d=e;b=i+1}});
+    if(d<.25){kind='buf';bid=b}else kind='bufx';
   }
-  return{id:++metaId,kind:'other',no:null};
+  return{c:n.mr/V,V:+V.toFixed(3),pH:+c.pH.toFixed(3),fM:+c.fM.toFixed(4),kind,bid,phi:+(n.et/V).toFixed(3),I:+c.I.toFixed(4),std:c.std?1:0};
 }
-function addSample(c,p,dv){
-  const m=p.meta;if(!m||c.type!=='flask'||c.no!=null)return;
-  if(!c.sm)c.sm={kind:m.kind,no:m.no,Va:0,mixed:0};
-  else if(c.sm.kind!==m.kind||c.sm.no!==m.no)c.sm.mixed=1;
-  c.sm.Va+=dv;
+function recordAbs(){
+  const S=specO.S,r=specRead(S);
+  if(!r.ok){hintOnce(r.msg.charAt(0)+r.msg.slice(1).toLowerCase());return}
+  if(S.scan){hintOnce('Wait for the scan to finish');return}
+  const c=specCells(),info=sampleInfo(c.smp);
+  NB.rec.push({k:'abs',lam:S.lam,A:+S.A.toFixed(3),base:!!S.base,refW:isWater(c.ref),warm:SIM.t<600,s:info});saveNB();
+  hint(`Saved: A = ${S.A.toFixed(3)} at ${S.lam} nm`);S.flash=1;
 }
-const owOf=c=>c.rb?9:({flask:12,cyl:8})[c.type]||6;
+
+/* ================= pH meter ================= */
+const beakerUnder=()=>objs.find(o=>o.type==='bk'&&!isDrag(o)&&Math.abs(o.x-PHX)<8&&Math.abs(o.y-BENCH)<4);
+const calMap=r=>{const S=phO.S;if(S.r7!=null&&S.r4!=null)return 7+(r-S.r7)/((S.r7-S.r4)/3);if(S.r7!=null)return 7+(r-S.r7);if(S.r4!=null)return 4+(r-S.r4);return r};
+function toggleElectrode(){const S=phO.S;S.up=S.up?0:1;phO.dirty=1;if(!S.up){const b=beakerUnder();hint(b?(b.V>=28?'Electrode in the solution. Wait for READY':'Not enough liquid: pour in at least 30 mL'):'No beaker under the electrode')}}
+function calPH(){
+  const S=phO.S,b=beakerUnder();
+  if(!S.live){hintOnce('Lower the electrode into a beaker of pH 7.00 or 4.00 buffer first');return}
+  const c=chemOf(b);
+  if(!c||!c.std){hintOnce('That is not a standard buffer. Use the pH 7.00 or pH 4.00 buffer');return}
+  if(!S.rdy){hintOnce('Wait for READY before pressing CAL');return}
+  if(Math.abs(c.pH-7)<.3)S.r7=S.raw;else if(Math.abs(c.pH-4)<.3)S.r4=S.raw;else{hintOnce('Use the pH 7.00 or pH 4.00 buffer on its own');return}
+  hint(S.r7!=null&&S.r4!=null?'Two-point calibration done':`One point set (pH ${Math.abs(c.pH-7)<.3?'7.00':'4.00'}). Calibrate the other buffer too`);
+}
+function recordPH(){
+  const S=phO.S,b=beakerUnder();
+  if(!S.live||S.shown==null){hintOnce('Lower the electrode into a beaker with at least 30 mL first');return}
+  if(!S.rdy){hintOnce('Wait for READY, then record');return}
+  const info=sampleInfo(b);
+  NB.rec.push({k:'ph',pH:+S.shown.toFixed(2),cal7:S.r7!=null,cal4:S.r4!=null,s:info});saveNB();
+  hint(`Saved: pH ${S.shown.toFixed(2)}${info&&info.std?' (a standard buffer: that is a check on the meter)':''}`);
+}
+function phTick(dt){
+  const S=phO.S,b=beakerUnder();
+  S.live=!S.up&&!!b&&b.V>=28;
+  let tgt=null;
+  if(S.live){const t=phTrue(b);if(t!=null){tgt=7+P.phOff+P.phSlope*(t-7);S.raw+=(tgt-S.raw)*(1-Math.exp(-dt/3.2))}}
+  S.tgt=tgt;const shown=tgt!=null?calMap(S.raw)+(Math.random()-.5)*.006:null,rdy=tgt!=null&&Math.abs(S.raw-tgt)<.004;
+  const calTxt=S.r7!=null&&S.r4!=null?`2-PT ${(100*(S.r7-S.r4)/3).toFixed(1)}%`:S.r7!=null?'1-PT (7)':S.r4!=null?'1-PT (4)':'NO CAL';
+  if(shown!==S.shown&&(shown==null||S.shown==null||Math.abs(shown-S.shown)>.0035)||rdy!==S.rdy||calTxt!==S.calTxt){S.shown=shown;S.rdy=rdy;S.calTxt=calTxt;phO.dirty=1}
+}
+
+/* ================= pipettes and the wash bottle ================= */
+const owOf=c=>c.rb?10:c.type==='vf'?VF[c.cap].Rn+7:c.type==='bk'?22:c.type==='cuv'?8:6;
 function surfOf(c){
   if(c.rb)return c.y-(c.inf?.82:clamp(c.vol/(c.vol0||500),0,1)*.86)*(c.h-8)-2;
   return surfaceY(c);
 }
-function inside(c,p){
-  if(c===p)return false;
-  if(c.rb){if(!c.open||c.rb==='ch')return false}else if(!isCont(c)||c.stop)return false;
-  return Math.abs(p.x-c.x)<=owOf(c)&&p.y<=c.y&&p.y>=c.y-hOf(c)-6;
+function insideT(c,t){
+  if(c.rb){if(!c.open)return false}else if(!isCont(c)||c.stop)return false;
+  return Math.abs(t.x-c.x)<=owOf(c)&&t.y<=c.y&&t.y>=c.y-hOf(c)-6;
 }
-function pipLogic(p,dt){
+/* a tip cannot go through glass: it rides over a vessel unless it is lined up with the opening */
+function tipCollide(p){
+  const t=tipOf(p),dy=t.y-p.y;
   for(const c of objs){
     if(c===p||isDrag(c)||!(c.rb||isCont(c)))continue;
-    const h=hOf(c),ow=owOf(c),l=c.x-wOf(c)/2,r=c.x+wOf(c)/2,closed=(c.rb&&!c.open)||c.stop||c.rb==='ch';
-    if(p.x>l&&p.x<r&&p.y>c.y-h&&p.y<c.y&&(Math.abs(p.x-c.x)>ow||closed))p.y=c.y-h-1;
-    else if(!closed&&Math.abs(p.x-c.x)<=ow&&p.y>=c.y&&p.y<c.y+40)p.y=c.y-1;
+    const h=hOf(c),ow=owOf(c),l=c.x-wOf(c)/2,r=c.x+wOf(c)/2,closed=(c.rb&&!c.open)||c.stop;
+    if(t.x>l&&t.x<r&&t.y>c.y-h&&t.y<c.y&&(Math.abs(t.x-c.x)>ow||closed))p.y=c.y-h-1-dy;
+    else if(!closed&&Math.abs(t.x-c.x)<=ow&&t.y>=c.y&&t.y<c.y+40)p.y=c.y-1-dy;
   }
-  const c=objs.find(o=>inside(o,p)),f=p.V,PQ=p.vol/2.5;
+}
+function pipLogic(p,dt){
+  tipCollide(p);const t=tipOf(p),c=objs.find(o=>insideT(o,t)),f=p.V,PQ=Math.max(1.2,p.set/2.2);
   p.still=drag.speed<70?p.still+dt:0;
   if(!c){p.lock=0;return}
   if(p.still<.3)return;
   if(f>0&&p.src&&p.src!==c&&isCont(c)){
-    const free=freeOf(c);if(free<=.001){hintOnce('That vessel is full');return}
+    const free=freeOf(c);if(free<=.001){fxInfo.push({t:c,full:1});return}
     const dv=Math.min(PQ*dt,f,free),fr=dv/f,q={V:dv,n:emptyN(),T:p.T};
     for(const k of NK){q.n[k]=p.n[k]*fr;p.n[k]-=q.n[k]}p.V-=dv;
-    give(c,q);addSample(c,p,dv);
-    if(p.V<=.002){const r={V:p.V,n:p.n,T:p.T};give(c,r);addSample(c,p,p.V);p.V=0;p.n=emptyN();p.src=null;p.lock=1;p.meta=null}
+    give(c,q);fxInfo.push({t:c,s:null,full:0});
+    if(p.V<=.002){const r={V:p.V,n:p.n,T:p.T};give(c,r);p.V=0;p.n=emptyN();p.src=null;p.lock=1}
     p.dirty=1;return;
   }
-  if(!p.lock&&f<p.vol-.001&&p.y>=surfOf(c)-1&&hasContent(c)){
-    const dv=Math.min(PQ*dt,p.vol-f),t=take(c,dv);
-    if(!t){hintOnce('Nothing more can be drawn from there');return}
-    if(f<=.001)p.meta=metaOf(c);
-    const V1=p.V+t.V;p.T=V1>0?(p.T*p.V+t.T*t.V)/V1:t.T;p.V=V1;
-    for(const k of NK)p.n[k]+=t.n[k];
+  if(!p.lock&&f<p.set-1e-9&&t.y>=surfOf(c)-1&&hasContent(c)){
+    const dv=Math.min(PQ*dt,p.set-f),tk=take(c,dv);
+    if(!tk){hintOnce('Nothing more can be drawn from there');return}
+    p.V+=tk.V;for(const k of NK)p.n[k]+=tk.n[k];
     p.src=c;c.dirty=1;p.dirty=1;
   }
+}
+function wbLogic(p,dt){
+  tipCollide(p);const t=tipOf(p),c=objs.find(o=>insideT(o,t)&&isCont(o));
+  p.still=drag.speed<70?p.still+dt:0;
+  if(!c||p.still<.25)return;
+  if(freeOf(c)<=.001){fxInfo.push({t:c,full:1});return}
+  const rate=lerp(.06,1.3,clamp((p.still-.25)/3.2,0,1)),dv=Math.min(rate*dt,freeOf(c));
+  give(c,{V:dv,n:emptyN(),T:AMB});c.dirty=1;
+  streams.push({x0:t.x,y0:t.y,x1:t.x,y1:Math.max(surfaceY(c),t.y+6),w:1.8,col:'#cde5ef',Q:1});fxInfo.push({t:c,s:null,full:0});
 }
 
 function dragLogic(o,dt){
   if(o.type==='pip'){pipLogic(o,dt);return}
+  if(o.type==='wb'){wbLogic(o,dt);return}
   if(hasContent(o)&&(o.rb||isCont(o))){
     const t=findTarget(o);
     if(t){
       const r=openingOf(t),dir=o.x<=r.x?1:-1;
       o.dir=dir;o.tilt=tiltTarget(o,r,dir);
       doPour(o,t,r,dir,dt,performance.now());
-    }else{o.dropAcc=0;if(drag.speed<180){const w=whyNot(o);if(w)hintOnce(w)}}
+    }else{if(drag.speed<180){const w=whyNot(o);if(w)hintOnce(w)}}
   }
 }
 
 /* ================= simulated time ================= */
-/* A vessel exchanges heat with the room (0.35 W/K) and, on the hot plate, with the plate (1.5 W/K). Its chemistry runs on in steps of at most 10 s. */
-function thermal(o,h){
-  if(o.type==='pip')return;
-  if(o.V<.05){o.T=AMB;return}
-  const C=4.18*o.V+(o.type==='flask'?95:60),G=o.hp?1.5:0,hh=.35,Tp=plO.Tp,Ti=(G*Tp+hh*AMB)/(G+hh);
-  let T=Ti+(o.T-Ti)*Math.exp(-(G+hh)*h/C);
-  if(T>99.5){const P=G*(Tp-99.5)-hh*(99.5-AMB);if(P>0)o.V=Math.max(1,o.V-P*h/2257);T=99.5}
-  o.T=T;
-}
-const hasLedger=o=>o.type==='flask'||o.type==='cyl'||o.type==='pip'||o.type==='funnel';
-const recvOf=f=>objs.find(o=>o.type==='flask'&&!isDrag(o)&&!o.stop&&Math.abs(o.x-f.x)<=16&&Math.abs(o.y-BENCH)<6);
-/* filtration: the liquid runs through the paper at about 0.5 mL/s, slower as the cake builds; the charcoal and what it holds stay behind.
-   The first few mL lose a little oxalic acid to the paper. */
-function filtrate(h){
-  for(const f of objs){
-    if(f.type!=='funnel')continue;
-    const hold=1+.9*f.n.ch;f.flow=0;
-    if(f.V<=hold+.01)continue;
-    const r=recvOf(f);
-    if(!r){if(!f.warned){f.warned=1;hintOnce(`Put a flask under funnel ${f.idx+1} to catch the filtrate`)}continue}
-    const dv=Math.min(.55*(.4+.6*Math.min(1,(f.V-hold)/50))*h,f.V-hold,freeOf(r));
-    if(dv<=1e-7)continue;
-    const fr=dv/f.V,out=emptyN();let oaLost=0;
-    for(const k of DISS){out[k]=f.n[k]*fr;f.n[k]-=out[k]}
-    oaLost=out.oa*.04*Math.exp(-(f.cum||0)/10);out.oa-=oaLost;f.paper=(f.paper||0)+oaLost;
-    f.V-=dv;f.cum=(f.cum||0)+dv;f.flow=1;f.dirty=1;
-    give(r,{V:dv,n:out,T:f.T,tag:f.tag});
-    if(!f.told){f.told=1;hint('Filtering. Use Wait to pass the time. Reject the first 10–20 mL')}
-  }
-}
 function advance(sec){
-  let left=sec;
-  while(left>1e-9){
-    const h=Math.min(left,10);left-=h;SIM.t+=h;
-    const Tt=TSET[plO.lvl];plO.Tp+=(Tt-plO.Tp)*(1-Math.exp(-h/(Tt>plO.Tp?120:300)));
-    if(shkO.on)shkO.t+=h;
-    for(const o of objs)if(hasLedger(o)){
-      if(o.type==='flask'){
-        o.hp=!isDrag(o)&&Math.abs(o.x-PLX)<8&&Math.abs(o.y-PLY)<8;
-        o.shake=o.slot!=null&&shkO.on&&o.stop?1:0;if(o.shake)o.shk=(o.shk||0)+h;
-        o.pinkT=o.V>.5&&o.n.mn/o.V>1.5e-5&&o.n.mo2/o.V<5e-5?(o.pinkT||0)+h:0;
-      }
-      if(o.n.ch>1e-4){if(o.shake)o.turb=1;else o.turb=Math.max(.45,(o.turb==null?1:o.turb)-h/400)}
-      thermal(o,h);react(o,h);
-    }
-    filtrate(h);
-  }
-  for(const o of objs)if(hasLedger(o)&&o.chg){o.ct=(o.ct||0)+sec;if(o.ct>.3||sec>=1){o.dirty=1;o.chg=0;o.ct=0}}
-  if(Math.abs(plO.Tp-(plO.dTp||0))>.5){plO.dTp=plO.Tp;plO.dirty=1}
+  const S=specO.S;SIM.t+=sec;
+  const w=SIM.t<600;if(w!==S.warm||(w&&Math.floor(SIM.t)!==S.wsec)){S.warm=w;S.wsec=Math.floor(SIM.t);specO.dirty=1}
 }
-function skipTime(sec){advance(sec);hint(`${sec/60} min passed`)}
+function skipTime(sec){
+  advance(sec);phO.S.raw=phO.S.tgt!=null?phO.S.tgt:phO.S.raw;hint(`${sec/60} min passed`);
+}
 
 /* ================= tick ================= */
-let last=performance.now();
+let last=performance.now(),specAcc=0;
 function tick(now){
   requestAnimationFrame(tick);
   const dt=Math.min(.05,(now-last)/1000);last=now;
   try{step(dt,now)}catch(err){console.error(err)}
 }
-const pill=(x,y,a,b,bad)=>`<g><rect x="${x}" y="${y}" width="${b?80:62}" height="${b?36:22}" rx="11" fill="var(--panel)" stroke="${bad?'#d1453b':'var(--line)'}"/><text x="${x+(b?40:31)}" y="${y+15}" text-anchor="middle" style="font:700 12px var(--body);fill:${bad?'#d1453b':'var(--ink)'}">${a}</text>${b?`<text x="${x+40}" y="${y+29}" text-anchor="middle" style="font:500 10.5px var(--body);fill:var(--muted)">${b}</text>`:''}</g>`;
+const pill=(x,y,a,b,bad)=>`<g><rect x="${x}" y="${y}" width="${b?80:70}" height="${b?36:22}" rx="11" fill="var(--panel)" stroke="${bad?'#d1453b':'var(--line)'}"/><text x="${x+(b?40:35)}" y="${y+15}" text-anchor="middle" style="font:700 12px var(--body);fill:${bad?'#d1453b':'var(--ink)'}">${a}</text>${b?`<text x="${x+40}" y="${y+29}" text-anchor="middle" style="font:500 10.5px var(--body);fill:var(--muted)">${b}</text>`:''}</g>`;
 function step(dt,now){
   streams.length=0;fxInfo.length=0;
   if(drag&&!drag.fixed){
     const o=drag.o,w=toWorld(drag.cx,drag.cy),nx=clamp(w.x+drag.ox,24,WORLD-24),ny=clamp(w.y+drag.oy,40,BENCH);
     const mv=Math.hypot(nx-o.x,ny-o.y);drag.speed=lerp(drag.speed,mv/Math.max(dt,.001),.25);
-    o.x=nx;o.y=ny;o.vy=0;o.tilt=0;o.tx=null;o.slot=null;o.sx=0;
+    o.x=nx;o.y=ny;o.vy=0;o.tilt=0;o.tx=null;o.well=null;o.sx=0;
     const r=stage.getBoundingClientRect();
     if(drag.cx<r.left+56)stage.scrollLeft-=18;else if(drag.cx>r.right-56)stage.scrollLeft+=18;
     dragLogic(o,dt);
     o.ta+=clamp(o.tilt-o.ta,-OMEGA*dt,OMEGA*dt);o.dirty=1;
   }else if(drag){drag.speed=0}
-  if(shkO.on){shkO.dx=9*Math.sin(now/95);shkO.dirty=1}
   for(const o of objs){
     if(o.fixed)continue;
     if(isDrag(o)){place(o);if(o.dirty)redraw(o);continue}
     o.ta=lerp(o.ta,0,Math.min(1,dt*10));
     if(o.tx!=null){o.x=lerp(o.x,o.tx,Math.min(1,dt*12));if(Math.abs(o.x-o.tx)<.4){o.x=o.tx;o.tx=null}}
-    if(o.slot!=null){o.y=SHK.y;o.vy=0;o.sx=shkO.on?shkO.dx:0}
-    else{const sy=supportY(o);if(o.y<sy-.5){o.vy=(o.vy||0)+1500*dt;o.y=Math.min(sy,o.y+o.vy*dt)}else{o.y=sy;o.vy=0}}
-    if(o.type==='flask'&&o.T>=66&&o.V>4)o.dirty=1;
+    const sy=supportY(o);if(o.y<sy-.5){o.vy=(o.vy||0)+1500*dt;o.y=Math.min(sy,o.y+o.vy*dt)}else{o.y=sy;o.vy=0}
     place(o);if(o.dirty)redraw(o);
   }
-  if(tapHold&&tapHold.down){const t=(now-tapHold.t0)/1000;if(t>.26)runBurette(lerp(.15,1.7,clamp((t-.26)/1.6,0,1))*dt)}
-  if(dropQ>0){runBurette(dropQ);dropQ=0}
+  if(hold){
+    const t=(now-hold.t0)/1000;
+    if(t>.45&&now-hold.last>(hold.k==='lam'?75:90)){hold.last=now;if(hold.k==='lam')stepLam(+hold.v*(t>1.5&&Math.abs(+hold.v)===1?5:1));else adjPip(hold.o,hold.v,t)}
+  }
   advance(dt);
-  const rd=netRead();if(Math.abs(rd-balO.rd)>.0004){balO.rd=rd;balO.dirty=1}
+  /* instruments */
+  const S=specO.S;
+  if(S.scan){
+    scanStep(dt);
+    if(S.scan){const p=S.scan.pts[S.scan.pts.length-1];S.valid=!!p;S.A=p?p[1]:0;S.msg='SCANNING…';S.warn=0}
+  }else{
+    specAcc+=dt;
+    if(specAcc>.25){
+      specAcc=0;const r=specRead(S),A=r.ok?r.A:0;
+      const wn=r.ok?(r.warn?1:0):1;if(!!r.ok!==S.valid||r.msg!==S.msg||Math.abs(A-S.A)>5e-4||wn!==S.warn){S.valid=!!r.ok;S.A=A;S.msg=r.msg;S.warn=wn;specO.dirty=1}
+    }
+  }
+  phTick(dt);
   objs.forEach(o=>{if(o.fixed&&o.dirty)redraw(o)});
-  /* effects: arc streams from the lip into the opening, ripples, quantity pills, filtrate drips, the record check */
+  /* effects: arc streams from the lip into the opening, ripples, quantity pills */
   let fx='';
   for(const q of streams){
     const xm=(q.x0+q.x1)/2,d=`M${q.x0.toFixed(1)} ${q.y0.toFixed(1)}Q${xm.toFixed(1)} ${q.y0.toFixed(1)} ${q.x1.toFixed(1)} ${q.y1.toFixed(1)}`;
-    fx+=`<path d="${d}" stroke="var(--glassline)" stroke-width="${(q.w+1.6).toFixed(1)}" fill="none" stroke-linecap="round" opacity=".35"/><path d="${d}" stroke="${q.col}" stroke-width="${q.w.toFixed(1)}" fill="none" stroke-linecap="round" opacity=".95"/>`;
-    const rr=5+q.Q*.12+Math.sin(now/90)*1.2;
-    fx+=`<ellipse cx="${q.x1.toFixed(1)}" cy="${q.y1.toFixed(1)}" rx="${rr.toFixed(1)}" ry="2.2" fill="none" stroke="${q.col}" stroke-width="1.5" opacity=".7"/>`;
-  }
-  for(const f of objs){
-    if(f.type!=='funnel'||!f.flow)continue;
-    const r=recvOf(f);if(!r)continue;const y1=Math.max(surfaceY(r),STEMY+8);
-    fx+=`<path d="M${f.x} ${STEMY+2}V${y1.toFixed(1)}" stroke="#cde5ef" stroke-width="2.4" stroke-dasharray="5 6" stroke-dashoffset="${(-(now/40)%11).toFixed(1)}" fill="none" stroke-linecap="round" opacity=".95"/>`;
+    fx+=`<path d="${d}" stroke="var(--glassline)" stroke-width="${(q.w+1.4).toFixed(1)}" fill="none" stroke-linecap="round" opacity=".35"/><path d="${d}" stroke="${q.col}" stroke-width="${q.w.toFixed(1)}" fill="none" stroke-linecap="round" opacity=".95"/>`;
+    const rr=3+q.Q*.9+Math.sin(now/90)*.8;
+    fx+=`<ellipse cx="${q.x1.toFixed(1)}" cy="${q.y1.toFixed(1)}" rx="${Math.min(rr,9).toFixed(1)}" ry="2" fill="none" stroke="${q.col}" stroke-width="1.4" opacity=".7"/>`;
   }
   const seen=new Set();
   for(const m of fxInfo){
     const t=m.t;if(seen.has(t.id))continue;seen.add(t.id);const r=openingOf(t);if(!r)continue;
     if(m.full){fx+=pill(r.x+r.w/2+12,r.y-30,'Full','',1);continue}
-    if(m.s&&m.s.rb==='ch'){fx+=pill(r.x+r.w/2+12,r.y-38,'charcoal',`+${m.s.pouredNow.toFixed(2)} g`);continue}
-    if(t.type==='waste'||t.type==='burette')continue;
-    fx+=pill(r.x+r.w/2+12,r.y-38,`${t.V.toFixed(1)} mL`,m.s&&m.s.pouredNow?`+${m.s.pouredNow.toFixed(1)}`:'');
+    if(t.type==='waste')continue;
+    const dp=t.type==='bk'?1:2;
+    fx+=pill(r.x+r.w/2+12,r.y-38,`${t.V.toFixed(dp)} mL`,m.s&&m.s.pouredNow?`+${m.s.pouredNow.toFixed(1)}`:'');
   }
-  const fl=flaskUnder();
-  if(tapHold&&tapHold.down&&(now-tapHold.t0)>260&&buO.v>0&&fl&&freeOf(fl)>1e-6)fx+=`<path d="M${TILEX} ${BU_Y0+50*BU_PX+24}V${Math.max(BU_Y0+50*BU_PX+30,surfaceY(fl)).toFixed(1)}" stroke="#c28bcb" stroke-width="3" fill="none" stroke-linecap="round" opacity=".9"/>`;
-  if(fl&&titrEnd(fl)&&!fl.hinted){fl.hinted=1;hint('The pale pink has lasted 30 s without fading. Tap the check to record')}
-  if(fl&&fl.sm&&!fl.rec&&titrEnd(fl))fx+=`<g class="rec" data-act="rec"><circle cx="${TILEX+66}" cy="300" r="20" fill="var(--accent)"/><path d="M${TILEX+57} 300l7 8 12-15" fill="none" stroke="var(--accent-ink)" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/></g>`;
-  if(fl&&fl.sm&&!fl.rec&&!fl.coldHint&&(fl.pinkT||0)>10&&fl.T<55&&fl.n.oa/fl.V>2e-3){fl.coldHint=1;hint('The pink is slow to go because the flask is cold. Oxalate and permanganate react slowly below about 60 °C')}
   layers.fx.innerHTML=fx;
 }
 
@@ -930,54 +952,87 @@ $('#resetBtn').onclick=()=>{
   const b=$('#resetBtn');
   if(!rsT){b.textContent='Sure? Clears notebook';rsT=setTimeout(()=>{rsT=0;b.textContent='Reset'},3500);return}
   clearTimeout(rsT);rsT=0;b.textContent='Reset';
-  NB.rows=[];NB.fl={};NB.seed=1+Math.floor(Math.random()*2e9);saveNB();buildLab();firstOpen=firstPour=false;stage.scrollLeft=0;hint('New bench, new permanganate, new charcoal. Tap a bottle to open it');
+  NB.rec=[];NB.seed=1+Math.floor(Math.random()*2e9);saveNB();buildLab();firstOpen=firstPour=false;stage.scrollLeft=0;hint('Fresh bench, new instrument settings. Tap a bottle to open it');
 };
 document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{
-  const w=svg.getBoundingClientRect().width,xs=[0,730,1090,1630,2110];stage.scrollLeft=w*(xs[+b.dataset.go]/WORLD);
+  const w=svg.getBoundingClientRect().width,xs=[0,740,2150];stage.scrollLeft=w*(xs[+b.dataset.go]/WORLD);
 });
 document.querySelectorAll('[data-skip]').forEach(b=>b.onclick=()=>skipTime(+b.dataset.skip));
 
 /* ================= notebook ================= */
 const mean=a=>a.reduce((s,x)=>s+x,0)/a.length;
+const sd=a=>{if(a.length<2)return NaN;const m=mean(a);return Math.sqrt(a.reduce((s,x)=>s+(x-m)**2,0)/(a.length-1))};
 const f3=x=>isFinite(x)?String(Number(x.toPrecision(3))):'–';
-const f4=x=>isFinite(x)?x.toFixed(4):'–';
-const sup='⁰¹²³⁴⁵⁶⁷⁸⁹',sci=x=>{if(!isFinite(x)||x<=0)return'–';const e=Math.floor(Math.log10(x));return(x/Math.pow(10,e)).toFixed(2)+' × 10'+String(e).split('').map(c=>c==='-'?'⁻':sup[+c]).join('')};
+const sup='⁰¹²³⁴⁵⁶⁷⁸⁹',sci=x=>{if(!isFinite(x)||x===0)return'–';const e=Math.floor(Math.log10(Math.abs(x)));return(x/Math.pow(10,e)).toFixed(2)+' × 10'+String(e).split('').map(c=>c==='-'?'⁻':sup[+c]).join('')};
 function lin(xs,ys){
   const n=xs.length;if(n<2)return null;const mx=mean(xs),my=mean(ys);let sxx=0,sxy=0,syy=0;
   for(let i=0;i<n;i++){sxx+=(xs[i]-mx)**2;sxy+=(xs[i]-mx)*(ys[i]-my);syy+=(ys[i]-my)**2}
   if(sxx<=0)return null;const m=sxy/sxx;return{m,c:my-m*mx,r2:syy>0?sxy*sxy/(sxx*syy):1};
 }
-/* of the titres taken, use the two that agree best */
-function bestPair(items){
-  if(!items.length)return null;
-  if(items.length===1)return{use:[items[0]],spread:NaN,agree:null};
-  let best=null,bd=Infinity;
-  for(let i=0;i<items.length;i++)for(let j=i+1;j<items.length;j++){const d=Math.abs(items[i].t-items[j].t);if(d<bd){bd=d;best=[items[i],items[j]]}}
-  return{use:best,spread:bd,agree:bd<=.1005};
-}
-const NAV=6.02214076e23;
+const REL=s=>s.c/C_NOM;
+const LIT=5.05;   /* pKa of methyl red near 25-30 C: 5.05 ± 0.05 (Tobey-type student experiment), 5.0 ± 0.05 elsewhere */
+function atL(c,l){const p=c.pts;if(l<p[0][0]||l>p[p.length-1][0])return null;let i=0;while(i<p.length-2&&p[i+1][0]<l)i++;const a=p[i],b=p[i+1];return a[1]+(b[1]-a[1])*(l-a[0])/((b[0]-a[0])||1)}
 function calc(){
-  const R=NB.rows.map((r,i)=>Object.assign({i},r));
-  const std=R.filter(r=>r.kind==='std').map(r=>Object.assign({},r,{t:r.V/r.Va,M:.4*CBOX*r.Va/r.V}));
-  const sp=bestPair(std),M=sp?mean(sp.use.map(r=>r.M)):NaN;
-  const fl=[];
-  for(let no=1;no<=5;no++){
-    const info=NB.fl[no]||{},rows=R.filter(r=>r.kind==='flt'&&r.no===no).map(r=>Object.assign({},r,{t:r.V/r.Va,C:2.5*M*1000*r.V/r.Va}));
-    const pp=bestPair(rows),C=pp&&isFinite(M)?mean(pp.use.map(r=>r.C)):NaN;
-    const o={no,info,rows,pp,C,m:info.m,c0:info.c0,vtot:info.vtot||100};
-    if(isFinite(C)&&info.c0!=null&&info.m){
-      o.ads=(info.c0-C)*o.vtot*1e-6*MW*1000;o.X=o.ads/info.m;   /* (mol/m3)(mL)(1e-6 m3/mL)(90.03 g/mol)(1000 mg/g) */
-      const nox=info.c0*o.vtot*1e-6,mox=nox*MW,nw=(o.vtot-mox)/18.015;o.xm=nox/(nox+nw);
+  const R=NB.rec.map((r,i)=>Object.assign({i},r)),abs=R.filter(r=>r.k==='abs'&&r.s),scans=R.filter(r=>r.k==='scan'&&r.s),phs=R.filter(r=>r.k==='ph'&&r.s);
+  const out={R,abs,scans,phs,curve:{}};
+  /* Part A: the two spectra */
+  for(const kind of['acid','base']){
+    const sc=scans.filter(r=>r.s.kind===kind&&Math.abs(REL(r.s)-1)<.12).pop();
+    if(sc)out.curve[kind]={pts:sc.pts,src:'scan',base:sc.base};
+    else{
+      const m=new Map();abs.filter(r=>r.s.kind===kind&&Math.abs(REL(r.s)-1)<.12).forEach(r=>m.set(r.lam,r.A));
+      const pts=[...m].sort((a,b)=>a[0]-b[0]);if(pts.length>=5)out.curve[kind]={pts,src:'points'};
     }
-    fl.push(o);
   }
-  const good=fl.filter(f=>f.X>0&&f.C>0);
-  const out={std,sp,M,fl,good};
-  if(good.length>=3){
-    out.L=lin(good.map(f=>1/f.C),good.map(f=>1/f.X));
-    out.F=lin(good.map(f=>Math.log10(f.C)),good.map(f=>Math.log10(f.X)));
-    if(out.L&&out.L.c>0){out.Xmax=1/out.L.c;out.KL=out.L.m/out.L.c}
+  const pk=c=>c.pts.reduce((b,p)=>p[1]>b[1]?p:b,[0,-9]);
+  if(out.curve.acid)out.pkA=pk(out.curve.acid);
+  if(out.curve.base)out.pkB=pk(out.curve.base);
+  if(out.curve.acid&&out.curve.base&&out.pkA&&out.pkB&&out.pkB[0]<out.pkA[0]){
+    let prev=null;
+    for(let l=out.pkB[0];l<=out.pkA[0];l+=.25){
+      const a=atL(out.curve.acid,l),b=atL(out.curve.base,l);if(a==null||b==null){prev=null;continue}
+      const d=a-b;if(prev!==null&&Math.sign(d)!==Math.sign(prev.d)){out.iso=l-.25*Math.abs(d)/(Math.abs(d)+Math.abs(prev.d));out.isoA=(a+b)/2;break}prev={d};
+    }
   }
+  /* the two analysis wavelengths: the ones used for most Part B readings */
+  const cand=abs.filter(r=>(r.s.kind==='acid'||r.s.kind==='base')&&REL(r.s)>.15&&REL(r.s)<1.1),cnt=new Map();
+  cand.forEach(r=>cnt.set(r.lam,(cnt.get(r.lam)||0)+1));
+  const split=out.iso||462;
+  const pickL=(lo,hi,hint)=>{let b=null;for(const[l,n]of cnt)if(l>=lo&&l<=hi&&(!b||n>b.n||(n===b.n&&hint!=null&&Math.abs(l-hint)<Math.abs(b.l-hint))))b={l,n};return b?b.l:null};
+  out.lA=pickL(split+1,650,out.pkA?out.pkA[0]:522);out.lB=pickL(340,split-1,out.pkB?out.pkB[0]:431);
+  /* Part B: absorbance against relative concentration */
+  const lev=[1,.75,.5,.25];
+  const ser=(kind,l)=>{
+    if(l==null)return{pts:[],byLev:{}};
+    const m=new Map();
+    abs.filter(r=>r.s.kind===kind&&Math.abs(r.lam-l)<.5&&REL(r.s)>.15&&REL(r.s)<1.1).forEach(r=>m.set(Math.round(REL(r.s)*40),r));
+    const rows=[...m.values()],pts=rows.map(r=>[REL(r.s),r.A]),byLev={};
+    lev.forEach(v=>{const r=rows.find(r=>Math.abs(REL(r.s)-v)<.05);if(r)byLev[v]=r});
+    const fit=pts.length>=3?lin(pts.map(p=>p[0]),pts.map(p=>p[1])):null;
+    return{pts,fit,byLev,rows};
+  };
+  out.S={AH_A:ser('acid',out.lA),AH_B:ser('acid',out.lB),BM_A:ser('base',out.lA),BM_B:ser('base',out.lB)};
+  const al=s=>s.fit?s.fit.m/C_NOM:NaN;
+  out.al={aAH:al(out.S.AH_A),aBH:al(out.S.AH_B),aAM:al(out.S.BM_A),aBM:al(out.S.BM_B)};
+  out.haveAl=Object.values(out.al).every(isFinite);
+  /* Part C: solve the two equations for [HMR] and [MR-] in each buffer, then pKa = pH - log([MR-]/[HMR]) */
+  const HO=[50,25,10,5];
+  out.C=[1,2,3,4].map(b=>{
+    const ph=phs.filter(r=>r.s.kind==='buf'&&r.s.bid===b&&!r.s.std).pop();
+    const pick=l=>l==null?null:abs.filter(r=>r.s.kind==='buf'&&r.s.bid===b&&Math.abs(r.lam-l)<.5).pop();
+    const a1=pick(out.lA),a2=pick(out.lB),o={b,ho:HO[b-1],ph,a1,a2};
+    if(a1&&a2){o.c=a1.s.c;o.AA=a1.A;o.AB=a2.A;}
+    if(a1&&a2&&out.haveAl){
+      const {aAH,aBH,aAM,aBM}=out.al,det=aAH*aBM-aAM*aBH;
+      o.H=(o.AA*aBM-aAM*o.AB)/det;o.M=(aAH*o.AB-aBH*o.AA)/det;
+      if(o.H>0&&o.M>0){o.ratio=o.M/o.H;o.lg=Math.log10(o.ratio);if(ph)o.pKa=ph.pH-o.lg}
+      o.sum=(o.H+o.M)/o.c;
+    }
+    return o;
+  });
+  const good=out.C.filter(o=>o.pKa!=null&&isFinite(o.pKa));out.good=good;
+  if(good.length>=2){out.pKm=mean(good.map(o=>o.pKa));out.pKs=sd(good.map(o=>o.pKa))}
+  if(good.length>=3){out.fit=lin(good.map(o=>o.ph.pH),good.map(o=>o.lg));if(out.fit&&out.fit.m>0)out.pKfit=-out.fit.c/out.fit.m}
   return out;
 }
 let cid=0;
@@ -996,80 +1051,139 @@ function chartXY(pts,o){
   for(let x=x0;x<=x1+1e-9;x+=sx)s+=`<text x="${X(x)}" y="${H-B+13}" text-anchor="middle">${f3(+x.toFixed(8))}</text>`;
   for(let y=y0;y<=y1+1e-9;y+=sy)s+=`<text x="${L-5}" y="${Y(y)+3}" text-anchor="end">${f3(+y.toFixed(8))}</text><path d="M${L} ${Y(y)}H${W-Rr}" stroke="var(--line)" stroke-width=".6" opacity=".6"/>`;
   s+=`<text x="${(L+W)/2}" y="${H-3}" text-anchor="middle">${o.xl}</text><text x="6" y="14" style="font-weight:600">${o.yl}</text>`;
-  if(o.join){const q=[...pts].sort((a,b)=>a[0]-b[0]);s+=`<path d="M${q.map(p=>X(p[0])+' '+Y(p[1])).join('L')}" fill="none" stroke="var(--muted)" stroke-width="1.4" stroke-dasharray="3 3" opacity=".8"/>`}
   if(o.fit){s+=`<path clip-path="url(#${id})" d="M${X(x0)} ${Y(o.fit.m*x0+o.fit.c)}L${X(x1)} ${Y(o.fit.m*x1+o.fit.c)}" stroke="var(--accent)" stroke-width="2" fill="none"/><text x="${W-Rr}" y="14" text-anchor="end" style="font-weight:600;fill:var(--ink)">R² = ${o.fit.r2.toFixed(4)}</text>`}
-  if(o.mark&&x0<=0&&o.fit)s+=`<circle cx="${X(0)}" cy="${Y(o.fit.c)}" r="4.5" fill="none" stroke="var(--accent)" stroke-width="2"/>`;
   pts.forEach(p=>s+=`<circle cx="${X(p[0])}" cy="${Y(p[1])}" r="3.5" fill="var(--panel)" stroke="var(--fg)" stroke-width="1.6"/>`);
   return s+'</svg>';
 }
+/* the two spectra on one sheet, with the peaks and the isosbestic point marked */
+function specChart(A,o){
+  const W=560,H=250,L=46,B=34,T=18,Rr=14,l0=350,l1=600;
+  const all=[...(A.curve.acid?A.curve.acid.pts:[]),...(A.curve.base?A.curve.base.pts:[])],ym=Math.max(.5,Math.ceil(Math.max(...all.map(p=>p[1]))*1.12*4)/4);
+  const X=l=>L+(l-l0)/(l1-l0)*(W-L-Rr),Y=a=>H-B-clamp(a/ym,-.05,1.05)*(H-B-T);
+  let s=`<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Absorbance against wavelength for solutions A and B"><path d="M${L} ${T}V${H-B}H${W-Rr}" stroke="var(--line)" fill="none"/>`;
+  for(let l=l0;l<=l1;l+=50)s+=`<text x="${X(l)}" y="${H-B+13}" text-anchor="middle">${l}</text><path d="M${X(l)} ${T}V${H-B}" stroke="var(--line)" stroke-width=".6" opacity=".6"/>`;
+  const st=ym<=1.25?.25:.5;for(let a=0;a<=ym+1e-9;a+=st)s+=`<text x="${L-5}" y="${Y(a)+3}" text-anchor="end">${a.toFixed(2).replace(/\.?0+$/,'')||'0'}</text><path d="M${L} ${Y(a)}H${W-Rr}" stroke="var(--line)" stroke-width=".6" opacity=".6"/>`;
+  s+=`<text x="${(L+W)/2}" y="${H-3}" text-anchor="middle">wavelength (nm)</text><text x="6" y="12" style="font-weight:600">A (1 cm, versus water)</text>`;
+  if(A.iso)s+=`<path d="M${X(A.iso)} ${T}V${H-B}" stroke="var(--muted)" stroke-width="1.2" stroke-dasharray="4 3"/><text x="${X(A.iso)+4}" y="${T+10}" style="font-weight:600;fill:var(--ink)">isosbestic ${A.iso.toFixed(0)} nm</text>`;
+  const draw=(c,col)=>{
+    if(!c)return;
+    if(c.src==='scan')s+=`<path d="M${c.pts.map(p=>X(p[0]).toFixed(1)+' '+Y(p[1]).toFixed(1)).join('L')}" fill="none" stroke="${col}" stroke-width="2.2" stroke-linejoin="round"/>`;
+    else{s+=`<path d="M${c.pts.map(p=>X(p[0]).toFixed(1)+' '+Y(p[1]).toFixed(1)).join('L')}" fill="none" stroke="${col}" stroke-width="1.4" stroke-dasharray="3 3"/>`+c.pts.map(p=>`<circle cx="${X(p[0])}" cy="${Y(p[1])}" r="3.3" fill="var(--panel)" stroke="${col}" stroke-width="1.6"/>`).join('')}
+  };
+  draw(A.curve.acid,'#c8323c');draw(A.curve.base,'#d49a00');
+  if(A.pkA)s+=`<circle cx="${X(A.pkA[0])}" cy="${Y(A.pkA[1])}" r="5" fill="none" stroke="#c8323c" stroke-width="2"/><text x="${X(A.pkA[0])}" y="${Y(A.pkA[1])-9}" text-anchor="middle" style="font-weight:600;fill:var(--ink)">λA ${A.pkA[0]}</text>`;
+  if(A.pkB)s+=`<circle cx="${X(A.pkB[0])}" cy="${Y(A.pkB[1])}" r="5" fill="none" stroke="#d49a00" stroke-width="2"/><text x="${X(A.pkB[0])}" y="${Y(A.pkB[1])-9}" text-anchor="middle" style="font-weight:600;fill:var(--ink)">λB ${A.pkB[0]}</text>`;
+  return s+'</svg>';
+}
 const ans=t=>`<p class="ans">${t}</p>`;
-const del=(r,txt)=>`<button data-del="${r.i}" title="Delete this titre">${txt}</button>`;
+const cell=(r,t)=>r?t:'–';
 function renderNB(){
   const A=calc();let h='';
-  /* 1. standardisation */
-  h+=`<h3>1 · Standardising the permanganate</h3>`;
-  if(!A.std.length)h+=`<p class="note">Titrate 5 mL portions of the 500 mol/m³ oxalic acid with the permanganate (hot, with dilute H₂SO₄), twice. Tap the check at each end point.</p>`;
+  const nA=A.scans.length,nR=A.abs.length,nP=A.phs.length;
+  h+=`<div class="sum"><div><b>${nA}</b><span>spectra scanned</span></div><div><b>${nR}</b><span>absorbance readings</span></div><div><b>${nP}</b><span>pH readings</span></div></div>`;
+  /* ---- Part A ---- */
+  h+=`<h3>Part A · The two spectra</h3>`;
+  if(!A.curve.acid&&!A.curve.base)h+=`<p class="note">Make solution A (red, pH about 2) and solution B (yellow, pH about 8), put each in the sample cuvette against a water cuvette, set a baseline, and scan 350–600 nm. A scan is saved automatically.</p>`;
   else{
-    h+=`<table><tr><th>Titration</th><th>Oxalic acid (mL)</th><th>Titre (mL)</th><th>[KMnO₄] (mol/dm³)</th></tr>`;
-    A.std.forEach((r,k)=>h+=`<tr><td>${k+1}${r.T<55?' <span class="bad" title="titrated cold">cold</span>':''}</td><td>${r.Va.toFixed(1)}</td><td>${del(r,r.V.toFixed(2))}</td><td>${f4(r.M)}</td></tr>`);
-    h+='</table>';
-    if(A.sp&&A.sp.use.length>1)h+=ans(`${A.sp.agree?`<span class="ok">The two best titres agree (within 0.10 mL).</span>`:`<span class="bad">The best two differ by ${A.sp.spread.toFixed(2)} mL. Do another titration.</span>`} Mean <b>[KMnO₄] = ${f4(A.M)} mol/dm³</b>, from 2 MnO₄⁻ : 5 H₂C₂O₄, so M = ⅖ × 0.500 × V(oxalic) / V(titre).`);
-    else h+=`<p class="note">One titration so far. Do it again, and use the two that agree to 0.1 mL. With one value M = ${f4(A.M)} mol/dm³.</p>`;
+    h+=`<div class="legend"><span><i style="background:#c8323c"></i>A · HMR (pH ≈ 2)</span><span><i style="background:#d49a00"></i>B · MR⁻ (pH ≈ 8)</span></div><div class="charts wide"><figure>${specChart(A)}</figure></div>`;
+    const bits=[];
+    if(A.pkA)bits.push(`<b>λA = ${A.pkA[0]} nm</b> (HMR, red form, A = ${A.pkA[1].toFixed(3)})`);
+    if(A.pkB)bits.push(`<b>λB = ${A.pkB[0]} nm</b> (MR⁻, yellow form, A = ${A.pkB[1].toFixed(3)})`);
+    if(A.iso)bits.push(`<b>isosbestic point ≈ ${A.iso.toFixed(0)} nm</b> (A = ${A.isoA.toFixed(3)})`);
+    h+=ans(bits.join(' · ')+'.');
+    h+=`<p class="note">At the isosbestic point the two forms have the same absorbance index, so the absorbance of any mixture depends only on the total dye there. Literature: acid form 520–526 nm, base form 425–434 nm, isosbestic point 460–465 nm.</p>`;
+    if(!A.curve.acid||!A.curve.base)h+=`<p class="note">Only one of the two spectra has been recorded so far.</p>`;
   }
-  /* 2. the flasks */
-  h+=`<h3>2 · The five equilibrium mixtures</h3><div class="scrollx"><table><tr><th>Flask</th><th>Charcoal (g)</th><th>C₀ (mol/m³)</th><th>Shaken (min)</th><th>Titres of 30 mL (mL)</th><th>C (mol/m³)</th><th>Adsorbed (mg)</th><th>X (mg/g)</th></tr>`;
-  A.fl.forEach(f=>{
-    const inf=f.info,tit=f.rows.length?f.rows.map(r=>del(r,r.V.toFixed(2))+(r.Va!==30?` <small>(${r.Va.toFixed(0)} mL)</small>`:'')+(r.T<55?' <span class="bad" title="titrated cold">cold</span>':'')).join(', '):'–';
-    h+=`<tr><td>${f.no}</td><td>${inf.m!=null?inf.m.toFixed(3):'–'}</td><td>${inf.c0!=null?f3(inf.c0):'–'}</td><td>${inf.shk!=null?`<span class="${inf.shk<20?'bad':''}">${inf.shk.toFixed(1)}</span>`:'–'}</td><td>${tit}</td><td>${isFinite(f.C)?f3(f.C):'–'}</td><td>${f.ads!=null?f3(f.ads):'–'}</td><td><b>${f.X!=null?f3(f.X):'–'}</b></td></tr>`;
-  });
-  h+='</table></div>';
-  const notes=[];
-  A.fl.forEach(f=>{
-    if(f.info.shk!=null&&f.info.shk<20)notes.push(`Flask ${f.no} was shaken for ${f.info.shk.toFixed(1)} min. The manual says at least 20.`);
-    if(f.pp&&f.pp.agree===false)notes.push(`Flask ${f.no}: the best two titres differ by ${f.pp.spread.toFixed(2)} mL. Do a third.`);
-    if(f.rows.length&&f.info.m==null)notes.push(`Flask ${f.no}: the charcoal mass was not saved. Weigh it on the balance and tap the check there.`);
-    if(f.X!=null&&f.X<=0)notes.push(`Flask ${f.no}: C is not below C₀, so nothing seems adsorbed. Check the titres and the standardisation.`);
-  });
-  if(notes.length)h+=notes.map(n=>`<p class="note">${n}</p>`).join('');
-  h+=`<p class="note">C = (5/2) × [KMnO₄] × V(titre) / V(filtrate). Adsorbed = (C₀ − C) × V(mixture) × 90.03 g/mol; X = adsorbed / charcoal mass.</p>`;
-  if(!isFinite(A.M)&&NB.rows.some(r=>r.kind==='flt'))h+=`<p class="note"><span class="bad">Standardise the permanganate first</span>: C needs its concentration.</p>`;
-  /* 3. the isotherms */
-  if(A.good.length<3){h+=`<p class="empty">The graphs appear once three flasks have a charcoal mass, a filtrate titre and the standardisation.</p>`;}
+  /* ---- Part B ---- */
+  h+=`<h3>Part B · Beer’s law and the absorbance indices</h3>`;
+  const hasB=Object.values(A.S).some(s=>s.pts.length);
+  if(!hasB)h+=`<p class="note">Dilute A (with 0.01 M HCl) and B (with 0.01 M NaOAc) to 0.75, 0.50 and 0.25 of their strength. Read each, and the undiluted ones, at λA and λB, and tap the check on the spectrophotometer after each reading.</p>`;
   else{
-    const G=A.good;
-    h+=`<h3>3 · Which isotherm?</h3><div class="charts">`+
-      `<figure><figcaption>Langmuir: 1/X against 1/C</figcaption>${chartXY(G.map(f=>[1e3/f.C,1e3/f.X]),{xl:'1/C (m³/mol) × 10⁻³',yl:'1/X (g/mg) × 10⁻³',fit:A.L?{m:A.L.m,c:A.L.c*1e3,r2:A.L.r2}:null,x0:0,mark:1,title:'Langmuir plot, 1 over X against 1 over C'})}</figure>`+
-      `<figure><figcaption>Freundlich: log X against log C</figcaption>${chartXY(G.map(f=>[Math.log10(f.C),Math.log10(f.X)]),{xl:'log C (C in mol/m³)',yl:'log X (X in mg/g)',fit:A.F,title:'Freundlich plot, log X against log C'})}</figure></div>`;
-    const L=A.L,F=A.F;
-    if(L&&F){
-      const better=L.r2>=F.r2?'Langmuir':'Freundlich',d=Math.abs(L.r2-F.r2);
-      h+=ans(`<b>Langmuir:</b> R² = ${L.r2.toFixed(4)}. <b>Freundlich:</b> R² = ${F.r2.toFixed(4)}, n = ${f3(F.m)}, K = ${f3(Math.pow(10,F.c))}.`);
-      h+=ans(`<b>The straighter line is the ${better} plot.</b>${d<.002?' The two are almost equally straight over this range, so R² cannot separate them on its own. The Langmuir model is the only one that has a limiting X, which is what the next part uses.':''}${F.m>=1?' Note n ≥ 1, which is not the n < 1 of an adsorption isotherm.':''}`);
-      if(A.Xmax){
-        const mol=A.Xmax/1000/MW,area=mol*NAV*(NB.area*1e-18);
-        h+=`<h3>4 · X<sub>max</sub> and surface area</h3>`+ans(`The Langmuir line extrapolated to 1/C = 0 gives the intercept 1/X<sub>max</sub> (the ring on the graph). <b>X<sub>max</sub> = ${f3(A.Xmax)} mg of oxalic acid per g</b> (${f3(mol*1000)} mmol/g), and K = slope/intercept = ${f3(A.KL)} mol/m³.`)+
-          `<div class="sig">Area per molecule <input id="area" type="number" min="0.001" step="0.01" value="${NB.area}" aria-label="Area per oxalic acid molecule in square nanometres"> nm² → <b>${f3(area)} m² per g of charcoal</b> (${sci(mol*NAV)} molecules/g)</div>`+
-          `<p class="note">The manual prints 20 × 10⁴ nm². That looks like a misprint for 20 × 10⁻² nm² = 0.20 nm² (a molecule is a few tenths of a nm²), so 0.20 is the starting value. Change it if your lecturer says otherwise.</p>`;
-      }else h+=ans(`<span class="bad">The Langmuir intercept is not positive, so extrapolating gives no finite X<sub>max</sub>.</span> Check the titres.`);
+    const lA=A.lA,lB=A.lB,v=(s,lv)=>s.byLev[lv]?s.byLev[lv].A.toFixed(3):'–';
+    h+=`<p class="note">Analysis wavelengths (the two most used): <b>λA = ${lA!=null?lA+' nm':'–'}</b>, <b>λB = ${lB!=null?lB+' nm':'–'}</b>.</p>`;
+    h+=`<div class="scrollx"><table><tr><th rowspan="2">Concentration</th><th colspan="2" style="text-align:center">Solution A (HMR)</th><th colspan="2" style="text-align:center">Solution B (MR⁻)</th></tr><tr><th>A at λA</th><th>A at λB</th><th>A at λA</th><th>A at λB</th></tr>`;
+    [1,.75,.5,.25].forEach(lv=>h+=`<tr><td>${lv.toFixed(2)}</td><td>${v(A.S.AH_A,lv)}</td><td>${v(A.S.AH_B,lv)}</td><td>${v(A.S.BM_A,lv)}</td><td>${v(A.S.BM_B,lv)}</td></tr>`);
+    h+=`</table></div>`;
+    const cfg=[['AH_A','HMR at λA','aAH'],['AH_B','HMR at λB','aBH'],['BM_A','MR⁻ at λA','aAM'],['BM_B','MR⁻ at λB','aBM']];
+    if(cfg.some(c=>A.S[c[0]].pts.length>=3)){
+      h+=`<div class="charts">`+cfg.map(([k,t])=>{const S=A.S[k];return S.pts.length>=3?`<figure><figcaption>${t}</figcaption>${chartXY(S.pts,{xl:'relative concentration',yl:'absorbance',fit:S.fit,x0:0,y0:0,title:'Absorbance against relative concentration, '+t})}</figure>`:''}).join('')+`</div>`;
     }
-    /* mole fraction curve */
-    h+=`<h3>5 · X against the mole fraction of oxalic acid</h3><div class="charts one"><figure>${chartXY(G.map(f=>[f.xm*1e3,f.X]),{xl:'mole fraction × 10⁻³',yl:'X (mg/g)',join:1,x0:0,y0:0,title:'Oxalic acid adsorbed per gram of charcoal against mole fraction of oxalic acid'})}</figure></div>`;
-    const q=[...G].sort((a,b)=>a.xm-b.xm);
-    if(q.length>=3){
-      const sl=i=>(q[i+1].X-q[i].X)/((q[i+1].xm-q[i].xm)*1e3),s0=sl(0),s1=sl(q.length-2);
-      h+=ans(`<b>The curve:</b> X rises with the mole fraction, from ${f3(q[0].X)} to ${f3(q[q.length-1].X)} mg/g. The slope at the dilute end is ${f3(s0)} mg/g per 10⁻³, and at the concentrated end ${f3(s1)}. ${s1<s0*.75?'It bends over and gets flatter as the surface fills up, a curve that is concave to the x-axis and heads towards a limit (type I behaviour, as for Langmuir adsorption) but has not levelled off within this range.':s1>s0*1.1?'It is still rising as steeply at the top, so the surface is far from full over this range.':'It is nearly a straight line over this range, far from saturation.'}`);
-    }
-    h+=`<h3>The question in the manual</h3>`+ans(`<b>Freundlich: can we detect when the maximum amount has been adsorbed?</b> No. y = K·Cⁿ with n < 1 keeps increasing for all C (dy/dC = nKCⁿ⁻¹ is always positive), so it has no plateau and no limiting value. It is an empirical fit that works over a middle range of C, so it gives no way to tell when the surface is full. Only the Langmuir isotherm saturates, approaching X<sub>max</sub> as C becomes large.`);
+    if(A.haveAl){
+      const a=A.al;
+      h+=`<div class="scrollx"><table><tr><th>Absorbance index α (dm³ mol⁻¹ cm⁻¹)</th><th>at λA</th><th>at λB</th></tr><tr><td>HMR (acid form)</td><td>${sci(a.aAH)}</td><td>${sci(a.aBH)}</td></tr><tr><td>MR⁻ (base form)</td><td>${sci(a.aAM)}</td><td>${sci(a.aBM)}</td></tr></table></div>`;
+      h+=`<p class="note">α = slope of A against relative concentration ÷ the concentration of the undiluted solution (${(C_NOM*1e6).toFixed(1)} µM, from the volumes you actually pipetted), for a 1 cm cell. Slopes pass close to the origin, as Beer’s law needs.</p>`;
+    }else h+=`<p class="note">Four straight-line plots are needed (acid and base, each at λA and λB, three or more concentrations) before the absorbance indices can be worked out.</p>`;
   }
+  /* ---- Part C ---- */
+  h+=`<h3>Part C · pKa from the four buffers</h3>`;
+  const anyC=A.C.some(o=>o.ph||o.a1||o.a2);
+  if(!anyC)h+=`<p class="note">Make the four buffers (Table 2, each to 100 mL). For each: pour 30 mL or more into a beaker and record its pH on the meter, then read the cuvette at λA and λB.</p>`;
+  else{
+    h+=`<div class="scrollx"><table><tr><th>Buffer</th><th>HOAc (mL)</th><th>pH</th><th>A<sub>A</sub></th><th>A<sub>B</sub></th><th>[HMR] (µM)</th><th>[MR⁻] (µM)</th><th>log([MR⁻]/[HMR])</th><th>pKa</th></tr>`;
+    A.C.forEach(o=>{
+      const um=x=>x!=null&&isFinite(x)?(x*1e6).toFixed(2):'–';
+      h+=`<tr><td>${o.b}</td><td>${o.ho}</td><td>${o.ph?o.ph.pH.toFixed(2):'–'}</td><td>${o.a1?o.AA.toFixed(3):'–'}</td><td>${o.a2?o.AB.toFixed(3):'–'}</td><td>${um(o.H)}</td><td>${um(o.M)}</td><td>${o.lg!=null?o.lg.toFixed(3):'–'}</td><td><b>${o.pKa!=null?o.pKa.toFixed(2):'–'}</b></td></tr>`;
+    });
+    h+=`</table></div>`;
+    const miss=[];
+    A.C.forEach(o=>{
+      if(o.a1||o.a2||o.ph){
+        if(!o.ph)miss.push(`Buffer ${o.b}: no pH reading yet.`);
+        if(!o.a1||!o.a2)miss.push(`Buffer ${o.b}: read it at both ${A.lA!=null?A.lA:'λA'} nm and ${A.lB!=null?A.lB:'λB'} nm.`);
+        else if(A.haveAl&&!(o.H>0&&o.M>0))miss.push(`Buffer ${o.b}: the equations give a negative concentration. Check the readings and the Part B plots.`);
+      }
+    });
+    if(!A.haveAl)miss.push('The absorbance indices from Part B are needed to solve for [HMR] and [MR⁻].');
+    h+=miss.map(m=>`<p class="note">${m}</p>`).join('');
+    h+=`<p class="note">A<sub>A</sub> = α<sub>A,HMR</sub>[HMR] + α<sub>A,MR⁻</sub>[MR⁻] and A<sub>B</sub> = α<sub>B,HMR</sub>[HMR] + α<sub>B,MR⁻</sub>[MR⁻] are solved together; then pKa = pH − log([MR⁻]/[HMR]).</p>`;
+    if(A.good.length>=2){
+      const chk=A.good.map(o=>o.sum).filter(isFinite);
+      h+=ans(`<b>Average pKa = ${A.pKm.toFixed(2)}${isFinite(A.pKs)?` ± ${A.pKs.toFixed(2)}`:''}</b> from ${A.good.length} buffers.${chk.length?` The two forms add up to ${(mean(chk)*100).toFixed(0)} % of the dye that was put in (a check that the equations fit).`:''}`);
+    }
+    if(A.good.length>=3&&A.fit){
+      h+=`<div class="charts one"><figure><figcaption>log([MR⁻]/[HMR]) against pH</figcaption>${chartXY(A.good.map(o=>[o.ph.pH,o.lg]),{xl:'pH',yl:'log([MR⁻]/[HMR])',fit:A.fit,title:'log of the ratio of base to acid form against pH'})}</figure></div>`;
+      h+=ans(`<b>From the line of best fit:</b> slope ${A.fit.m.toFixed(2)} (the theory says 1) and pKa = pH where the line crosses zero = <b>${isFinite(A.pKfit)?A.pKfit.toFixed(2):'–'}</b>.`);
+    }
+    if(A.pKm!=null){
+      const d=A.pKm-LIT;
+      h+=`<h3>Compared with the literature</h3>`+ans(`Literature pKa of methyl red near room temperature: <b>about 5.0–5.05</b> (a classic student result is 5.02 ± 0.02 at 27 °C, against 5.05 ± 0.05). Yours is ${A.pKm.toFixed(2)}, ${Math.abs(d)<.005?'the same as 5.05.':'which is '+Math.abs(d).toFixed(2)+(d>0?' above':' below')+' 5.05.'} ${Math.abs(d)<=.1?'That agrees within the usual scatter.':'That is outside the usual scatter, so look at the notes below.'}`);
+      h+=`<p class="note">The solutions here have an ionic strength around 0.01 M and contain about 5 % ethanol, which move the apparent pKa a few hundredths. Values measured at higher ionic strength (0.1 M) come out lower, about 4.7–4.8.</p>`;
+    }
+  }
+  /* ---- the precautions: what the record shows ---- */
+  const ab=A.abs.filter(r=>['acid','base','buf'].includes(r.s.kind));
+  if(ab.length||A.phs.length){
+    const ok=[],watch=[];
+    if(ab.length){
+      (ab.every(r=>r.base)?ok:watch).push(ab.every(r=>r.base)?'A baseline with water in both cells was stored before every reading.':'Some readings were taken with no baseline, so the mismatch between the cells is in them.');
+      (ab.every(r=>r.refW)?ok:watch).push(ab.every(r=>r.refW)?'The reference cell held water, as the manual says (“versus water”).':'Some readings had something other than water in the reference cell.');
+      (ab.some(r=>r.warm)?watch:ok).push(ab.some(r=>r.warm)?'Some readings were taken in the first ten minutes, while the lamp was still drifting. It is only a few thousandths of an absorbance, but waiting is better.':'The lamp had warmed up before you measured.');
+    }
+    const bph=A.phs.filter(r=>r.s.kind==='buf'&&!r.s.std);
+    if(bph.length){
+      const two=bph.every(r=>r.cal7&&r.cal4);
+      (two?ok:watch).push(two?'The pH meter was calibrated with both buffers (pH 7.00 and 4.00) before the buffers were measured.':'The pH meter was not calibrated with both buffers. A one-point or missing calibration leaves an error of a few hundredths to a few tenths of a pH unit, and that goes straight into the pKa.');
+    }
+    const cs=A.C.filter(o=>o.a1&&o.a2&&o.c!=null);
+    if(cs.length){const off=cs.filter(o=>Math.abs(o.c/C_NOM-1)>.04);(off.length?watch:ok).push(off.length?`Buffer ${off.map(o=>o.b).join(', ')}: the total dye differs from the 29.7 µM of solutions A and B (a buffer not made up to 100 mL?). The method still works if the α values are for the same dye concentration scale, but check it.`:'Every buffer held the same total dye as solutions A and B.')}
+    h+=`<h3>Precautions and notes</h3>`+ok.map(t=>`<p class="ans"><span class="ok">✓</span> ${t}</p>`).join('')+watch.map(t=>`<p class="ans"><span class="bad">!</span> ${t}</p>`).join('');
+  }
+  /* ---- all readings ---- */
+  h+=`<details class="log"><summary>All readings (${A.R.length})</summary><div class="scrollx"><table><tr><th>#</th><th>Kind</th><th>Solution</th><th>λ</th><th>A / pH</th><th></th></tr>`+
+    A.R.map(r=>{
+      const s=r.s;if(!s)return'';
+      const nm={acid:'A-type (HMR)',base:'B-type (MR⁻)',buf:'Buffer '+s.bid,bufx:'Other buffer',blank:'Blank',other:'Other'}[s.kind]||s.kind;
+      const rel=s.c>0?` · ${(REL(s)).toFixed(2)}×`:'';
+      return`<tr><td>${r.i+1}</td><td>${r.k==='abs'?'reading':r.k==='scan'?'scan':'pH'}</td><td>${nm}${rel}${s.std?' (standard)':''}</td><td>${r.k==='abs'?r.lam+' nm':r.k==='scan'?'350–600':'–'}</td><td>${r.k==='abs'?r.A.toFixed(3):r.k==='ph'?r.pH.toFixed(2):'–'}</td><td><button data-del="${r.i}" title="Delete this entry">×</button></td></tr>`;
+    }).join('')+`</table></div></details>`;
   $('#nbBody').innerHTML=h;
 }
 function openNB(){renderNB();$('#nb').hidden=false}
 $('#nb').addEventListener('click',e=>{
   if(e.target.id==='nb'||e.target.id==='nbClose'){$('#nb').hidden=true;return}
-  if(e.target.id==='nbClear'){NB.rows=[];saveNB();renderNB();return}
-  const d=e.target.closest('[data-del]');if(d){NB.rows.splice(+d.dataset.del,1);saveNB();renderNB()}
+  if(e.target.id==='nbClear'){NB.rec=[];saveNB();renderNB();return}
+  const d=e.target.closest('[data-del]');if(d){NB.rec.splice(+d.dataset.del,1);saveNB();renderNB()}
 });
-$('#nb').addEventListener('change',e=>{if(e.target.id==='area'){const v=parseFloat(e.target.value);if(v>0){NB.area=v;saveNB();renderNB()}}});
 $('#nbBtn').onclick=openNB;
 
 buildLab();hint('Tap a bottle to open it');

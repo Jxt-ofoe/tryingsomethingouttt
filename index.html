@@ -363,13 +363,18 @@
     }
 
     .card__title {
-      max-width: 290px;
       margin: 0 0 10px;
       font-family: Manrope, sans-serif;
       font-size: 1.2rem;
       font-weight: 700;
       letter-spacing: -.035em;
       line-height: 1.3;
+    }
+
+    .card__title sub,
+    .card__title sup {
+      font-size: .72em;
+      line-height: 0;
     }
 
     .card__desc {
@@ -405,6 +410,38 @@
     .card--amber { --tone: #b47732; --tone-soft: #fbf1e2; }
     .card--rose { --tone: #b95d64; --tone-soft: #faebec; }
     .card--green { --tone: #378265; --tone-soft: #e8f4ed; }
+
+    .card--soon {
+      cursor: default;
+      opacity: .76;
+    }
+
+    .card--soon:hover,
+    .card--soon:focus-visible {
+      transform: none;
+      border-color: var(--line);
+      box-shadow: 0 4px 14px rgba(28, 54, 62, .025);
+    }
+
+    .card--soon:hover::after,
+    .card--soon:focus-visible::after {
+      transform: none;
+    }
+
+    .card__badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 10px;
+      border: 1px solid color-mix(in srgb, var(--tone) 24%, white);
+      border-radius: 999px;
+      background: var(--tone-soft);
+      color: var(--tone);
+      font-size: .72rem;
+      font-weight: 700;
+      letter-spacing: .04em;
+      text-transform: uppercase;
+    }
 
     .footer {
       display: flex;
@@ -584,8 +621,8 @@
       <div class="grid">
         <a class="card card--blue" href="chapter1.html" style="--i:1">
           <div class="card__top"><span class="card__label">Colligative properties</span><span class="card__num">01</span></div>
-          <h3 class="card__title">Freezing Point Depression</h3>
-          <p class="card__desc">Investigate how a dissolved solute changes the freezing point of a solution.</p>
+          <h3 class="card__title">Colligative Property One (Freezing Point Depression)</h3>
+          <p class="card__desc">Investigate how a dissolved solute lowers the freezing point of a solvent and determine molar mass.</p>
           <span class="card__cta">Enter experiment
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6" /></svg>
           </span>
@@ -593,71 +630,64 @@
 
         <a class="card card--violet" href="chapter2.html" style="--i:2">
           <div class="card__top"><span class="card__label">Colligative properties</span><span class="card__num">02</span></div>
-          <h3 class="card__title">Boiling Point Elevation</h3>
-          <p class="card__desc">Explore how solutes affect boiling temperature and observe the change in action.</p>
+          <h3 class="card__title">Colligative Property Two (Boiling Point Elevation)</h3>
+          <p class="card__desc">Explore how solutes raise boiling temperature and observe the change in action.</p>
           <span class="card__cta">Enter experiment
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6" /></svg>
           </span>
         </a>
 
-        <a class="card card--amber" href="chapter3.html" style="--i:3">
-          <div class="card__top"><span class="card__label">Coordination chemistry</span><span class="card__num">03</span></div>
-          <h3 class="card__title">Hexaammine Nickel(II) Chloride</h3>
-          <p class="card__desc">Prepare and investigate a nickel–ammine coordination compound in the virtual lab.</p>
+        <a class="card card--rose" href="chapter3.html" style="--i:3">
+          <div class="card__top"><span class="card__label">Liquid-liquid distribution</span><span class="card__num">03</span></div>
+          <h3 class="card__title">Stability Constant of I<sub>3</sub><sup>&minus;</sup> by the Distribution Method</h3>
+          <p class="card__desc">See iodine distribute between water and carbon tetrachloride, then determine the triiodide stability constant by titration.</p>
           <span class="card__cta">Enter experiment
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6" /></svg>
           </span>
         </a>
 
-        <a class="card card--rose" href="chapter4.html" style="--i:4">
-          <div class="card__top"><span class="card__label">Liquid-liquid distribution</span><span class="card__num">04</span></div>
-          <h3 class="card__title">Distribution of Iodine</h3>
-          <p class="card__desc">See iodine distribute between water and carbon tetrachloride, then determine it by titration.</p>
-          <span class="card__cta">Enter experiment
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6" /></svg>
-          </span>
-        </a>
-
-        <a class="card card--green" href="chapter5.html" style="--i:5">
-          <div class="card__top"><span class="card__label">Polymer chemistry</span><span class="card__num">05</span></div>
-          <h3 class="card__title">Viscosity &amp; Molecular Size</h3>
+        <a class="card card--green" href="chapter4.html" style="--i:4">
+          <div class="card__top"><span class="card__label">Polymer chemistry</span><span class="card__num">04</span></div>
+          <h3 class="card__title">Determination of Molecular Size from Viscosity Measurements</h3>
           <p class="card__desc">Use viscosity measurements to explore the relationship between polymer flow and molecular size.</p>
           <span class="card__cta">Enter experiment
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6" /></svg>
           </span>
         </a>
-        <a class="card card--green" href="chapter6.html" style="--i:6">
-          <div class="card__top"><span class="card__label">Reaction kinetics</span><span class="card__num">06</span></div>
-          <h3 class="card__title">Iodide &amp; Persulfate Kinetics</h3>
-          <p class="card__desc">Measure reaction rates and write a general rate law for iodide oxidation.</p>
+
+        <a class="card card--amber" href="chapter5.html" style="--i:5">
+          <div class="card__top"><span class="card__label">Reaction kinetics</span><span class="card__num">05</span></div>
+          <h3 class="card__title">Investigation of Reaction Kinetics: Oxidation of Iodide Ion by Persulphate Ion</h3>
+          <p class="card__desc">Measure reaction rates and write a general rate law for the oxidation of iodide ion by persulphate ion.</p>
           <span class="card__cta">Enter experiment
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6" /></svg>
           </span>
         </a>
-        <a class="card card--green" href="chapter7.html" style="--i:7">
-          <div class="card__top"><span class="card__label">Langmuir Adsorption Isotherm</span><span class="card__num">07</span></div>
+
+        <a class="card card--green" href="chapter6.html" style="--i:6">
+          <div class="card__top"><span class="card__label">Langmuir Adsorption Isotherm</span><span class="card__num">06</span></div>
           <h3 class="card__title">Adsorption of Oxalic Acid on Charcoal</h3>
           <p class="card__desc">Study how oxalic acid concentration relates to adsorption at the charcoal surface.</p>
           <span class="card__cta">Enter experiment
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6" /></svg>
           </span>
         </a>
-        <a class="card card--blue" href="chapter8.html" style="--i:8">
-          <div class="card__top"><span class="card__label">Indicator chemistry</span><span class="card__num">08</span></div>
-          <h3 class="card__title">Methyl Red</h3>
-          <p class="card__desc">Explore acid-base equilibria and determine how methyl red changes with pH.</p>
+
+        <a class="card card--blue" href="chapter7.html" style="--i:7">
+          <div class="card__top"><span class="card__label">Indicator chemistry</span><span class="card__num">07</span></div>
+          <h3 class="card__title">Acid Dissociation Constant of Methyl Red</h3>
+          <p class="card__desc">Explore acid-base equilibria and determine the acid dissociation constant of methyl red across pH.</p>
           <span class="card__cta">Enter experiment
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6" /></svg>
           </span>
         </a>
-        <a class="card card--blue" href="chapter9.html" style="--i:8">
-          <div class="card__top"><span class="card__label">Indicator chemistry</span><span class="card__num">09</span></div>
-          <h3 class="card__title">copper amine</h3>
-          <p class="card__desc">Explore acid-base equilibria and determine how methyl red changes with pH.</p>
-          <span class="card__cta">Enter experiment
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6" /></svg>
-          </span>
-        </a>
+
+        <div class="card card--violet card--soon" style="--i:8" aria-disabled="true">
+          <div class="card__top"><span class="card__label">Electrochemistry</span><span class="card__num">08</span></div>
+          <h3 class="card__title">Cyclic Voltammetric Study of Quinone–Hydroquinone</h3>
+          <p class="card__desc">Investigate the redox behaviour of the quinone–hydroquinone system using cyclic voltammetry.</p>
+          <span class="card__cta"><span class="card__badge">Coming soon</span></span>
+        </div>
       </div>
     </main>
     <footer class="footer">

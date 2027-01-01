@@ -1,1341 +1,520 @@
-<!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Virtual lab: freezing point depression bench</title>
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Freezing Point Lab</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Space+Grotesk:wght@600;700&display=swap">
 <style>
-:root{--bg:#e8eff1;--card:#f8fbfb;--ink:#10222b;--mut:#566a74;--line:#cddae0;--acc:#0a6d78;--accI:#fff;--water:#8fd0ee;--glass:#7b929e;--warn:#9a5200;--warnBg:#fbebd0;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
-@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0d171c;--card:#152229;--ink:#e6eef1;--mut:#8fa3ad;--line:#27373f;--acc:#46c3cf;--accI:#04202a;--water:#2a73a0;--glass:#6d8795;--warn:#f0b35a;--warnBg:#392a10;color-scheme:dark}}
-:root[data-theme="dark"]{--bg:#0d171c;--card:#152229;--ink:#e6eef1;--mut:#8fa3ad;--line:#27373f;--acc:#46c3cf;--accI:#04202a;--water:#2a73a0;--glass:#6d8795;--warn:#f0b35a;--warnBg:#392a10;color-scheme:dark}
+/* Layout: never scrolls down. One wide lab that pans sideways, like a real bench: shelves, burette, sink, balance, work area. */
+:root{
+  --bg:#e4ecef;--fg:#14232a;--ink:#14232a;--muted:#52646c;--panel:#fff;--line:#c9d6db;
+  --accent:#1668a8;--ink2:#b23a2c;--accent-ink:#fff;--accent-soft:#d8e9f7;
+  --wall:#d6e3e8;--tile:#c2d1d8;--shelf:#b48f66;--shelfback:#bfc9ce;
+  --bench:#27333a;--cab:#cbd5d9;--cabline:#a5b1b7;--floor:#87949a;
+  --steel:#b3bcc2;--steel2:#7d8a92;--water:#7cc3dc;--tank:#a9ccd8;
+  --glass:rgba(214,238,247,.42);--glassline:#6b94a4;--label:#f6f8f9;--labelink:#1f2f37;
+  --board:#f5f8f9;--boardink:#17262d;
+  --head:"Space Grotesk",system-ui,sans-serif;--body:"Inter",system-ui,sans-serif;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#0f171b;--fg:#e4edf0;--ink:#e4edf0;--muted:#98aab2;--panel:#18242a;--line:#2c3b43;
+  --accent:#62b4ee;--ink2:#f2816b;--accent-ink:#06151f;--accent-soft:#17334a;
+  --wall:#1b272d;--tile:#25353c;--shelf:#7a5e3f;--shelfback:#243239;
+  --bench:#0e1519;--cab:#2a373e;--cabline:#1b262b;--floor:#0b1114;
+  --steel:#8b979e;--steel2:#5d6a72;--water:#2f86a3;--tank:#1b3a46;
+  --glass:rgba(150,200,220,.17);--glassline:#7aa6b6;--label:#dfe7ea;--labelink:#17262d;
+  --board:#cfd9dd;--boardink:#10202a;color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0f171b;--fg:#e4edf0;--ink:#e4edf0;--muted:#98aab2;--panel:#18242a;--line:#2c3b43;
+  --accent:#62b4ee;--ink2:#f2816b;--accent-ink:#06151f;--accent-soft:#17334a;
+  --wall:#1b272d;--tile:#25353c;--shelf:#7a5e3f;--shelfback:#243239;
+  --bench:#0e1519;--cab:#2a373e;--cabline:#1b262b;--floor:#0b1114;
+  --steel:#8b979e;--steel2:#5d6a72;--water:#2f86a3;--tank:#1b3a46;
+  --glass:rgba(150,200,220,.17);--glassline:#7aa6b6;--label:#dfe7ea;--labelink:#17262d;
+  --board:#cfd9dd;--boardink:#10202a;color-scheme:dark}
+
 *{box-sizing:border-box}
-html{scroll-padding-top:env(safe-area-inset-top,0px)}
-[hidden]{display:none!important}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif}
-main{width:100%;max-width:520px;margin:0 auto;padding:14px}
-h1{font-size:1.2rem;margin:0;line-height:1.25}
-.sub{color:var(--mut);font-size:.82rem}
-.top{display:flex;justify-content:space-between;align-items:center;gap:8px}
-.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;margin-top:12px}
-.lcd{display:flex;background:#0b1f1d;border-radius:12px;padding:10px 4px;margin-top:6px}
-.lcd div{flex:1;text-align:center}
-.lcd small{display:block;color:#7fb5a8;font-size:.72rem}
-.lcd b{font:600 1.45rem ui-monospace,Menlo,Consolas,monospace;color:#9dffc0;text-shadow:0 0 8px #3fe08a88}
-.big{padding:14px 4px}.big b{font-size:2.3rem}
-.msg{margin:10px 0;padding:9px 11px;border-radius:10px;background:var(--bg);font-size:.93rem}
-.msg.warn{background:var(--warnBg);color:var(--warn)}
-.msg.ok{background:#d4edda;color:#155724}
-button{font:inherit;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:10px 12px;min-height:44px;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:manipulation}
-button.on{border-color:var(--acc);box-shadow:inset 0 0 0 1px var(--acc)}
-button:disabled{opacity:.55;cursor:not-allowed}
-.sm{min-height:36px;padding:4px 10px;font-size:.85rem}
-.row{display:flex;gap:8px;margin-top:8px;align-items:center}.row button{flex:1}.lab{flex:2;font-size:.92rem}
-.jars{display:grid;grid-template-columns:repeat(2,1fr);gap:6px;margin-top:8px}
-.jar{display:flex;flex-direction:column;border-left:5px solid var(--acc);text-align:left;padding:6px 8px;line-height:1.2}
-.jar span{font-size:.72rem;color:var(--mut)}
-svg{display:block;width:100%;height:auto}
-.gl{fill:none;stroke:var(--glass);stroke-width:3;stroke-linejoin:round}
-.gl2{fill:var(--glass)}.wt{fill:var(--water)}
-.lb{font:10px system-ui,sans-serif;fill:var(--mut)}
-.gr{stroke:var(--line);stroke-width:1}
-p{margin:.5rem 0 0}
-.stand-control{display:flex;flex-direction:column;gap:5px;margin-top:12px;color:var(--mut);font-size:.88rem}
-.stand-control span{display:flex;justify-content:space-between;gap:8px}
-.stand-control input{width:100%;margin:0;accent-color:var(--acc);touch-action:pan-x}
-.sensor-note{font-size:.8rem}
-/* workflow nav */
-.wf-nav{display:flex;gap:4px;flex-wrap:wrap;margin-top:8px}
-.wf-nav button{flex:1;min-width:80px;font-size:.78rem;padding:6px 4px;min-height:36px}
-.wf-nav button.active{background:var(--acc);color:var(--accI);border-color:var(--acc)}
-/* graph */
-#graph-wrap{margin-top:10px;position:relative}
-#graph-canvas{width:100%;border-radius:10px;border:1px solid var(--line);background:#0b1f1d;display:block}
-.graph-legend{display:flex;gap:12px;font-size:.75rem;margin-top:4px;flex-wrap:wrap}
-.graph-legend span{display:flex;align-items:center;gap:4px}
-.graph-legend i{display:inline-block;width:18px;height:3px;border-radius:2px}
-/* data table */
-#data-table-wrap{overflow-x:auto;margin-top:8px}
-#data-table{width:100%;border-collapse:collapse;font-size:.82rem}
-#data-table th,#data-table td{border:1px solid var(--line);padding:4px 7px;text-align:center}
-#data-table th{background:var(--bg);font-weight:600}
-#data-table tr:nth-child(even) td{background:var(--bg)}
-/* safety banner */
-.safety{background:#fff3cd;border:1px solid #ffc107;border-radius:10px;padding:9px 11px;font-size:.85rem;margin-top:8px;color:#664d03}
-/* instructor config */
-.config-box{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px;margin-top:8px;font-size:.85rem}
-.config-box label{display:flex;align-items:center;gap:8px;margin-top:6px}
-.config-box input[type=number]{width:80px;padding:4px 6px;border:1px solid var(--line);border-radius:6px;background:var(--card);color:var(--ink);font:inherit}
-.config-box select{padding:4px 6px;border:1px solid var(--line);border-radius:6px;background:var(--card);color:var(--ink);font:inherit}
-/* part progress */
-.part-badge{display:inline-block;padding:2px 8px;border-radius:20px;font-size:.72rem;font-weight:700;background:var(--acc);color:var(--accI);margin-bottom:6px}
-/* concentration tracker */
-.conc-row{display:flex;justify-content:space-between;font-size:.82rem;padding:3px 0;border-bottom:1px solid var(--line)}
-.conc-row:last-child{border-bottom:none}
-@media(min-width:700px){main{max-width:1180px}.card{padding:16px}}
-@media(min-width:900px){
-  main{max-width:1400px;display:grid;grid-template-columns:minmax(0,1.2fr) minmax(330px,.8fr);gap:14px;padding:18px 24px;align-items:start}
-  .top{grid-column:1/-1}
-  .card{margin-top:0}
-  .experiment{grid-column:1}
-  .supporting{grid-column:2;display:grid;align-content:start;gap:14px}
-  .side-card{margin-top:0}
-  #bench{width:min(100%,520px);margin:0 auto}
+html,body{height:100%;overflow:hidden}
+body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.4 var(--body);display:flex;flex-direction:column;gap:5px;
+  width:100%;max-width:1600px;margin-inline:auto;padding-block:6px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));
+  -webkit-user-select:none;user-select:none;-webkit-touch-callout:none;overscroll-behavior:none}
+.top1{display:flex;align-items:center;gap:8px}.top1 h1{flex:1;min-width:0;font:700 16px var(--head);margin:0;white-space:nowrap;overflow:hidden}
+.ib{flex:none;font:600 13px var(--body);padding:5px 12px;border-radius:999px;border:1px solid var(--line);background:var(--panel);color:var(--fg);cursor:pointer;touch-action:manipulation}
+.ib.pri{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+#next{margin:0;flex:none;height:38px;overflow:hidden;display:flex;align-items:center;padding:0 10px;border-radius:10px;background:var(--accent-soft);font:600 13px/1.3 var(--body)}
+#next.msg{background:var(--panel);outline:1px solid var(--line);outline-offset:-1px}
+.zones{display:flex;gap:5px}.zones button{flex:1;min-width:0;padding:6px 2px}
+.view{flex:1;min-height:0;position:relative;border-radius:14px;border:1px solid var(--line);background:var(--wall);overflow:hidden}
+#stage{position:absolute;inset:0;overflow-x:auto;overflow-y:hidden;overscroll-behavior:contain;scrollbar-width:thin}
+svg#lab{display:block;touch-action:pan-x}
+svg#lab *{pointer-events:none}
+.arrow{position:absolute;bottom:8px;z-index:3;width:40px;height:52px;border-radius:12px;border:0;background:var(--accent);color:var(--accent-ink);font:700 24px var(--head);cursor:pointer;opacity:.92}
+#goL{left:4px}#goR{right:4px}.arrow[hidden]{display:none}
+.board{fill:var(--board);stroke:var(--steel2);stroke-width:2}
+.wall{fill:var(--wall)}.tileline{stroke:var(--tile);stroke-width:2;fill:none}
+.shelf{fill:var(--shelf)}.benchtop{fill:var(--bench)}.cab{fill:var(--cab)}
+.steel{fill:var(--steel);stroke:var(--steel2);stroke-width:1}.steel2{fill:var(--steel2)}
+.gl{fill:var(--glass);stroke:var(--glassline);stroke-width:1.8}.lab{fill:var(--label)}
+@keyframes hot{from{box-shadow:0 0 0 0 var(--accent)}to{box-shadow:0 0 0 3px var(--accent)}}.hot{animation:hot 1s ease-in-out infinite alternate}
+.modal{position:fixed;inset:0;background:rgba(5,12,16,.55);display:flex;align-items:center;justify-content:center;padding:16px;z-index:20}
+.modal[hidden]{display:none}
+.card{width:min(620px,100%);max-height:90%;overflow:auto;overscroll-behavior:contain;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px}
+.card .top{display:flex;align-items:center;gap:8px;margin-bottom:10px}
+.card h3{font:700 14px var(--head);margin:12px 0 4px}
+.seg{display:flex;background:var(--bg);border-radius:999px;padding:3px;gap:2px;flex:1;min-width:0}
+.seg button{flex:1;border:0;background:transparent;color:var(--muted);font:600 13px var(--body);padding:6px 8px;border-radius:999px;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--panel);color:var(--fg);box-shadow:0 1px 2px rgba(0,0,0,.2)}
+.scx{overflow-x:auto}
+table{width:100%;border-collapse:collapse;margin:4px 0 8px;font-variant-numeric:tabular-nums}
+th,td{padding:5px 6px;text-align:left;border-bottom:1px solid var(--line);font-size:12.5px}
+th{color:var(--muted);font-weight:600}
+.note{font-size:12.5px;color:var(--muted);margin:4px 0 8px}
+.eq{font:500 13.5px/1.7 var(--body);margin:4px 0 8px;padding:8px 10px;background:var(--bg);border-radius:10px}
+.ev{list-style:none;margin:4px 0 8px;padding:0;display:grid;gap:3px;font-size:13px}
+.ev li{display:flex;gap:8px}.ev li i{font-style:normal;width:1.2em;flex:none;text-align:center}
+.ok{color:#2e9e5b;font-weight:600}.bad{color:#d1453b;font-weight:600}
+.calc{width:min(380px,100%)}
+.calc input{width:100%;font:700 22px var(--head);padding:8px 10px;border-radius:10px;border:2px solid var(--line);background:var(--bg);color:var(--fg);-webkit-user-select:text;user-select:text}
+.calc .row{display:flex;gap:8px;margin-top:10px}.calc .row .ib{flex:1;padding:9px}
+#calcMsg{font-size:13px;margin:8px 0 0;min-height:1.4em}
+ol{padding-left:18px;margin:4px 0;font-size:13px;line-height:1.5}
+@media (max-height:640px){
+  body{gap:4px;padding-block:4px}#next{height:34px;font-size:12px}
+  .zones button{padding:3px 2px}.ib{padding:3px 11px}
 }
-@media(max-width:420px){
-  main{padding:8px}.card{padding:10px;margin-top:8px;border-radius:12px}
-  .row{gap:5px}.row button{padding:8px 6px}
-  .lcd{padding:8px 2px}.big b{font-size:clamp(1.6rem,9vw,2.1rem)}
-}
-@media(max-width:300px){.row{flex-wrap:wrap}.row button,.row .lab{flex:1 1 44%;min-width:0}}
-</style></head><body><main>
-<div class="top">
-  <div><h1>Freezing point depression bench</h1><div class="sub">Experiment III &mdash; Sample set <span id="sid"></span></div></div>
-  <button class="sm" id="new">New sample set</button>
-</div>
-
-<!-- Safety banner -->
-<div class="safety" id="safety-banner">
-  ⚠️ <strong>Chemical safety:</strong> Cyclohexane is <strong>flammable</strong> and a skin/eye irritant. Naphthalene is <strong>harmful if inhaled</strong>. Work in a well-ventilated area. Dispose of all organic waste in the <strong>organic waste bottle only</strong> — never down the sink.
-</div>
-
-<!-- Instructor NaCl unit configurator -->
-<div class="config-box" id="nacl-config">
-  <strong>⚙️ Instructor note:</strong> The manual specifies NaCl volumes (mL) for a solid — this is ambiguous. Configure the intended unit below before students begin.
-  <label>NaCl quantity unit:
-    <select id="nacl-unit">
-      <option value="g" selected>grams (g) — recommended</option>
-      <option value="mL">millilitres (mL) — as written in manual</option>
-    </select>
-  </label>
-  <label>Density for mL→g conversion (if mL selected):
-    <input type="number" id="nacl-density" value="2.165" step="0.001" min="1" max="3"> g/mL
-  </label>
-  <div style="margin-top:6px;font-size:.8rem;color:var(--mut)">With current settings: 30 mL NaCl = <span id="nacl-equiv">30.00 g</span></div>
-</div>
-
-<!-- Workflow navigation -->
-<div class="card experiment">
-  <div class="wf-nav" id="wf-nav">
-    <button data-part="A" class="active">Part A: Cold Bath</button>
-    <button data-part="B">Part B: Pure Cyclohexane</button>
-    <button data-part="C">Part C: Naphthalene</button>
-    <button data-part="D">Part D: Unknown</button>
-  </div>
-  <div id="part-badge-wrap" style="margin-top:8px"></div>
-
-<!-- SVG bench -->
-<svg id="bench" viewBox="0 0 320 345" style="touch-action:none" role="img" aria-label="Adjustable retort stand with clamped test tube above a cold bath, and an equipment tray">
-<defs>
-  <clipPath id="tc"><path d="M-11 -110V-12a11 11 0 0 0 22 0V-110Z"/></clipPath>
-  <clipPath id="bc"><rect id="bcr" x="101" y="245" width="98" height="0"/></clipPath>
-</defs>
-<rect x="20" y="245" width="190" height="7" rx="2" class="gl2"/>
-<rect x="31" y="14" width="6" height="231" rx="3" class="gl2"/>
-<text x="24" y="263" class="lb">Retort stand</text>
-<g clip-path="url(#bc)">
-  <rect x="101" y="150" width="98" height="95" class="wt" opacity=".55"/>
-  <g id="ic"></g>
-</g>
-<path class="gl" d="M100 150V245H200V150"/>
-<rect x="182" y="124" width="4" height="58" rx="2" fill="#9aa7b0"/>
-<circle cx="184" cy="184" r="5" fill="#e03131"/>
-<text x="206" y="190" class="lb">Bath probe</text>
-<text x="206" y="205" class="lb">Cold bath</text>
-<text x="206" y="217" class="lb">(ice + NaCl)</text>
-<rect id="stand-hit" data-k="s" x="30" y="-8" width="140" height="20" fill="transparent"/>
-<rect id="arm" data-k="s" x="37" y="0" width="101" height="5" rx="2" class="gl2"/>
-<rect id="ring" data-k="s" x="135" y="0" width="30" height="10" rx="3" fill="none" style="stroke:var(--glass);stroke-width:3"/>
-<line x1="8" x2="312" y1="270" y2="270" class="gr"/>
-<text x="312" y="283" text-anchor="end" class="lb">Equipment tray</text>
-<g id="U" data-k="u">
-  <rect x="-14" y="-112" width="28" height="116" fill="transparent"/>
-  <g clip-path="url(#tc)">
-    <rect id="liq" x="-11" y="0" width="22" height="0" class="wt" opacity=".45"/>
-    <rect id="fzr" x="-11" y="0" width="22" height="0" fill="#fff" style="opacity:0"/>
-    <g id="spk" style="opacity:0">
-      <circle cx="-7" cy="-4" r="1.6" fill="#fff"/>
-      <circle cx="-3" cy="-7" r="1.6" fill="#fff"/>
-      <circle cx="1" cy="-4" r="1.6" fill="#fff"/>
-      <circle cx="5" cy="-7" r="1.6" fill="#fff"/>
-      <circle cx="8" cy="-4" r="1.6" fill="#fff"/>
-      <circle cx="-1" cy="-10" r="1.6" fill="#fff"/>
-    </g>
-  </g>
-  <path class="gl" d="M-12 -110V-12a12 12 0 0 0 24 0V-110"/>
-</g>
-<g id="P" data-k="p">
-  <rect x="-16" y="-32" width="32" height="132" fill="transparent"/>
-  <polygon points="-13,-8 13,-8 10,0 -10,0" fill="#3c444b"/>
-  <rect x="-9" y="-30" width="18" height="22" rx="3" fill="#3c444b"/>
-  <rect x="-6" y="-26" width="12" height="8" rx="1" fill="#9dffc0"/>
-  <rect x="-1.5" y="0" width="3" height="98" rx="1.5" fill="#9aa7b0"/>
-</g>
-</svg>
-
-<p class="sub">Drag the stand arm up or down, or use the slider to adjust the test tube height.</p>
-<label class="stand-control" for="stand-height">
-  <span>Retort stand height <b id="stand-state">Raised</b></span>
-  <input id="stand-height" type="range" min="0" max="100" step="1" value="0">
-</label>
-
-<div class="lcd big">
-  <div><small>Sample thermometer</small><b id="temp">--</b></div>
-  <div><small>Stopwatch</small><b id="clock">00:00</b></div>
-</div>
-<div class="row">
-  <button id="swgo">Start</button>
-  <button id="swrs">Reset</button>
-  <button id="pz">⏸ Pause</button>
-</div>
-<div class="lcd">
-  <div><small>Ice/salt bath thermometer</small><b id="bt">--</b></div>
-</div>
-<p class="sub sensor-note">Sample thermometer reads cyclohexane in the test tube; bath probe reads the ice-salt mixture. The bath can approach −21 °C (eutectic). Pure cyclohexane freezes near +6.5 °C; dissolved solute lowers this.</p>
-<div class="msg" id="msg"></div>
-<div class="row">
-  <button id="dip">Lower tube into bath</button>
-  <button id="wm">Warm in water bath</button>
-</div>
-
-<!-- Temperature recording -->
-<div id="rec-panel" style="margin-top:10px">
-  <div class="row">
-    <button id="rec-btn">📋 Record reading</button>
-    <button id="rec-clear" class="sm">Clear table</button>
-  </div>
-  <div id="data-table-wrap">
-    <table id="data-table">
-      <thead><tr><th>#</th><th>Time (s)</th><th>Temp (°C)</th><th>Observation</th></tr></thead>
-      <tbody id="data-tbody"></tbody>
-    </table>
-  </div>
-</div>
-
-<!-- Live graph -->
-<div id="graph-wrap">
-  <canvas id="graph-canvas" height="200"></canvas>
-  <div class="graph-legend">
-    <span><i style="background:#9dffc0"></i>Sample temp</span>
-    <span><i style="background:#e03131"></i>Bath temp</span>
-    <span><i style="background:#f0b35a;border-top:2px dashed #f0b35a;height:0"></i>Freezing plateau</span>
-  </div>
-</div>
-
-</div><!-- end .card.experiment -->
-
-<div class="supporting">
-
-<!-- Cold bath panel -->
-<div class="card side-card">
-  <b>Part A — Cold bath</b>
-  <div class="sub" id="bi"></div>
-  <div class="row">
-    <button id="ai">Add ice (+50 mL)</button>
-    <button id="tipbath" disabled>Tip weighed NaCl into bath</button>
-  </div>
-  <div class="row">
-    <button id="stir">Stirring: off</button>
-    <button id="ins">Styrofoam: off</button>
-  </div>
-  <div class="row">
-    <button id="eb2">Empty the bath</button>
-  </div>
-  <div id="bath-status" style="margin-top:6px;font-size:.82rem"></div>
-</div>
-
-<p class="sub sensor-note">Ice alone stays near 0 °C. Add NaCl (≈30 g per 100 mL ice) and stir vigorously. The bath approaches −21 °C at the eutectic. Adding excess NaCl beyond the eutectic ratio does <em>not</em> cool further.</p>
-
-<!-- Reagents and balance panel -->
-<div class="card side-card">
-  <b>Reagents and balance</b>
-  <p class="sub">Weigh NaCl for the cold bath, or weigh a sample solid for the test tube.</p>
-  <div class="row">
-    <div class="lab">Cyclohexane<br><span class="sub">Hold to pipette into the tube</span></div>
-    <button id="pip">Pipette 1 mL</button>
-  </div>
-  <div class="row">
-    <button id="wg">Weigh test tube</button>
-    <div class="lab" id="wr">–</div>
-  </div>
-  <div class="jars" id="jars"></div>
-  <div class="lcd">
-    <div><small>Balance</small><b id="bal">0.00 g</b></div>
-    <div><small>Weighing boat</small><b id="bl" style="font-size:1rem">empty</b></div>
-  </div>
-  <div class="row">
-    <button id="tare">Tare</button>
-    <button id="tip">Tip into test tube</button>
-  </div>
-  <div class="row">
-    <button id="less">Remove 0.01 g</button>
-    <button id="eb">Empty boat</button>
-  </div>
-  <p class="sub" id="weighing-hint">Tap a reagent to add it to the boat. Sample solids add 0.01 g per tap; bath NaCl adds 5 g per tap.</p>
-  <div class="row">
-    <button id="wst">Pour into organic waste</button>
-    <button id="snk">Pour down sink</button>
-  </div>
-</div>
-
-<!-- Part C: Naphthalene concentration tracker -->
-<div class="card side-card" id="partC-panel">
-  <b>Part C — Naphthalene solutions</b>
-  <p class="sub">Cumulative additions — the old solution is retained between concentrations.</p>
-  <div id="conc-tracker"></div>
-  <div class="row" style="margin-top:8px">
-    <button id="dissolve-btn">Stir to dissolve naphthalene</button>
-  </div>
-  <div id="dissolve-status" style="font-size:.82rem;margin-top:4px"></div>
-</div>
-
-<!-- Part D: Unknown compound panel -->
-<div class="card side-card" id="partD-panel">
-  <b>Part D — Unknown compound X</b>
-  <p class="sub">Weigh exactly 0.4 g of Unknown solid X, transfer to cyclohexane, dissolve, then cool.</p>
-  <div id="partD-status" style="font-size:.82rem;margin-top:4px"></div>
-</div>
-
-<!-- Repeated trials panel -->
-<div class="card side-card" id="trials-panel">
-  <b>Recorded trials</b>
-  <div id="trials-list" style="font-size:.82rem"></div>
-  <div class="row" style="margin-top:8px">
-    <button id="save-trial">Save current trial</button>
-    <button id="new-trial">New trial (warm &amp; repeat)</button>
-  </div>
-</div>
-
-</div><!-- end .supporting -->
-</main>
-
+.weigh{position:absolute;top:8px;left:50%;transform:translateX(-50%);z-index:3;max-width:calc(100% - 120px);white-space:nowrap;overflow:hidden;box-shadow:0 2px 8px rgba(0,0,0,.35)}
+.book{position:absolute;top:6px;right:6px;z-index:3;width:46px;height:54px;padding:0;border:0;background:none;cursor:pointer;touch-action:manipulation;filter:drop-shadow(0 2px 3px rgba(0,0,0,.4))}
+.book svg{display:block;width:100%;height:100%}
+.bookcard{width:min(940px,100%);height:min(720px,100%);display:flex;flex-direction:column;gap:8px;padding:8px;border-radius:14px;background:#7c2a24}
+.pages{flex:1;min-height:0;display:flex;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scrollbar-width:none;border-radius:8px}
+.pg{flex:0 0 100%;min-width:0;overflow-y:auto;overscroll-behavior-y:contain;scroll-snap-align:start;background:#fbf7ea;color:#201d17;padding:16px 16px 12px;font:15px/1.55 Georgia,"Times New Roman",serif}
+.pg h2,.pg h3,.pg h4{margin:0;text-align:center;font-size:15px}
+.pg h2{letter-spacing:.04em}.pg h3{margin-top:4px}.pg h4{text-align:left;text-decoration:underline;margin:14px 0 6px}
+.pg p{margin:0 0 9px}.pg ol{margin:0;padding-left:26px;font-size:15px;line-height:1.55}.pg li{margin-bottom:7px}
+.pg .rx{margin:2px 0 6px;line-height:2}
+.pg .sign{text-align:center;margin:12px 0 4px}
+.pg .mine{font:italic 12.5px/1.4 Georgia,serif;color:#8a3b12;margin:0 0 9px}
+.pg sup{line-height:0}
+.pg .num{text-align:center;font-size:13px;margin:14px 0 0}
+.bkbar{display:flex;justify-content:space-between;gap:8px}
+.bkbar .ib:disabled{opacity:.35;cursor:default}
+@media (min-width:760px){.pg{flex-basis:50%;padding:22px 26px 14px}.pg+.pg{box-shadow:inset 14px 0 18px -16px rgba(0,0,0,.6)}.turn{visibility:hidden}}
+</style>
+<div class="top1"><h1>Freezing Point Lab</h1><button class="ib pri" id="nbBtn">Notebook</button><button class="ib" id="reset">Reset</button></div>
+<div class="zones"><button class="ib" data-x="270">Shelves</button><button class="ib" data-x="716">Balance</button><button class="ib" data-x="1060">Ice bath</button><button class="ib" data-x="1310">Warm bath</button></div>
+<p id="next"></p>
+<div class="view"><div id="stage"><svg id="lab" role="img" aria-label="Laboratory bench"><g id="fixed"></g><g id="items"></g><g id="over"></g><g id="held"></g></svg></div>
+<button class="ib pri weigh" id="weigh" hidden></button>
+<button class="book" id="bookBtn" aria-label="Open the lab manual"><svg viewBox="0 0 44 52" aria-hidden="true"><rect x="2" y="2" width="40" height="48" rx="4" fill="#8e2f28" stroke="#f3ecd9" stroke-width="1.2"/><path d="M8 2V50" stroke="#5e1d19" stroke-width="2"/><rect x="9" y="43" width="32" height="4" fill="#f3ecd9"/><rect x="11" y="20" width="29" height="13" rx="2" fill="#f3ecd9"/><text x="25.5" y="29" text-anchor="middle" style="font:700 6.6px sans-serif;fill:#3a241c">MANUAL</text></svg></button></div>
+<style>#nb .top{position:sticky;top:-14px;margin:-14px -14px 10px;padding:14px 14px 8px;background:var(--panel);z-index:1}#nbBody table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:13px}#nbBody th,#nbBody td{border:1px solid var(--line);padding:3px 4px;text-align:center}#nbBody td.v{font-weight:700}#nbBody .what{margin:0 0 6px;font-size:12.5px}</style>
+<div class="modal" id="nb" hidden><div class="card" role="dialog" aria-label="Notebook"><div class="top"><h3 style="flex:1;margin:0">Notebook</h3><button class="ib" id="nbX">Close</button></div><div id="nbBody"></div></div></div>
+<div class="modal" id="bk" hidden><div class="bookcard" role="dialog" aria-label="Lab manual, Experiment III">
+<div class="pages" id="pages">
+<article class="pg"><h2>EXPERIMENT III</h2><h3>COLLIGATIVE PROPERTY ONE (FREEZING-POINT DEPRESSION)</h3>
+<h4>OBJECTIVES</h4><p>To introduce students to colligative properties. To determine the molar mass of an unknown solute.</p>
+<p style="text-align:center;margin-top:8px">ΔT<sub>f</sub> = T<sub>f,solution</sub> − T<sub>f,solvent</sub> = −iK<sub>f</sub>m &nbsp;(1)</p>
+<h4>PROCEDURE</h4><p>Prepare a cold water bath. First place about 200 mL of ice in a 500 mL beaker and add to it about 30mL of NaCl(s). Stir the mixture vigorously using a spatula for about 1 min and check the temperature using a thermometer. Add to the content another 100 mL portion of ice and 20 mL of NaCl(s) and again stir vigorous till the temperature is below -15 °C. Insulate the cold bath using a Styrofoam or by any appropriate means.</p>
+<h4>A. Determination of the freezing point of the solvent</h4><p>Pipette approximately 20 mL of cyclohexane into a previously weighed test tube and its content and note the new weight. Stopper the test tube with the stopper and adjust the thermometer such that it is perfectly immersed in the solution without touching the sides of the tube. Submerged the test tube in an ice bath such that its content remain below the level of the ice in the bath. Take temperature readings of the contents when the temperature is 15 °C, at time t = 0 and keep recording after every 10 seconds. Take some more readings after the contents freezes until the temperature remains constant over a period of time. You can warm the test tube on a water bath and repeat the procedure to obtain reproducible results. Before each trial make sure the temperature of the cold bath is below −15 °C. Tabulate your results and draw appropriate graphs for this part.</p></article>
+<article class="pg"><h4>B. Determination of the freezing point of known concentrations of naphthalene solutions</h4><p>Prepare 0.05 molal concentration of naphthalene solution by weighing the precise amount and dissolve in the 20 mL cyclohexane solution. Seal the test tube with the thermometer-equipped stopper and place the test tube in the ice bath. Once again take temperature readings of the contents just like in Part A. Repeat the procedure for 0.1 molal and 0.15 molal concentrations. In each case the old solution should still be used. The difference in mass can be calculated and added to the contents of the old solution to obtain the new one. Tabulate your results and draw appropriate graphs for this part.</p>
+<h4>C. Determination of the molar mass of an unknown compound</h4><p>Pipette approximately 20 mL of cyclohexane into a new and dry, previously weighed test tube as in Part A. and record the new mass. Stopper the test tube with the stopper and adjust the thermometer such that it is perfectly immersed in the solution without touching the sides of the tube. Submerged the test tube in an ice bath just like before and obtain the freezing point depression readings for the solvent. Accurately weigh 0.4 g of the unknown solid and dissolve in the solvent and take the time temperature readings of the solution of the unknown.</p>
+<p>Note: Improper disposal of your organic waste solutions will result in your immediate ejection from the lab and from the course. Tabulate your results and draw appropriate graphs for this part.</p>
+<h4>REPORT:</h4><p>Plot a graph of ΔT<sub>f</sub>, against molality (0, 0.05, 0.10 and 0.15 mol/kg) for the four data points obtained and determine from your graph, the molal freezing point depression constant, K<sub>f</sub>: of cyclohexane from your line of best fit. Using statistical quantities discuss how your determined value compare with the literature value.</p>
+<p>Determine the molar mass of the unknown solid using your calculated K<sub>f</sub> (to three significant figures) and your freezing point change to calculate the number of moles. From this mole, calculate the molar mass of the unknown solid and hence identify the unknown by comparing your molar mass to the molar masses provided by your instructor for different compounds.</p>
+<h4>Instructor's list for this lab (g/mol)</h4><p>Durene 134.22 · p-Dichlorobenzene 147.00 · Biphenyl 154.21</p></article>
+</div><div class="bkbar"><button class="ib turn" id="bkPrev">‹ Back</button><button class="ib" id="bkClose">Close</button><button class="ib turn" id="bkNext">Next ›</button></div></div></div>
 <script>
-/* ============================================================
-   FREEZING POINT DEPRESSION — complete simulation engine
-   ============================================================ */
-const $=id=>document.getElementById(id);
+'use strict';
+const $=s=>document.querySelector(s),svg=$('#lab'),stage=$('#stage'),Fx=$('#fixed'),Iv=$('#items'),Ov=$('#over'),Hd=$('#held');
+const BY=500,SH1=145,SH2=345,SHX=530,BAL=800,BATH=1060,WARM=1260,WASTE=1385,WD=1500;
+const TF0=6.55,RHO=.779,MN=128.17;
+/* cyclohexane (NIST): melting point 279.7 K, enthalpy of fusion 2.68 kJ/mol, molar mass 84.16 */
+const TMK=279.7,HFUS=2680,MC=84.16;
+const UNKS=[['Durene',134.22],['p-Dichlorobenzene',147],['Biphenyl',154.21]];
+/* id: home x, home y, width, height, name */
+const I={t1:[596,BY,48,194,'Test tube 1'],t2:[666,BY,48,194,'Test tube 2'],sp:[112,SH2,32,170,'Spatula'],therm:[188,SH2,40,176,'Thermometer'],
+pip:[48,SH2,34,178,'Pipette 20 mL'],stop:[276,SH2,54,178,'Stopper + therm.'],cyc:[62,SH1,58,122,'Cyclohexane'],naph:[150,SH1,62,86,'Naphthalene'],
+unk:[238,SH1,62,86,'Unknown X'],nacl:[332,SH1,70,100,'NaCl (s)'],ice:[450,SH1,106,84,'Ice'],foam:[370,SH2,124,72,'Styrofoam'],cup:[480,SH2,70,92,'NaCl beaker']};
+const GLASS={t1:28.4126,t2:28.7741,sp:14.206,therm:18.935,pip:24.618,stop:31.507,cyc:412.36,naph:61.22,unk:60.87,nacl:248.51,ice:96.34,foam:9.862,cup:52.317};
+/* n, u, s = grams of naphthalene, unknown, NaCl put in; nd, ud = grams actually dissolved */
+const tube=()=>({V:0,n:0,u:0,s:0,nd:0,ud:0,T:25,Ts:25,show:25,dc:0,f:0,sc:.7+Math.random()*.4,cap:false,armed:true,swirl:0});
+const fresh=()=>({unk:Math.random()*3|0,o:Object.fromEntries(Object.entries(I).map(([k,v])=>[k,{x:v[0],y:v[1],at:null}])),
+  b:{ice:0,salt:0,solid:0,T:25,hold:0},t:{t1:tube(),t2:tube()},pip:0,cup:0,sp:{g:0,k:'n'},tare:null,stir:false,run:null,runs:[],log:[],w:{t1:{},t2:{}},last:null});
+let S=null;try{S=JSON.parse(localStorage.getItem('fp4'))}catch(e){}
+if(!S||!S.o)S=fresh();
+let K=1,TOP=0,drag=null,press=null,SEL=null,hov=null,act=null,msg='',msgT=0,clock=0;
 
-/* ---- Scientific constants (verified) ---- */
-const CYC_DENSITY = 0.7786;   // g/mL  cyclohexane density at 20 °C
-const CYC_TF0     = 6.47;     // °C    freezing point of pure cyclohexane
-const CYC_KF      = 20.2;     // K·kg/mol  cryoscopic constant
-const CYC_CP_LIQ  = 1.84;     // J/(g·K)  heat capacity liquid
-const CYC_CP_SOL  = 1.76;     // J/(g·K)  heat capacity solid
-const CYC_DHF     = 31.80;    // J/g   latent heat of fusion (2677 J/mol / 84.16 g/mol)
-const CYC_MW      = 84.16;    // g/mol
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const hint=m=>{msg=m;msgT=3.5};
+const txt=(x,y,s,z=11,w=600,f='var(--ink)',a='middle')=>`<text x="${x}" y="${y}" text-anchor="${a}" style="font:${w} ${z}px var(--body);fill:${f}">${s}</text>`;
+const pill=(x,y,s)=>{const w=s.length*6.1+14;return`<rect x="${x-w/2}" y="${y-12}" width="${w}" height="17" rx="8.5" fill="var(--panel)" stroke="var(--line)"/>${txt(x,y,s,11,600,'var(--fg)')}`};
+const mol=t=>t.V>.2?(t.n/MN+t.u/UNKS[S.unk][1])/(t.V*RHO/1000):0;
+const loose=t=>t.n-t.nd+t.u-t.ud;           /* soluble solid still lying at the bottom */
+const tfz=(t,f=t.f)=>{const solute=t.nd/MN+t.ud/UNKS[S.unk][1];if(!solute||t.V<=.2)return TF0;
+  const solv=t.V*RHO/MC*(1-f);return 1/(1/TMK-8.314*Math.log(solv/(solv+solute))/HFUS)-273.15};
+const at=w=>Object.keys(I).find(k=>S.o[k].at===w);
+const mass=id=>{const t=S.t[id];let m=GLASS[id];if(t)m+=t.V*RHO+t.n+t.u+(t.cap?GLASS.stop:0);if(id==='pip')m+=S.pip*RHO;if(id==='sp')m+=S.sp.g;if(id==='cup')m+=S.cup*1.2;return m};
+const iceH=()=>Math.min(138,(S.b.ice+S.b.salt*.5)*.3);
+function brine(w){const P=[[0,0],[.05,-3],[.1,-6.6],[.15,-10.9],[.2,-16.5],[.233,-21.1]];
+  for(let i=1;i<P.length;i++)if(w<=P[i][0]){const[a,b]=P[i-1],[c,d]=P[i];return b+(d-b)*(w-a)/(c-a)}return-21.1}
+function home(id){const o=S.o[id];o.at=null;o.x=I[id][0];o.y=I[id][1]}
+function place(id,w){const o=S.o[id];o.at=w;
+  if(w==='bal'){o.x=BAL;o.y=BY-46}else if(w==='warm'){o.x=WARM;o.y=BY-8}
+  else{if(id==='sp')S.sp.g=0;o.x=BATH+(id==='sp'?52:id==='therm'?-56:0);o.y=id==='foam'?BY:BY-8;if(id==='foam'){S.stir=false;S.b.hold=0}}}
+function addCyc(t,d){d=Math.min(d,60-t.V);if(d<=0)return 0;t.T=(t.T*t.V+25*d)/(t.V+d);t.V+=d;t.f=0;return d}
+function takeCyc(t,d){d=Math.min(d,t.V);const k=t.V?(t.V-d)/t.V:0;t.V-=d;for(const q of['n','u','s','nd','ud'])t[q]*=k;if(t.V<.005){t.V=t.f=0;for(const q of['n','u','s','nd','ud'])t[q]=0}}
+function addBath(key,v){const b=S.b,was=b.salt;b[key]=clamp(b[key]+v,0,key==='ice'?450:100);b.solid=clamp(b.solid+b.salt-was,0,b.salt)}
 
-const NAPH_MW     = 128.17;   // g/mol naphthalene
-
-// NaCl-water eutectic: -21.1 °C at 23.3 wt% NaCl
-const NACL_EUTECTIC_T  = -21.1;  // °C
-const NACL_EUTECTIC_WT = 0.233;  // mass fraction at eutectic
-
-// Ice properties
-const ICE_DHF     = 334.0;    // J/g  latent heat of fusion of ice
-const ICE_CP      = 2.09;     // J/(g·K)
-const WATER_CP    = 4.18;     // J/(g·K)
-const NACL_CP     = 0.88;     // J/(g·K)
-
-// Heat transfer coefficients (J/(s·K)) — tuned for realistic timescales
-const H_BATH_STIR   = 0.18;   // sample in bath, stirring on
-const H_BATH_NOSTIR = 0.06;   // sample in bath, no stirring
-const H_AIR         = 0.004;  // sample in air
-const H_WARM        = 0.35;   // sample in warm water bath
-
-// Unknown compound pool (molar masses hidden from student)
-const UNKNOWNS = [
-  {label:'X', Mu:134.22},  // anthracene-like
-  {label:'X', Mu:154.21},
-  {label:'X', Mu:178.23},
-  {label:'X', Mu:147.00},
-  {label:'X', Mu:166.22}
-];
-
-/* ---- Chemical inventory ---- */
-const SOL = {
-  n:    {f:'Naphthalene',       s:'C\u2081\u2080H\u2088 \u2014 128.17 g/mol', c:'#1c7ed6'},
-  u:    {f:'Unknown solid X',   s:'for Part D',                                c:'#f08c00'},
-  nacl: {f:'Sodium chloride (bath)', s:'NaCl \u00b7 cold bath salt',           c:'#0a6d78'}
-};
-
-/* ---- Seeded PRNG (xorshift) ---- */
-function rng(a){
-  return ()=>{
-    a|=0; a=a+0x6D2B79F5|0;
-    let t=Math.imul(a^a>>>15,1|a);
-    t=t+Math.imul(t^t>>>7,61|t)^t;
-    return((t^t>>>14)>>>0)/4294967296;
-  };
+/* ===== using one thing on another while it is held there ===== */
+function find(){
+  const id=drag.id,o=S.o[id],near=(k,lo,hi)=>{const p=S.o[k];return Math.abs(o.x-p.x)<34&&o.y>p.y-hi&&o.y<p.y-lo};
+  const over=Math.abs(o.x-BATH)<95&&o.y<BY-110&&o.y>BY-380;
+  if(over&&(id==='ice'||id==='cup'&&S.cup>0))return['pour',id];
+  if(id==='nacl'){const c=S.o.cup;if(over)hint('Measure the NaCl in the small beaker first');
+    else if(Math.abs(o.x-c.x-28)<45&&o.y>c.y-230&&o.y<c.y-60&&S.cup<100)return['measure','cup']}
+  if(id==='pip'){if(near('cyc',-4,155)&&S.pip<20)return['fill','cyc'];for(const k of['t1','t2'])if(S.pip>0&&near(k,90,300))return['drain',k]}
+  if(id==='sp'){for(const k of['naph','unk','nacl'])if(near(k,-4,140))return['scoop',k];for(const k of['t1','t2'])if(S.sp.g>0&&near(k,90,340))return['tip',k]}
+  return null;
 }
-let R, S, speed=1, D=null;
-const g=()=>Math.sqrt(-2*Math.log(1-R()))*Math.cos(6.2832*R());
-const r1=x=>Math.round(x*10)/10;
-const r2=x=>Math.round(x*100)/100;
-const mmss=s=>{const m=Math.floor(s/60),sc=s%60;return String(m).padStart(2,'0')+':'+String(sc).padStart(2,'0')};
-
-/* ---- Graph data store ---- */
-let graphData = [];   // [{t, Tsample, Tbath}]
-let trialStore = [];  // saved trials [{label, data, Tf}]
-
-/* ---- NaCl unit config ---- */
-let naclUnit = 'g';
-let naclDensity = 2.165;
-function naclToGrams(qty){ return naclUnit==='g' ? qty : qty*naclDensity; }
-
-/* ---- Workflow parts ---- */
-// part: 'A' | 'B' | 'C' | 'D'
-let currentPart = 'A';
-
-/* ---- State initialisation ---- */
-function init(){
-  const seed = 1000+Math.floor(Math.random()*9000);
-  R = rng(seed);
-  const Tr = 22 + R()*6;  // ambient temperature varies per session
-
-  // Pick unknown compound for Part D
-  const unk = UNKNOWNS[Math.floor(R()*UNKNOWNS.length)];
-
-  S = {
-    seed, Tr,
-    // Thermometer offset (sensor noise)
-    off: (R()-.5)*0.2,
-    // Test tube mass (empty, dry)
-    tm: +(24 + R()*3).toFixed(2),
-
-    // --- Cold bath (Part A) ---
-    ice: 0,          // mL of ice in bath
-    salt: 0,         // g of NaCl in bath
-    meltwater: 0,    // g of liquid water from melted ice
-    Tbath: Tr,       // °C bath temperature
-    stir: false,
-    ins: false,
-    bathReady: false, // true once bath < -15 °C
-
-    // --- Test tube contents ---
-    tube: 0,         // 0=on tray, 1=clamped
-    dip: false,      // true=lowered into bath
-    th: 0,           // 0=on tray, 1=inserted in tube
-    standY: 41.5,
-    vol: 0,          // mL cyclohexane in tube
-    sol: null,       // 'n' | 'u' | null
-    mass: 0,         // g of dissolved solid
-    und: 0,          // fraction undissolved (0=fully dissolved)
-    T: Tr,           // °C sample temperature
-    fz: 0,           // 0=liquid, (0,1)=freezing, 1=frozen
-    sc: 0.3+R()*0.7, // supercooling depth (°C)
-    tfn: 0,          // small random offset on Tf
-    warm: false,
-
-    // --- Weighing ---
-    boat: {id:null, g:0},
-    tare: 0,
-    wtxt: '–',
-    disp: null,
-    bdisp: null,
-    tick: 0,
-    dtick: -1,
-
-    // --- Stopwatch ---
-    sw: false,
-    t: 0,
-
-    // --- Part B state ---
-    partB_done: false,
-    partB_Tf: null,
-
-    // --- Part C cumulative solution ---
-    // We track actual moles of naphthalene and actual solvent mass
-    partC_step: 0,    // 0,1,2,3 = before first, after 0.05, after 0.10, after 0.15
-    partC_molNaph: 0, // total moles naphthalene in tube
-    partC_mSolvent: 0,// g cyclohexane (set when tube is weighed before Part C)
-    partC_dissolved: true,
-    partC_targets: [0.05, 0.10, 0.15], // mol/kg targets
-    partC_Tf: [null, null, null],
-
-    // --- Part D ---
-    partD_Mu: unk.Mu,
-    partD_mass: 0,    // g of unknown added
-    partD_dissolved: false,
-    partD_Tf: null,
-
-    // --- Messages ---
-    note: '',
-    nt: 0,
-  };
-
-  graphData = [];
-  trialStore = [];
-  currentPart = 'A';
-  $('sid').textContent = '#'+seed;
-  updatePartNav();
-  render();
-}
-
-/* ---- Derived quantities ---- */
-const cmass = ()=> S.vol * CYC_DENSITY;  // g cyclohexane
-
-// Molality of current solution (mol/kg solvent)
-function molality(){
-  const m = cmass();
-  if(!m || !S.sol || !S.mass) return 0;
-  const Mw = S.sol==='n' ? NAPH_MW : S.partD_Mu;
-  return (S.mass*(1-S.und)) / Mw / (m/1000);
-}
-
-// Freezing point of current solution
-function Tf_solution(){
-  return CYC_TF0 + S.tfn - CYC_KF * molality();
-}
-
-// Fraction of tube immersed in bath liquid
-function fimm(){
-  if(!S.vol) return 1;
-  const bathH = (S.ice + S.salt*0.3) * 0.18;  // px equivalent
-  const liqH  = S.vol * 1.7;
-  return Math.max(0, Math.min(1, (bathH - 13) / liqH));
-}
-
-// Effective heat transfer coefficient for sample
-function hEff(){
-  if(S.warm) return H_WARM;
-  if(S.tube===1 && S.dip) return (S.stir ? H_BATH_STIR : H_BATH_NOSTIR) * fimm();
-  return H_AIR;
-}
-
-// Sensor reading with noise
-const sense = T => r1(T + S.off + g()*0.04);
-const meas  = ()=> S.th===1 && S.tube===1 && S.vol>=10 ? S.T : S.Tr;
-
-/* ============================================================
-   PHYSICS ENGINE — one simulated second per call
-   ============================================================ */
-function step(){
-  S.tick++;
-  if(S.sw) S.t++;
-
-  /* ---- COLD BATH THERMODYNAMICS ---- */
-  stepBath();
-
-  /* ---- SAMPLE COOLING / FREEZING ---- */
-  if(S.vol > 0) stepSample();
-  else { S.T = S.Tr; S.fz = 0; }
-
-  /* ---- WARMING ---- */
-  if(S.warm && S.T >= 22 && S.fz <= 0) S.warm = false;
-
-  /* ---- DISSOLUTION ---- */
-  if(S.und > 0 && S.fz <= 0){
-    // Naphthalene dissolves faster when stirring (tube is being stirred manually)
-    S.und -= S.und / 30;
-    if(S.und < 0.005) S.und = 0;
-  }
-
-  /* ---- GRAPH DATA (every simulated second) ---- */
-  if(S.sw && S.th===1 && S.tube===1 && S.vol>=10){
-    graphData.push({t: S.t, Ts: sense(meas()), Tb: r1(S.Tbath + g()*0.04)});
-    if(graphData.length > 1200) graphData.shift(); // cap at 20 min
-  }
-
-  /* ---- BATH READY FLAG ---- */
-  if(S.Tbath < -15) S.bathReady = true;
-}
-
-/* ---- Cold bath sub-step ---- */
-function stepBath(){
-  const iceMass   = S.ice * 0.917;   // g (ice density 0.917 g/mL)
-  const saltMass  = S.salt;           // g NaCl already in bath
-  const waterMass = S.meltwater;      // g liquid water
-
-  // Total bath heat capacity (J/K)
-  const Cbath = iceMass*ICE_CP + waterMass*WATER_CP + saltMass*NACL_CP + 1.0;
-
-  // Equilibrium temperature from NaCl-water phase diagram
-  // wt fraction NaCl in liquid phase
-  const totalLiq = waterMass + saltMass;
-  const wNaCl    = totalLiq > 0 ? Math.min(saltMass/totalLiq, 0.30) : 0;
-  // Freezing point depression of brine: linear up to eutectic
-  const Teq_brine = wNaCl > 0 ? NACL_EUTECTIC_T * Math.min(1, wNaCl/NACL_EUTECTIC_WT) : 0;
-
-  // Heat flux from surroundings into bath (W = J/s)
-  const kLoss = S.ins ? 0.002 : 0.04;  // insulation reduces heat gain
-  const Qenv  = kLoss * (S.Tr - S.Tbath);
-
-  // Stirring accelerates equilibration
-  const kStir = S.stir ? 0.08 : 0.008;
-
-  // Drive bath toward equilibrium
-  let dT = kStir*(Teq_brine - S.Tbath) + Qenv/Math.max(Cbath, 1);
-
-  // Ice melting: if bath > 0 °C and ice present, ice absorbs heat
-  if(S.Tbath > -0.5 && S.ice > 0){
-    const meltRate = Math.min(S.ice*0.917, Math.max(0, S.Tbath)*0.5*(S.stir?3:1));
-    const Qmelt    = meltRate * ICE_DHF;  // J absorbed
-    dT -= Qmelt / Math.max(Cbath, 1);
-    S.ice       = Math.max(0, S.ice - meltRate/0.917);
-    S.meltwater = r2(S.meltwater + meltRate);
-  }
-
-  S.Tbath = Math.max(NACL_EUTECTIC_T - 0.1, S.Tbath + dT);
-  if(S.Tbath > S.Tr) S.Tbath = S.Tr;
-  if(S.ice === 0 && S.Tbath > S.Tr) S.Tbath = S.Tr;
-}
-
-/* ---- Sample sub-step ---- */
-function stepSample(){
-  const m   = cmass();                    // g cyclohexane
-  const Tf  = Tf_solution();              // °C freezing point
-  const h   = hEff();                     // J/(s·K)
-  const env = S.warm ? 40 : (S.tube===1 && S.dip ? S.Tbath : S.Tr);
-
-  // Heat flux into sample (J/s)
-  const Q = h * (env - S.T);
-
-  if(S.fz <= 0){
-    // Fully liquid phase
-    const Cp = CYC_CP_LIQ * m + (S.mass*(1-S.und)) * 1.3;  // J/K
-    S.T += Q / Math.max(Cp, 0.1);
-
-    // Check for nucleation (supercooling then crystallisation)
-    if(Q < 0 && S.T <= Tf - S.sc){
-      // Nucleation event
-      const L  = m * CYC_DHF;  // J latent heat total
-      S.fz  = Math.max(0.002, Cp*(Tf - S.T)/L);
-      S.tfn = (R()-.5)*0.08;   // small random Tf offset
-      S.T   = Tf_solution();   // snap to new Tf
-      S.sc  = 0.3 + R()*0.7;  // reset supercooling for next trial
-    }
-  } else if(S.fz >= 1){
-    // Fully solid phase
-    const Cp = CYC_CP_SOL * m;
-    S.T += Q / Math.max(Cp, 0.1);
-    if(S.T >= Tf){ S.fz = 0.999; S.T = Tf; }
-  } else {
-    // Freezing plateau — latent heat release
-    const L = m * CYC_DHF;
-    S.fz = Math.max(0, Math.min(1, S.fz - Q/L));
-    S.T  = Tf_solution();  // temperature stays at Tf during plateau
-  }
-
-  // Warming: melt solid
-  if(S.warm && S.fz > 0){
-    const L  = m * CYC_DHF;
-    const Cp = CYC_CP_LIQ * m;
-    const Qw = H_WARM * (40 - S.T);
-    S.fz = Math.max(0, S.fz - Qw/L);
-    S.T  = Tf_solution() + S.fz*0.1;
+function use(dt){
+  act=null;if(!drag||!drag.moved){hov=null;return}
+  const f=find(),o=S.o[drag.id];if(!f){hov=null;return}
+  if(S.t[f[1]]&&S.t[f[1]].cap){hint('Take the stopper off first');return}
+  if(!hov||hov.key!==f.join()||Math.hypot(o.x-hov.x,o.y-hov.y)>40){hov={key:f.join(),t:0,x:o.x,y:o.y};return}
+  if((hov.t+=dt)<.3)return;
+  drag.used=true;act=f;const[kind,k]=f,t=S.t[k];
+  const steps=rate=>{drag.acc=(drag.acc||0)+dt*rate;const n=Math.floor(drag.acc+1e-9);drag.acc-=n;return n};
+  if(kind==='pour'){
+    if(k==='ice'){addBath('ice',steps(60));S.last={k:'ice'}}
+    else{const n=Math.min(steps(10),S.cup);S.cup-=n;addBath('salt',n);S.last={k:'nacl'}}}
+  else if(kind==='measure'){S.cup=Math.min(100,S.cup+steps(10));S.last={k:'cup'}}
+  else if(kind==='fill')S.pip=Math.min(20,S.pip+steps(7));
+  else if(kind==='drain'){const n=Math.min(steps(6),Math.round(S.pip));if(n)S.pip-=addCyc(t,n);if(S.pip<.005)S.pip=0;S.last={k:'v',id:k}}
+  else if(kind==='scoop'){const s={naph:'n',unk:'u',nacl:'s'}[k];if(S.sp.k!==s)S.sp={g:0,k:s};S.sp.g=Math.min(500,Math.round(S.sp.g*1000)+steps(S.sp.g<.02?300:70))/1000}
+  else{
+    if(drag.wait>0){drag.wait-=dt;return}
+    const s=S.sp.k,have=Math.round(S.sp.g*1000);let d=Math.min(steps(60),have);
+    /* rest a moment at the amounts the sheet asks for */
+    const next=(s==='n'?[.05,.1,.15].map(m=>m*t.V*RHO/1000*MN):s==='u'?[.4]:[]).map(v=>Math.round(v*1000)/1000).find(v=>v>t[s]+4e-4);
+    if(next&&t.V>1&&d&&t[s]+d/1000>=next-1e-9){d=Math.min(have,Math.round((next-t[s])*1000));drag.wait=1.3}
+    if(d){t[s]+=d/1000;S.sp.g=(have-d)/1000;if(s!=='s')t.f=0}
+    if(s==='s')hint('NaCl does not dissolve in cyclohexane: it will not lower the freezing point');S.last={k:s,id:k};
   }
 }
 
-/* ============================================================
-   SVG DRAG INTERACTIONS (preserved from original)
-   ============================================================ */
-function anchor(k){
-  if(D && D.k===k) return [D.x, D.y];
-  const sy = D && D.k==='s' ? D.y : S.standY;
-  return k==='u' ? (S.tube===1 ? [150, sy+98.5] : [24, 318])
-       : k==='p' ? (S.th===1   ? [150, sy-11.5]  : [286, 332])
-       : [90, sy];
+/* ===== physics and the data logger ===== */
+/* lowest temperature the mixture in the beaker can reach: more dissolved salt, colder, never below the -21 eutectic */
+function bathEq(){const b=S.b,d=b.salt-b.solid;if(b.ice<=1)return 25;if(d<=0)return 0;
+  return Math.max(brine(d*1.2/(d*1.2+b.ice*.6)),-18*Math.pow(d/50,.6),-21)*Math.min(1,b.ice/150)}
+/* stirred: goes to that value and stops. Left alone: never drops; holds, then creeps up (far slower when wrapped) */
+function bathStep(dt){
+  const b=S.b,stir=S.stir&&S.o.sp.at==='bath';S.stir=stir;
+  const move=(to,r)=>{b.T=to<b.T?Math.max(to,b.T-r*dt):Math.min(to,b.T+r*dt)};
+  if(b.ice<=1){move(25,.1);b.hold=0;return}
+  if(stir)b.solid=Math.max(0,b.solid-.5*dt);
+  const eq=bathEq();
+  if(b.T>0){b.hold=0;move(stir?Math.min(0,eq):0,clamp(b.T/10,.1,.5))}
+  else if(stir){b.hold=0;move(eq,clamp(Math.abs(b.T-eq)/10,.05,.3))}
+  else{const foam=S.o.foam.at==='bath';b.hold+=dt;
+    if(b.hold>(foam?180:40))b.T=Math.min(0,b.T+(foam?.002:.008)*dt)}
+}
+function tubeStep(id,dt){
+  const t=S.t[id],w=S.o[id].at;
+  if(t.swirl>0)t.swirl=Math.max(0,t.swirl-dt);
+  if(loose(t)>0&&t.V>1&&t.f<=0){ /* swirling or warmth dissolves it; left alone it is very slow */
+    const rate=w==='warm'?Math.max(.08,loose(t)*1.2):t.swirl>0?Math.max(.06,loose(t)*.8):.002,k=Math.min(1,rate*dt/loose(t));
+    t.nd+=(t.n-t.nd)*k;t.ud+=(t.u-t.ud)*k;if(loose(t)<1e-4){t.nd=t.n;t.ud=t.u}}
+  let Tb=25,U=.03;
+  if(w==='bath'){Tb=S.b.T;U=.035+.075*clamp(iceH()/Math.max(10,t.V*2.9),0,1)}else if(w==='warm'){Tb=40;U=.2}
+  const C=t.V*RHO*1.86+5,L=Math.max(1,t.V*RHO*31.8);
+  if(t.f<=0){t.T+=(Tb-t.T)*(1-Math.exp(-U*dt/C));
+    if(t.V>1&&t.T<tfz(t,0)-t.sc){t.f=.4*C*(tfz(t,0)-t.T)/L;t.T=tfz(t)}}
+  else{const P=(t.T-Tb)*U*(t.T>Tb?.4:1),now=tfz(t);
+    if(t.f>=.97&&P>0)t.T+=(Tb-t.T)*(1-Math.exp(-U*.4*dt/C));            /* all solid: the solid cools */
+    else if(P<0&&t.T<now-.01)t.T+=(Tb-t.T)*(1-Math.exp(-U*dt/C));        /* cold solid warms before melting */
+    else{const slope=Math.max(0,(now-tfz(t,Math.min(.98,t.f+.002)))/.002);
+      t.f=Math.min(.97,t.f+P*dt/(L+C*slope));
+      if(t.f<=0){t.f=0;t.T=tfz(t,0)}else t.T=tfz(t)}}
+  if(t.T>15)t.armed=true;
+  /* the thermometer follows a fall at once and a rise over a few seconds */
+  t.Ts=t.T<t.Ts?t.T:t.Ts+(t.T-t.Ts)*(1-Math.exp(-dt/4));
+  if((t.dc+=dt)>=1){t.dc=0;t.show=t.Ts}
+  const r=S.run;
+  if(w==='bath'&&t.cap&&t.V>1){
+    if(!r&&t.armed&&t.T<=15&&t.f<=0){if(t.T>14.5)t.T=15;t.Ts=t.show=t.T;t.dc=0;t.armed=false;
+      S.run={id,t:0,sec:0,nuc:null,saved:false,log:S.log.length};
+      S.log.push({id,n:t.n,u:t.u,s:t.s,V:t.V,rows:[[0,+t.T.toFixed(2)]]})}
+    else if(r&&r.id===id){r.t+=dt;if(t.f>0&&r.nuc===null)r.nuc=r.t;
+      const sec=Math.floor(r.t+1e-6);if(sec!==r.sec){r.sec=sec;const L=S.log[r.log];
+        if(sec%10===0&&L&&L.rows.length<240){t.show=t.Ts;t.dc=0;L.rows.push([sec,+t.Ts.toFixed(2)])}}
+      if(!r.saved&&r.nuc!==null&&r.t-r.nuc>=60){r.saved=true;S.runs.push({id,n:t.n,u:t.u,m:mol(t)})}}
+  }else if(r&&r.id===id){S.run=null;hint(`Stopwatch stopped at ${r.sec} s. Readings are in the Notebook`)}
+}
+function step(dt){
+  clock+=dt;if(msgT>0)msgT-=dt;use(dt);
+  bathStep(dt);
+  tubeStep('t1',dt);tubeStep('t2',dt);
+  const q=at('bal');if(S.tare&&S.tare.id!==q)S.tare=null;
+  if(S.t[q]){const t=S.t[q];if(!t.cap&&!t.n&&!t.u)S.w[q][t.V<.05?'empty':'full']=mass(q)}
 }
 
-const svg = $('bench');
-const P = e=>{
-  const p = svg.createSVGPoint();
-  p.x = e.clientX; p.y = e.clientY;
-  return p.matrixTransform(svg.getScreenCTM().inverse());
-};
-
-svg.addEventListener('pointerdown', e=>{
-  const el = e.target.closest('[data-k]');
-  if(!el) return;
-  e.preventDefault();
-  svg.setPointerCapture(e.pointerId);
-  const p = P(e), k = el.dataset.k;
-  if(k==='s'){
-    D = {k, dx:0, dy:S.standY-p.y, x:90, y:S.standY};
-    draw(); return;
-  }
-  const dy = k==='u' ? 50 : 20;
-  if(k==='u' && S.th===1){ S.th=0; S.disp=null; }
-  D = {k, dx:0, dy, x:p.x, y:p.y+dy};
-  draw();
-});
-
-svg.addEventListener('pointermove', e=>{
-  if(!D) return;
-  const p = P(e);
-  if(D.k==='s'){ D.y=Math.max(41.5,Math.min(133.5,p.y+D.dy)); D.x=90; }
-  else { D.x=p.x+D.dx; D.y=p.y+D.dy; }
-  draw();
-});
-
-function drop(){
-  if(!D) return;
-  const {k,x,y} = D; D=null;
-  const near = Math.abs(x-150)<55 && y<260;
-  if(k==='s'){
-    S.standY = Math.max(41.5, Math.min(133.5, y));
-    S.dip    = S.tube===1 && S.standY>=90;
-    S.warm   = false;
-  } else if(k==='u'){
-    S.tube = near ? 1 : 0;
-    S.dip  = near && S.standY>=90;
-    if(!near) S.th = 0;
-  } else {
-    S.th = near && S.tube===1 ? 1 : 0;
-  }
-  S.disp = null;
-  render();
+/* ===== drawing ===== */
+const head=(y,v)=>`<rect x="-27" y="${y}" width="54" height="42" rx="7" class="steel"/><rect x="-23" y="${y+6}" width="46" height="24" rx="3" fill="#0c1417"/>${txt(0,y+23,v,13,700,'#7ef0a6')}${txt(0,y+39,'°C',9,700,'#22333a')}`;
+const label=(y,w,a,b)=>`<rect class="lab" x="${-w/2}" y="${y}" width="${w}" height="${b?32:20}" rx="3"/>${txt(0,y+14,a,11,700,'var(--labelink)')}${b?txt(0,y+27,b,9.5,600,'var(--labelink)'):''}`;
+function art(id){
+  if(S.t[id]){const t=S.t[id],h=Math.max(16,Math.min(170,t.V*2.9)),liq=`M-16,${-h}V-18a16,16 0 0 0 32,0V${-h}Z`;
+    let s=`<path class="gl" d="M-18,-192V-18a18,18 0 0 0 36,0V-192"/><path d="M-22,-192H22" stroke="var(--glassline)" stroke-width="3"/>`;
+    if(t.V>.05)s+=`<path d="${liq}" fill="var(--water)" opacity=".55"/>`+(t.f>0?`<path d="${liq}" fill="#fff" opacity="${(.12+.55*t.f).toFixed(2)}"/>`:'');
+    if(t.f>0&&t.V>.05){const n=Math.ceil(t.f*60);for(let i=0;i<n;i++){const d=3+(i*7%5)+t.f*5,up=i%3===0,side=i%2?1:-1,
+      x=up?-12+(i*11%25):side*(16-d/2),y=up?-6-(i*5%9)-t.f*10:-18-(i*23%Math.max(1,h-18));
+      s+=`<path d="M${x},${y-d/2}l${d/2},${d/2}-${d/2},${d/2}-${d/2},-${d/2}Z" fill="#fff" stroke="#9fc4d6" stroke-width=".6"/>`}}
+    const bits=loose(t)+t.s;
+    if(bits>5e-4){const n=Math.min(26,Math.ceil(bits*60)+2),stir=t.swirl>0;for(let i=0;i<n;i++){const up=stir?(i*13%Math.max(8,h-10))*(.5+.5*Math.sin(clock*7+i)):0;
+      s+=`<rect x="${(stir?Math.sin(clock*9+i*2)*11:-13+(i*7%24)).toFixed(1)}" y="${(-7-(i*5%9)-up).toFixed(1)}" width="3.6" height="3.6" fill="#fff" stroke="#778" stroke-width=".6"/>`}}
+    s+=`<circle cy="-130" r="11" class="lab"/>${txt(0,-126,id[1],12,700,'var(--labelink)')}`;
+    if(t.cap)s+=`<path d="M-21,-204H21L16,-184H-16Z" fill="#2b2f33"/><path d="M0,-212V-14" stroke="var(--steel2)" stroke-width="5" stroke-linecap="round"/>${head(-254,t.show.toFixed(2))}`;
+    return s}
+  if(id==='cyc')return`<path class="gl" d="M-11,-122h22v22l18,16V-6q0,6-6,6h-46q-6,0-6-6V-84l18,-16Z"/><path d="M-27,-62H27V-6q0,4-4,4h-46q-4,0-4-4Z" fill="var(--water)" opacity=".35"/><rect x="-13" y="-128" width="26" height="10" rx="2" fill="#3b7a57"/>${label(-60,54,'C₆H₁₂','cyclohexane')}`;
+  if(id==='naph'||id==='unk'||id==='nacl'){const n=id==='nacl',w=n?33:29,h=n?92:78;return`<rect class="gl" x="${-w}" y="${-h}" width="${w*2}" height="${h}" rx="7"/><rect x="${-w+3}" y="${-h*.6}" width="${w*2-6}" height="${h*.6-3}" fill="#f4f4ef" opacity=".85"/><rect x="${-w+4}" y="${-h-9}" width="${w*2-8}" height="11" rx="3" fill="${n?'#2f6fa8':id==='unk'?'#8a4fa0':'#8d969c'}"/>${label(-46,n?56:52,n?'NaCl':id==='unk'?'X':'C₁₀H₈',n?'solid':id==='unk'?'unknown':'naphth.')}`}
+  if(id==='ice'){let s='';for(let i=0;i<12;i++)s+=`<rect x="${-42+(i%6)*14+(i>5?6:0)}" y="${i>5?-70:-54}" width="13" height="13" rx="3" fill="#d9f2fb" stroke="#7fb9cf" transform="rotate(${i*37%30-15} ${-35+(i%6)*14} ${i>5?-63:-47})"/>`;return s+`<path class="steel" d="M-52,-58H52L42,0H-42Z"/>${txt(0,-22,'ICE',15,700,'#22333a')}`}
+  if(id==='pip'){const h=S.pip/20*74;return`<path class="gl" d="M-3,0V-52C-3,-60-13,-62-13,-72V-110C-13,-122-3,-122-3,-132V-150H3V-132C3,-122 13,-122 13,-110V-72C13,-62 3,-60 3,-52V0Z"/>`+(S.pip>.02?`<rect x="-11" y="${-54-h}" width="22" height="${h}" rx="4" fill="var(--water)" opacity=".7"/><rect x="-2" y="-55" width="4" height="54" fill="var(--water)" opacity=".7"/>`:'')+`<ellipse cy="-163" rx="13" ry="15" fill="#c8453a"/>`+(S.pip>.02?pill(0,-184,S.pip.toFixed(0)+' mL'):'')}
+  if(id==='cup'){const h=S.cup*.75;let s=`<path class="gl" d="M-32,-88l4,6V-6q0,6 6,6h44q6,0 6-6V-88"/>`;
+    if(S.cup>0)s+=`<rect x="-26" y="${-3-h}" width="52" height="${h}" rx="3" fill="#fff" stroke="#99a" stroke-width=".8"/>`;
+    for(let v=10;v<=100;v+=10){s+=`<path d="M${v%20?20:15},${-3-v*.75}H28" stroke="var(--glassline)" stroke-width="1.2"/>`;if(!(v%20))s+=txt(40,-v*.75,v,8,600,'var(--muted)')}
+    return s}
+  if(id==='sp')return`<rect x="-3" y="-168" width="6" height="150" rx="3" class="steel"/><path class="steel" d="M-10,-4Q0,6 10,-4L4,-22H-4Z"/>`+(S.sp.g>0?`<path d="M-9,-7Q0,${-12-S.sp.g*40} 9,-7Z" fill="#fff" stroke="#999"/>`+pill(0,-176,(S.sp.g).toFixed(3)+' g'):'');
+  if(id==='therm'||id==='stop'){const bathT=S.o.therm.at==='bath';return`<path d="M0,-134V-4" stroke="var(--steel2)" stroke-width="5" stroke-linecap="round"/>`+(id==='stop'?`<path d="M-21,-118H21L16,-98H-16Z" fill="#2b2f33"/>`:'')+head(-176,(id==='therm'&&bathT?S.b.T:25).toFixed(1))}
+  return`<path d="M-62,-70H62L56,0H-56Z" fill="#f2f2ee" stroke="#b9b9b2" opacity=".93"/>${txt(0,-30,'STYROFOAM',11,700,'#666')}`;
 }
-svg.addEventListener('pointerup',   drop);
-svg.addEventListener('pointercancel', drop);
-
-/* ============================================================
-   HOLD-TO-REPEAT HELPER
-   ============================================================ */
-function hold(el, fn){
-  let to, iv, n=0;
-  const stop = ()=>{ clearTimeout(to); clearInterval(iv); };
-  el.addEventListener('pointerdown', e=>{
-    e.preventDefault(); n=0; fn(0);
-    to = setTimeout(()=> iv=setInterval(()=>fn(++n), 90), 350);
-  });
-  ['pointerup','pointerleave','pointercancel'].forEach(k=>el.addEventListener(k,stop));
-  el.addEventListener('contextmenu', e=>e.preventDefault());
+function fixedArt(){
+  let s=`<rect class="wall" x="0" y="${TOP}" width="${WD}" height="${600-TOP}"/>`;
+  for(let x=70;x<WD;x+=70)s+=`<path class="tileline" d="M${x},${TOP}V${BY}" opacity=".45"/>`;
+  s+=`<rect x="10" y="10" width="${SHX-14}" height="${SH2-2}" fill="var(--shelfback)" opacity=".35"/><rect class="shelf" x="10" y="${SH1}" width="${SHX-14}" height="8"/><rect class="shelf" x="10" y="${SH2}" width="${SHX-14}" height="8"/>`;
+  for(const[k,v]of Object.entries(I))if(v[1]!==BY)s+=txt(v[0],v[1]+21,v[4],10.5,700);
+  s+=`<rect class="benchtop" x="0" y="${BY}" width="${WD}" height="26"/><rect class="cab" x="0" y="526" width="${WD}" height="74"/>`;
+  for(let x=20;x<WD;x+=200)s+=`<rect x="${x}" y="536" width="180" height="70" rx="6" fill="none" stroke="var(--cabline)" stroke-width="2"/>`;
+  s+=`<rect class="shelf" x="561" y="${BY-44}" width="140" height="7"/>`+txt(631,BY+19,'TEST TUBE RACK',10.5,700,'#cfd9dd');
+  /* balance */
+  const q=at('bal'),net=q&&S.tare,m=q?mass(q)-(net?S.tare.m:0):0;
+  s+=`<rect class="steel2" x="${BAL-34}" y="${BY-46}" width="68" height="7" rx="2"/><rect class="steel" x="${BAL-74}" y="${BY-39}" width="148" height="39" rx="8"/><rect x="${BAL-68}" y="${BY-32}" width="92" height="24" rx="4" fill="#0c1417"/>${txt(BAL-22,BY-15,(Math.abs(m)<5e-5?0:m).toFixed(4)+' g',14,700,'#7ef0a6')}<rect x="${BAL+29}" y="${BY-32}" width="40" height="24" rx="7" fill="var(--accent)"/>${txt(BAL+49,BY-16,'TARE',10.5,700,'var(--accent-ink)')}${txt(BAL,BY+19,net?'ZEROED':'BALANCE',11,700,'#cfd9dd')}`;
+  /* ring stand, clamp, stir button */
+  s+=`<rect class="steel2" x="${BATH+100}" y="${BY-300}" width="8" height="300"/><rect class="steel" x="${BATH+60}" y="${BY-9}" width="90" height="9" rx="2"/><rect class="steel2" x="${BATH+20}" y="${BY-180}" width="84" height="7" rx="3"/>`;
+  s+=`<rect x="${BATH-44}" y="${BY+6}" width="88" height="34" rx="9" fill="${S.stir?'var(--ink2)':'var(--accent)'}" stroke="#fff" stroke-opacity=".6"/>${txt(BATH,BY+28,S.stir?'STOP':'STIR',14,700,'var(--accent-ink)')}`;
+  /* warm water bath and waste */
+  s+=`<rect x="${WARM-58}" y="${BY-78}" width="116" height="78" rx="6" fill="#e08a5a" opacity=".35"/><path d="M${WARM-62},${BY-112}V${BY-6}q0,6 6,6h112q6,0 6-6V${BY-112}" class="gl"/>`+txt(WARM,BY+19,'WARM WATER 40 °C',10.5,700,'#cfd9dd');
+  s+=`<path d="M${WASTE-16},${BY-128}h32v16l22,18V${BY}h-76V${BY-94}l22,-18Z" fill="#7a5a2a" stroke="#4d3816" stroke-width="2"/><rect class="lab" x="${WASTE-32}" y="${BY-72}" width="64" height="34" rx="3"/>${txt(WASTE,BY-58,'ORGANIC',10,700,'var(--labelink)')}${txt(WASTE,BY-45,'WASTE',10,700,'var(--labelink)')}`;
+  /* stopwatch and thermometer readout: the student writes the readings down */
+  const r=S.run,inb=['t1','t2'].find(k=>S.o[k].at==='bath'&&S.t[k].cap),ink='var(--boardink)',last=r&&S.log[r.log]&&S.log[r.log].rows.slice(-1)[0];
+  s+=`<rect class="board" x="${BATH-132}" y="30" width="264" height="124" rx="12"/>`
+    +txt(BATH-66,58,'STOPWATCH',10.5,700,ink)+txt(BATH+60,58,'TUBE TEMP.',10.5,700,ink)
+    +txt(BATH-66,101,`${r?r.sec:0} s`,32,700,ink)+txt(BATH+60,101,r?`${S.t[r.id].show.toFixed(2)} °C`:inb?`${S.t[inb].show.toFixed(2)} °C`:'—',27,700,ink)
+    +txt(BATH,139,last?`Notebook: ${last[0]} s → ${last[1].toFixed(2)} °C`:'Readings start by themselves at 15 °C',12,600,ink);
+  return s;
 }
-
-/* ============================================================
-   PIPETTE
-   ============================================================ */
-function pip(n){
-  if(S.th===1){ note('Take the thermometer stopper out of the tube first.'); return; }
-  if(S.fz>0){  note('The contents are frozen. Warm the tube first.'); return; }
-  if(S.vol>=40){ note('The test tube is full.'); return; }
-  const d = n<8 ? 1 : 2;
-  S.T   = S.vol ? (S.T*S.vol + S.Tr*d)/(S.vol+d) : S.Tr;
-  S.vol += d;
-  S.disp = null;
-  render();
+function water(){
+  const b=S.b,h=iceH();if(!(b.ice>1&&h>3))return'';
+  const melt=b.salt>0?.4*(b.salt-b.solid)/b.salt:0,r=(y,op,c)=>`<rect x="${BATH-82}" y="${BY-y}" width="164" height="${Math.max(0,y-3)}" rx="5" fill="${c}" opacity="${op}"/>`;
+  return r(h,.3,'#bfe8f7')+(melt>0?r(h*melt*1.6,.45,'var(--water)'):'');
 }
-
-/* ============================================================
-   WEIGHING
-   ============================================================ */
-function weighStep(id, n){
-  return id==='nacl' ? (n<10?5:n<30?1:2) : (n<12?.01:n<30?.05:.1);
+function chips(){
+  const L=S.last,out=[];if(drag&&drag.moved)return out;
+  const wet=['t1','t2'].find(id=>loose(S.t[id])>.003&&S.t[id].V>1&&S.t[id].f<=0&&S.o[id].at!=='bath');
+  if(wet){const o=S.o[wet],y=o.y-(S.t[wet].cap?(o.at?337:335):(o.at?275:273));
+    out.push({x:o.x-36,y:Math.max(TOP+4,y),w:72,s:S.t[wet].swirl>0?'Swirling':'Swirl',f:()=>{S.t[wet].swirl=2.5}})}
+  if(!L)return out;
+  let x,y=BY+64,list;const pm=(f,u)=>[[`−1 ${u}`,()=>f(-1)],[`+1 ${u}`,()=>f(1)]];
+  if(L.k==='ice'||L.k==='nacl'){x=BATH;const key=L.k==='ice'?'ice':'salt';list=pm(d=>addBath(key,d),'mL')}
+  else if(L.k==='cup'){x=S.o.cup.x;list=pm(d=>{S.cup=clamp(S.cup+d,0,100)},'mL')}
+  else{const t=S.t[L.id],o=S.o[L.id];if(t.cap)return out;x=o.x;
+    list=L.k==='v'?pm(d=>d>0?addCyc(t,1):takeCyc(t,1),'mL')
+      :pm(d=>{t[L.k]=Math.max(0,Math.round(t[L.k]*1000+d)/1000);t.nd=Math.min(t.nd,t.n);t.ud=Math.min(t.ud,t.u)},'mg')}
+  const w=58;let cx=clamp(x-list.length*(w+4)/2,6,WD-list.length*(w+4)-6);
+  for(const[s,f]of list){out.push({x:cx,y:y-17,w,s,f});cx+=w+4}return out;
 }
-
-function scoop(id, n){
-  if(S.boat.id && S.boat.id!==id){
-    note('The boat already holds '+SOL[S.boat.id].f+'. Empty it first.');
-    return;
-  }
-  S.boat.id = id;
-  S.boat.g  = r2(S.boat.g + weighStep(id,n));
-  render();
+function overArt(){
+  const b=S.b,h=iceH(),j=S.stir?Math.sin(clock*11)*5:0;let s='';
+  const melt=b.salt>0?.4*(b.salt-b.solid)/b.salt:0;
+  if(b.ice>1&&h>3){
+    const n=Math.round(b.ice*(1-melt)/7);for(let i=0;i<n;i++){const x=BATH-80+(i*47%148),y=BY-16-(i*29%Math.max(1,h-14));
+      if(!(['t1','t2'].some(k=>S.o[k].at==='bath')&&Math.abs(x+6-BATH)<26))s+=`<rect x="${x+(i%2?j:-j)}" y="${y}" width="12" height="12" rx="3" fill="#e8f8ff" stroke="#7fb9cf" opacity=".5" transform="rotate(${i*31%40-20} ${x} ${y})"/>`}}
+  for(let i=0;i<b.solid*1.4;i++)s+=`<rect x="${BATH-80+(i*67%154)+(i%3?j:-j)}" y="${BY-7-(i*13%Math.max(1,Math.min(h,40)))}" width="3.6" height="3.6" fill="#fff" stroke="#99a" stroke-width=".4"/>`;
+  s+=`<path class="gl" style="fill:none;stroke-width:3" d="M${BATH-92},${BY-154}l7,8V${BY-8}q0,8 8,8h154q8,0 8-8V${BY-150}"/>`;
+  for(let v=100;v<=500;v+=100)s+=`<path d="M${BATH+64},${BY-v*.3}h14" stroke="var(--glassline)" stroke-width="1.5"/>`+txt(BATH+60,BY-v*.3+3,v,8,600,'var(--muted)','end');
+  if(S.o.foam.at==='bath')s+=`<path d="M${BATH-96},${BY-96}H${BATH+96}L${BATH+90},${BY}H${BATH-90}Z" fill="#f2f2ee" stroke="#b9b9b2" opacity=".42"/>`;
+  if(b.ice>0||b.salt>0)s+=pill(BATH-100,BY-221,`${b.ice.toFixed(0)} mL ice`)+pill(BATH-100,BY-202,`${b.salt.toFixed(0)} mL NaCl${b.salt>0&&!b.solid?' dissolved':''}`);
+  for(const id of['t1','t2']){const t=S.t[id],o=S.o[id];if((t.V>.05||t.n+t.u+t.s>0)&&!(drag&&drag.id===id&&drag.moved)){
+    const sol=t.n+t.u,a=`${+t.V.toFixed(1)} mL`,
+      z=(sol>0?`${sol.toFixed(3)} g`+(t.u?' X':` · ${mol(t).toFixed(3)} m`)+(loose(t)>.003?' · undissolved':''):'')+(t.s>0?`${sol>0?' · ':''}NaCl undissolved`:'');
+    const py=o.at==='bath'?BY-278:o.at?o.y-(t.cap?268:206):o.y-(t.cap?266:204);
+    s+=pill(o.x,py,a)+(z?pill(o.x,py-19,z):'')}}
+  if(act){const o=S.o[drag.id],[kind,k]=act;
+    if(kind==='pour'||kind==='measure'){const h0=I[drag.id][3],mx=o.x-.28*h0,my=o.y-.6*h0,end=kind==='measure'?S.o.cup.y-4-S.cup*.75:BY-Math.max(12,h);for(let i=0;i<11;i++){const u=(i/11+clock*1.8)%1;
+      s+=`<rect x="${mx-u*12+(i%3)*4}" y="${my+u*u*(end-my)}" width="${k==='ice'?10:4}" height="${k==='ice'?10:4}" rx="2" fill="${k==='ice'?'#e8f8ff':'#fff'}" stroke="#7fb9cf" stroke-width=".8"/>`}}
+    else if(kind==='drain')s+=`<path d="M${o.x},${o.y}L${S.o[k].x},${S.o[k].y-Math.max(16,S.t[k].V*2.9)}" stroke="var(--water)" stroke-width="3" stroke-dasharray="9 4" stroke-dashoffset="${-clock*60}"/>`;
+    else if(kind==='tip'&&!(drag.wait>0))for(let i=0;i<6;i++){const u=(i/6+clock*2)%1;s+=`<rect x="${o.x-5+i*2}" y="${o.y+u*(S.o[k].y-14-o.y)}" width="3" height="3" fill="#fff" stroke="#889" stroke-width=".5"/>`}}
+  if(S.cup>0)s+=pill(S.o.cup.x,S.o.cup.y-100,`${S.cup} mL NaCl`);
+  for(const c of chips())s+=`<rect x="${c.x}" y="${c.y}" width="${c.w}" height="34" rx="11" fill="var(--panel)" stroke="var(--accent)" stroke-width="2"/>${txt(c.x+c.w/2,c.y+22,c.s,12,700,'var(--fg)')}`;
+  return s;
 }
-
-function less(n){
-  if(S.boat.g<=0) return;
-  S.boat.g = Math.max(0, r2(S.boat.g - weighStep(S.boat.id,n)));
-  if(!S.boat.g) S.boat.id = null;
-  render();
-}
-
-function tip(){
-  if(!S.boat.g) return;
-  if(S.boat.id==='nacl'){
-    note('NaCl is for the ice bath. Use "Tip weighed NaCl into bath".');
-    return;
-  }
-  if(S.th===1){
-    note('Take the thermometer stopper out before adding solid.');
-    return;
-  }
-  if(S.vol<10){
-    note('Pipette cyclohexane into the tube first (at least 10 mL).');
-    return;
-  }
-  if(S.fz>0){
-    note('The contents are frozen. Warm the tube until the cyclohexane is liquid.');
-    return;
-  }
-  if(S.sol && S.sol!==S.boat.id){
-    note('The tube already holds '+SOL[S.sol].f+'. Dispose of it first.');
-    return;
-  }
-  // Transfer solid into tube
-  const added = S.boat.g;
-  S.und  = (S.und*S.mass + added) / (S.mass + added);
-  S.mass += added;
-  S.sol   = S.boat.id;
-
-  // Part C tracking
-  if(S.sol==='n'){
-    const molAdded = added / NAPH_MW;
-    S.partC_molNaph += molAdded;
-    S.partC_dissolved = false;
-    updateConcTracker();
-  }
-  // Part D tracking
-  if(S.sol==='u'){
-    S.partD_mass += added;
-    S.partD_dissolved = false;
-  }
-
-  S.boat = {id:null, g:0};
-  S.tare = 0;
-  S.disp = null;
-  render();
-}
-
-/* ============================================================
-   BUTTON WIRING
-   ============================================================ */
-hold($('pip'), n=>pip(n));
-hold($('less'), n=>less(n));
-
-// Build reagent jar buttons
-$('jars').innerHTML = Object.keys(SOL).map(k=>
-  `<button class="jar" data-id="${k}" style="border-left-color:${SOL[k].c}">
-     <b>${SOL[k].f}</b><span>${SOL[k].s}</span>
-   </button>`
-).join('');
-[...$('jars').children].forEach(b=> hold(b, n=>scoop(b.dataset.id, n)));
-
-$('tare').onclick = ()=>{ S.tare=S.boat.g; render(); };
-$('tip').onclick  = tip;
-$('eb').onclick   = ()=>{ S.boat={id:null,g:0}; S.tare=0; render(); };
-
-// Tip NaCl into bath
-$('tipbath').onclick = ()=>{
-  if(S.boat.id!=='nacl' || !S.boat.g){
-    note('Weigh Sodium chloride (bath) in the boat first.');
-    return;
-  }
-  const grams = naclToGrams(S.boat.g);
-  const bathVol = S.ice + S.salt*0.3 + S.meltwater*0.001;
-  if(bathVol + grams*0.001 > 480){
-    note('The beaker is full. Add less salt or empty the bath first.');
-    return;
-  }
-  S.salt  = r2(S.salt + grams);
-  S.boat  = {id:null, g:0};
-  S.tare  = 0;
-  S.bdisp = null;
-  note('Added '+grams.toFixed(2)+' g NaCl to the cold bath.');
-};
-
-// Weigh test tube
-$('wg').onclick = ()=>{
-  if(S.th===1){ note('Take the thermometer stopper out before weighing the tube.'); return; }
-  const reading = S.tm + cmass() + S.mass;
-  S.wtxt = reading.toFixed(2)+' g';
-  // Record solvent mass for Part C if not yet set
-  if(currentPart==='C' && S.partC_mSolvent===0 && S.vol>0){
-    S.partC_mSolvent = cmass();
-  }
-  render();
-};
-
-// Organic waste disposal
-$('wst').onclick = ()=>{
-  if(!S.vol){ note('The test tube is empty.'); return; }
-  if(S.th===1 || S.dip){ note('Take the thermometer stopper out and raise the tube from the bath first.'); return; }
-  Object.assign(S,{vol:0,mass:0,sol:null,und:0,fz:0,T:S.Tr,warm:false,disp:null,wtxt:'–',
-    partC_molNaph:0, partC_mSolvent:0, partD_mass:0, partD_dissolved:false});
-  note('Disposed into the organic waste bottle. Rinse and dry the tube before reuse.');
-};
-
-$('snk').onclick = ()=> note('⚠️ Never pour organic solvents down the sink. Use the organic waste bottle.');
-
-// Stand height slider
-$('stand-height').addEventListener('input', e=>{
-  S.standY = 41.5 + Number(e.target.value)*0.92;
-  S.dip    = S.tube===1 && S.standY>=90;
-  S.warm   = false;
-  S.disp   = null;
-  render();
-});
-
-// Dip / raise
-$('dip').onclick = ()=>{
-  if(S.tube!==1){ note('Clamp the test tube in the ring stand first.'); return; }
-  S.dip    = !S.dip;
-  S.standY = S.dip ? 133.5 : 41.5;
-  S.warm   = false;
-  S.disp   = null;
-  render();
-};
-
-// Warm in water bath
-$('wm').onclick = ()=>{
-  if(S.dip){ note('Raise the tube out of the ice bath first.'); return; }
-  if(!S.vol){ note('Pipette some cyclohexane into the tube first.'); return; }
-  S.warm = !S.warm;
-  render();
-};
-
-// Cold bath controls
-$('ai').onclick = ()=>{
-  const bathVol = S.ice + S.salt*0.3 + S.meltwater*0.001;
-  if(bathVol + 50 > 480){ note('The beaker is full.'); return; }
-  S.ice   += 50;
-  S.Tbath  = Math.min(S.Tbath, 0);
-  S.bdisp  = null;
-  render();
-};
-$('ins').onclick  = ()=>{ S.ins=!S.ins; render(); };
-$('eb2').onclick  = ()=>{ S.ice=0; S.salt=0; S.meltwater=0; S.Tbath=S.Tr; S.bdisp=null; S.bathReady=false; render(); };
-$('stir').onclick = ()=>{ S.stir=!S.stir; render(); };
-
-// Stopwatch
-$('swgo').onclick = ()=>{ S.sw=!S.sw; render(); };
-$('swrs').onclick = ()=>{ S.sw=false; S.t=0; graphData=[]; render(); };
-$('pz').onclick   = ()=>{ speed=speed?0:1; render(); };
-$('new').onclick  = init;
-
-// Ice visual
-$('ic').innerHTML = Array.from({length:16},(_,i)=>
-  `<rect x="${104+(i*37)%84}" y="${150+(i*29)%88}" width="11" height="11" rx="2" fill="#fff" opacity=".75" style="stroke:var(--glass)"/>`
-).join('');
-
-/* ============================================================
-   DATA RECORDING (student-triggered, every ~10 s)
-   ============================================================ */
-$('rec-btn').onclick = ()=>{
-  if(S.th!==1 || S.tube!==1 || S.vol<10){
-    note('Insert the thermometer stopper and clamp the tube before recording.');
-    return;
-  }
-  const tbody = $('data-tbody');
-  const row   = tbody.insertRow();
-  const n     = tbody.rows.length;
-  const Tread = sense(meas());
-  const obs   = S.fz>=1 ? 'Frozen' : S.fz>0 ? 'Freezing (crystals visible)' : S.und>0.05 ? 'Solid dissolving' : 'Liquid';
-  row.innerHTML = `<td>${n}</td><td>${S.t}</td><td>${Tread.toFixed(1)}</td><td>${obs}</td>`;
-  note(`Reading #${n} recorded: ${Tread.toFixed(1)} °C at ${S.t} s`);
-};
-
-$('rec-clear').onclick = ()=>{
-  $('data-tbody').innerHTML = '';
-  note('Data table cleared.');
-};
-
-/* ============================================================
-   PART C — DISSOLVE BUTTON
-   ============================================================ */
-$('dissolve-btn').onclick = ()=>{
-  if(!S.vol || S.sol!=='n'){
-    note('Add naphthalene to the cyclohexane first.');
-    return;
-  }
-  if(S.fz>0){
-    note('The contents are frozen. Warm the tube first.');
-    return;
-  }
-  if(S.und<=0){
-    note('The naphthalene is already fully dissolved.');
-    return;
-  }
-  // Accelerate dissolution
-  S.und = Math.max(0, S.und - 0.4);
-  if(S.und < 0.01){ S.und=0; S.partC_dissolved=true; }
-  $('dissolve-status').textContent = S.und>0
-    ? `Dissolving… ${(S.und*100).toFixed(0)}% undissolved remaining. Stir again.`
-    : '✓ Naphthalene fully dissolved.';
-  render();
-};
-
-/* ============================================================
-   PART D — DISSOLVE (reuses dissolve-btn logic via sol==='u')
-   ============================================================ */
-// The dissolve button works for both 'n' and 'u' solutes
-// Override to handle 'u' as well
-const origDissolve = $('dissolve-btn').onclick;
-$('dissolve-btn').onclick = ()=>{
-  if(S.sol==='u'){
-    if(!S.vol){ note('Add cyclohexane to the tube first.'); return; }
-    if(S.fz>0){ note('The contents are frozen. Warm the tube first.'); return; }
-    if(S.und<=0){ note('The unknown solid is already fully dissolved.'); return; }
-    S.und = Math.max(0, S.und - 0.4);
-    if(S.und < 0.01){ S.und=0; S.partD_dissolved=true; }
-    $('dissolve-status').textContent = S.und>0
-      ? `Dissolving… ${(S.und*100).toFixed(0)}% undissolved. Stir again.`
-      : '✓ Unknown solid fully dissolved.';
-    render();
-    return;
-  }
-  origDissolve();
-};
-
-/* ============================================================
-   TRIAL SAVING
-   ============================================================ */
-$('save-trial').onclick = ()=>{
-  if(graphData.length < 3){
-    note('Start the stopwatch and record some data before saving a trial.');
-    return;
-  }
-  const label = `Trial ${trialStore.length+1} — ${S.sol ? SOL[S.sol].f : 'Pure cyclohexane'} (${S.t}s)`;
-  trialStore.push({ label, data: [...graphData], Tf: Tf_solution().toFixed(2) });
-  updateTrialsList();
-  note(`Saved: ${label}`);
-};
-
-$('new-trial').onclick = ()=>{
-  if(!S.vol){ note('Pipette cyclohexane into the tube first.'); return; }
-  if(S.dip){ note('Raise the tube from the bath first.'); return; }
-  S.warm = true;
-  S.sw   = false;
-  S.t    = 0;
-  graphData = [];
-  $('data-tbody').innerHTML = '';
-  note('Warming the tube. Once liquid, lower it back into the bath and start the stopwatch.');
-  render();
-};
-
-function updateTrialsList(){
-  const el = $('trials-list');
-  if(!trialStore.length){ el.textContent = 'No trials saved yet.'; return; }
-  el.innerHTML = trialStore.map((t,i)=>
-    `<div class="conc-row"><span>${t.label}</span><span>Tf ≈ ${t.Tf} °C</span></div>`
-  ).join('');
-}
-
-/* ============================================================
-   PART C — CONCENTRATION TRACKER
-   ============================================================ */
-function updateConcTracker(){
-  const el = $('conc-tracker');
-  if(!el) return;
-  const mSolv = S.partC_mSolvent || cmass();
-  const molal_actual = mSolv>0 ? S.partC_molNaph/(mSolv/1000) : 0;
-  const targets = S.partC_targets;
-
-  el.innerHTML = targets.map((tgt,i)=>{
-    const molNeeded = tgt * (mSolv/1000);
-    const molDelta  = Math.max(0, molNeeded - (i>0 ? targets[i-1]*(mSolv/1000) : 0));
-    const gDelta    = molDelta * NAPH_MW;
-    const done      = molal_actual >= tgt - 0.002;
-    return `<div class="conc-row">
-      <span>${done?'✓':''} ${tgt} mol/kg</span>
-      <span>Add ${gDelta.toFixed(3)} g naphthalene${i>0?' (additional)':''}</span>
-    </div>`;
-  }).join('');
-
-  // Current actual molality display
-  el.innerHTML += `<div class="conc-row" style="font-weight:600">
-    <span>Current molality</span>
-    <span>${molal_actual.toFixed(4)} mol/kg</span>
-  </div>`;
-}
-
-/* ============================================================
-   WORKFLOW NAVIGATION
-   ============================================================ */
-function updatePartNav(){
-  [...$('wf-nav').children].forEach(btn=>{
-    btn.classList.toggle('active', btn.dataset.part===currentPart);
-  });
-  // Show/hide panels
-  $('partC-panel').hidden = currentPart!=='C';
-  $('partD-panel').hidden = currentPart!=='D';
-
-  const badge = $('part-badge-wrap');
-  const labels = {
-    A:'Part A: Preparing the cold water bath',
-    B:'Part B: Freezing point of pure cyclohexane',
-    C:'Part C: Freezing points of naphthalene solutions',
-    D:'Part D: Molar mass of unknown compound'
-  };
-  badge.innerHTML = `<span class="part-badge">${labels[currentPart]}</span>`;
-
-  if(currentPart==='C') updateConcTracker();
-}
-
-[...$('wf-nav').children].forEach(btn=>{
-  btn.onclick = ()=>{
-    currentPart = btn.dataset.part;
-    updatePartNav();
-    render();
-  };
-});
-
-/* ============================================================
-   INSTRUCTOR CONFIG WIRING
-   ============================================================ */
-$('nacl-unit').onchange    = updateNaclConfig;
-$('nacl-density').oninput  = updateNaclConfig;
-
-function updateNaclConfig(){
-  naclUnit    = $('nacl-unit').value;
-  naclDensity = parseFloat($('nacl-density').value) || 2.165;
-  const qty30 = naclUnit==='g' ? 30 : 30*naclDensity;
-  $('nacl-equiv').textContent = qty30.toFixed(2)+' g';
-  $('nacl-density').closest('label').style.opacity = naclUnit==='mL' ? '1' : '0.4';
-}
-updateNaclConfig();
-
-/* ============================================================
-   SVG DRAW
-   ============================================================ */
-function draw(){
-  const [ux,uy] = anchor('u');
-  const [px,py] = anchor('p');
-  const h   = S.vol * 1.7;
-  const bh  = (S.ice + S.salt*0.3 + S.meltwater*0.001) * 0.18;
-  const sy  = D && D.k==='s' ? D.y : S.standY;
-
-  $('U').setAttribute('transform',
-    `translate(${ux},${uy})` + ((D&&D.k==='u')||S.tube===1 ? '' : ' rotate(90)'));
-  $('P').setAttribute('transform',
-    `translate(${px},${py})` + ((D&&D.k==='p')||S.th===1   ? '' : ' rotate(90)'));
-
-  for(const id of ['liq','fzr']){
-    $(id).setAttribute('y', -h);
-    $(id).setAttribute('height', h);
-  }
-  $('fzr').style.opacity = S.fz>0 ? 0.4+0.6*S.fz : 0;
-  $('spk').style.opacity = S.und>0 ? Math.min(1, 0.25+S.und) : 0;
-
-  $('stand-hit').setAttribute('transform', `translate(0,${sy})`);
-  $('arm').setAttribute('y', sy);
-  $('ring').setAttribute('y', sy-2.5);
-
-  const bhr = Math.max(0, bh);
-  $('bcr').setAttribute('y',      245-bhr);
-  $('bcr').setAttribute('height', bhr);
-  $('ic').style.opacity = Math.min(1, S.ice/200);
-}
-
-/* ============================================================
-   LIVE GRAPH
-   ============================================================ */
-function drawGraph(){
-  const canvas = $('graph-canvas');
-  if(!canvas) return;
-  const W = canvas.offsetWidth || 400;
-  canvas.width  = W * (window.devicePixelRatio||1);
-  canvas.height = 200 * (window.devicePixelRatio||1);
-  const ctx = canvas.getContext('2d');
-  const dpr = window.devicePixelRatio||1;
-  ctx.scale(dpr, dpr);
-  const cw = W, ch = 200;
-
-  ctx.fillStyle = '#0b1f1d';
-  ctx.fillRect(0,0,cw,ch);
-
-  if(graphData.length < 2) return;
-
-  const pad = {l:38, r:10, t:10, b:28};
-  const pw  = cw - pad.l - pad.r;
-  const ph  = ch - pad.t - pad.b;
-
-  // Determine ranges
-  const allT  = graphData.map(d=>d.Ts).concat(graphData.map(d=>d.Tb));
-  const tMin  = Math.min(...allT) - 2;
-  const tMax  = Math.max(...allT) + 2;
-  const tSpan = tMax - tMin || 1;
-  const xMin  = graphData[0].t;
-  const xMax  = graphData[graphData.length-1].t;
-  const xSpan = xMax - xMin || 1;
-
-  const tx = t => pad.l + (t - xMin)/xSpan * pw;
-  const ty = T => pad.t + (1-(T-tMin)/tSpan) * ph;
-
-  // Grid lines
-  ctx.strokeStyle = '#1e3a36';
-  ctx.lineWidth   = 1;
-  for(let T=Math.ceil(tMin); T<=Math.floor(tMax); T+=2){
-    ctx.beginPath();
-    ctx.moveTo(pad.l, ty(T));
-    ctx.lineTo(pad.l+pw, ty(T));
-    ctx.stroke();
-  }
-
-  // Axes labels
-  ctx.fillStyle  = '#7fb5a8';
-  ctx.font       = `${10*dpr/dpr}px system-ui`;
-  ctx.textAlign  = 'right';
-  for(let T=Math.ceil(tMin); T<=Math.floor(tMax); T+=2){
-    ctx.fillText(T+'°', pad.l-3, ty(T)+3);
-  }
-  ctx.textAlign = 'center';
-  const steps = Math.min(6, Math.floor(xSpan/10));
-  for(let i=0; i<=steps; i++){
-    const t = xMin + i*(xSpan/steps);
-    ctx.fillText(Math.round(t)+'s', tx(t), ch-pad.b+14);
-  }
-
-  // Axis labels
-  ctx.save();
-  ctx.translate(11, ch/2);
-  ctx.rotate(-Math.PI/2);
-  ctx.fillStyle = '#7fb5a8';
-  ctx.textAlign = 'center';
-  ctx.fillText('Temp (°C)', 0, 0);
-  ctx.restore();
-
-  // Freezing point reference line (dashed amber)
-  const Tf = Tf_solution();
-  if(Tf > tMin && Tf < tMax){
-    ctx.strokeStyle = '#f0b35a';
-    ctx.lineWidth   = 1.5;
-    ctx.setLineDash([5,4]);
-    ctx.beginPath();
-    ctx.moveTo(pad.l,    ty(Tf));
-    ctx.lineTo(pad.l+pw, ty(Tf));
-    ctx.stroke();
-    ctx.setLineDash([]);
-    ctx.fillStyle  = '#f0b35a';
-    ctx.textAlign  = 'left';
-    ctx.fillText('Tf', pad.l+2, ty(Tf)-3);
-  }
-
-  // Bath temperature line (red)
-  ctx.strokeStyle = '#e03131';
-  ctx.lineWidth   = 1.5;
-  ctx.beginPath();
-  graphData.forEach((d,i)=>{
-    i===0 ? ctx.moveTo(tx(d.t), ty(d.Tb)) : ctx.lineTo(tx(d.t), ty(d.Tb));
-  });
-  ctx.stroke();
-
-  // Sample temperature line (green)
-  ctx.strokeStyle = '#9dffc0';
-  ctx.lineWidth   = 2;
-  ctx.beginPath();
-  graphData.forEach((d,i)=>{
-    i===0 ? ctx.moveTo(tx(d.t), ty(d.Ts)) : ctx.lineTo(tx(d.t), ty(d.Ts));
-  });
-  ctx.stroke();
-}
-
-/* ============================================================
-   RENDER — updates all DOM displays
-   ============================================================ */
-function note(t){ S.note=t; S.nt=performance.now(); render(); setTimeout(render,3600); }
-
+const G={},cache={};
+for(const id of Object.keys(I)){const g=document.createElementNS('http://www.w3.org/2000/svg','g');Iv.appendChild(g);G[id]=g}
+for(const id of['foam','cyc','naph','unk','cup','nacl','ice','pip','therm','stop','sp','t1','t2'])Iv.appendChild(G[id]);
+const put=(el,k,s)=>{if(cache[k]!==s){el.innerHTML=s;cache[k]=s}};
 function render(){
-  draw();
-
-  // Refresh sensor displays (throttled to avoid flicker)
-  if(S.disp==null || S.bdisp==null || S.dtick!==S.tick){
-    S.disp  = sense(meas());
-    S.bdisp = r1(S.Tbath + g()*0.04);
-    S.dtick = S.tick;
-  }
-
-  $('stand-height').value = String(Math.round((S.standY-41.5)/0.92));
-  $('stand-state').textContent = S.tube!==1 ? 'No tube clamped'
-    : S.dip ? 'Lowered into bath' : 'Raised above bath';
-
-  $('clock').textContent = mmss(S.t);
-  $('temp').textContent  = S.disp.toFixed(1)+' °C';
-  $('bt').textContent    = S.bdisp.toFixed(1)+' °C';
-
-  $('swgo').textContent = S.sw ? 'Stop' : 'Start';
-  $('swgo').classList.toggle('on', S.sw);
-  $('pz').textContent = speed ? '⏸ Pause' : '▶ Resume';
-  $('pz').classList.toggle('on', !speed);
-  $('dip').textContent = S.dip ? 'Raise tube from bath' : 'Lower tube into bath';
-  $('wm').textContent  = S.warm ? 'Stop warming' : 'Warm in water bath';
-  $('wm').classList.toggle('on', S.warm);
-  $('stir').textContent = 'Stirring: '+(S.stir?'on':'off');
-  $('stir').classList.toggle('on', S.stir);
-  $('ins').textContent  = 'Styrofoam: '+(S.ins?'on':'off');
-  $('ins').classList.toggle('on', S.ins);
-
-  $('bi').textContent = `In the beaker: ice ${S.ice} mL, NaCl ${S.salt.toFixed(1)} g, water ${S.meltwater.toFixed(1)} g`;
-
-  const bathT = S.bdisp.toFixed(1);
-  $('bath-status').innerHTML = S.bathReady
-    ? `<span style="color:#155724">✓ Bath ready (${bathT} °C)</span>`
-    : `Bath: ${bathT} °C — ${S.Tbath>-15?'needs to reach −15 °C':'approaching target'}`;
-
-  $('bal').textContent = (S.boat.g - S.tare).toFixed(2)+' g';
-  $('bl').textContent  = S.boat.id ? SOL[S.boat.id].f : 'empty';
-  $('wr').textContent  = S.wtxt;
-
-  $('tipbath').disabled = S.boat.id!=='nacl' || !S.boat.g;
-  $('tip').disabled     = S.boat.id==='nacl';
-  $('less').textContent = S.boat.id==='nacl' ? 'Remove 5 g' : 'Remove 0.01 g';
-
-  // Part D status
-  if($('partD-status')){
-    $('partD-status').textContent = S.partD_mass>0
-      ? `${S.partD_mass.toFixed(3)} g of Unknown X added. ${S.partD_dissolved?'Dissolved.':'Not yet dissolved — stir.'}`
-      : 'Weigh 0.4 g of Unknown solid X and tip into the tube.';
-  }
-
-  // Guidance message
-  let t='', c='';
-  if(S.note && performance.now()-S.nt < 3500){ t=S.note; c='warn'; }
-  else if(!speed) t='Paused. Press Resume to continue.';
-  else if(S.warm) t='Warming the tube in the water bath. Stops automatically once liquid and above 22 °C.';
-  else t = guidanceMessage();
-
-  $('msg').textContent = t;
-  $('msg').className   = 'msg '+(c||'');
-
-  drawGraph();
+  put(Fx,'fx',fixedArt()+water());
+  for(const id in I){const o=S.o[id],g=G[id],held=drag&&drag.id===id&&drag.moved;
+    g.style.display=(id==='stop'&&S.t[o.at])||(id==='foam'&&o.at==='bath')?'none':'';
+    let tr=`translate(${o.x},${o.y})`;
+    if(held&&act&&(act[0]==='pour'||act[0]==='measure'))tr+=` rotate(-110 0 ${-I[id][3]*.7})`;
+    if(S.t[id]&&S.t[id].swirl>0&&!held)tr+=` rotate(${(Math.sin(clock*16)*5).toFixed(2)})`;
+    if(id==='sp'&&S.stir){const busy=[S.o.t1.at,S.o.t2.at].includes('bath');tr=`translate(${BATH+(busy?52:0)+Math.sin(clock*9)*(busy?20:55)},${o.y}) rotate(${Math.cos(clock*9)*(busy?5:9)})`}
+    g.setAttribute('transform',tr);put(g,id,art(id));
+    const want=held?Hd:Iv;if(g.parentNode!==want)want.appendChild(g)}
+  put(Ov,'ov',overArt());
+  const[m]=guide(),n=$('#next'),show=msgT>0?msg:m;if(n.textContent!==show)n.textContent=show;n.classList.toggle('msg',msgT>0);
+  const q=at('bal'),w=$('#weigh'),from=stage.scrollLeft/K,seen=BAL>from&&BAL<from+stage.clientWidth/K;
+  const l=drag&&drag.moved?'':SEL&&SEL!==q?`Weigh: ${I[SEL][4]}`:q&&seen?`Take off: ${I[q][4]}`:'';
+  if(w.textContent!==l)w.textContent=l;w.hidden=!l;
 }
 
-/* ============================================================
-   CONTEXTUAL GUIDANCE MESSAGES
-   ============================================================ */
-function guidanceMessage(){
-  if(currentPart==='A'){
-    if(S.ice===0)   return 'Part A: Add ice to the beaker first (use "Add ice +50 mL").';
-    if(S.salt===0)  return 'Ice alone stays near 0 °C. Add NaCl (≈30 g per 100 mL ice) to depress the freezing point.';
-    const ratio = S.salt / (S.ice*0.917);
-    if(ratio < 0.25) return `Add more NaCl — current ratio is ${ratio.toFixed(2)} g/g. Aim for ≈0.30 g NaCl per g ice.`;
-    if(!S.stir)     return 'Switch Stirring on and watch the bath thermometer fall.';
-    if(S.Tbath > -15) return `Bath is at ${S.bdisp?S.bdisp.toFixed(1):S.Tbath.toFixed(1)} °C. Keep stirring — target is below −15 °C.`;
-    return '✓ Bath is ready. Proceed to Part B.';
-  }
-  if(currentPart==='B' || currentPart==='C' || currentPart==='D'){
-    if(!S.bathReady) return '⚠️ The cold bath must be below −15 °C before starting. Complete Part A first.';
-    if(S.tube!==1)   return 'Clamp the test tube in the ring stand.';
-    if(S.vol<10)     return 'Pipette approximately 20 mL of cyclohexane into the test tube.';
-    if(S.th!==1)     return 'Fit the thermometer stopper into the test tube.';
-    if(currentPart==='C' && S.sol!=='n') return 'Weigh the required naphthalene and tip it into the tube.';
-    if(currentPart==='C' && S.und>0.05) return 'Stir to dissolve the naphthalene before cooling.';
-    if(currentPart==='D' && S.partD_mass<0.35) return 'Weigh 0.4 g of Unknown solid X and tip it into the tube.';
-    if(currentPart==='D' && S.und>0.05) return 'Stir to dissolve the unknown solid before cooling.';
-    if(!S.dip)       return 'Lower the tube into the cold bath (drag the arm down or use the slider).';
-    if(fimm()<1)     return 'Part of the cyclohexane is above the bath level. Add more ice.';
-    if(!S.sw)        return 'Start the stopwatch. Record temperature every 10 seconds starting from 15 °C.';
-    if(S.fz>=1)      return 'The contents have frozen. Keep recording until the temperature is constant.';
-    if(S.fz>0)       return 'Freezing in progress — crystals visible. Keep recording.';
-    return 'Record time and temperature every 10 s. Use the "Record reading" button.';
-  }
-  return '';
+/* ===== the next step (only a suggestion: any amount works) ===== */
+function guide(){
+  const b=S.b,o=S.o,solv=id=>S.runs.some(r=>r.id===id&&!r.n&&!r.u);
+  if(S.run)return[S.run.saved?`Enough readings. Move tube ${S.run.id[1]} to the warm water when ready`:'Cooling… the Notebook records every 10 s',BATH];
+  if(S.runs.some(r=>r.u>0)&&solv('t1')&&solv('t2')&&[.05,.1,.15].every(m=>S.runs.some(r=>r.n>0&&Math.abs(r.m-m)<.015)))
+    return['All done ✓ Your readings are in the Notebook',null];
+  const salt=ml=>S.cup<ml-5?[`Hold the NaCl jar over the small beaker and measure ${ml} mL`,406]:['Tip the small beaker of NaCl into the ice beaker',o.cup.x];
+  if(b.ice<150)return['Hold the ice bucket over the beaker: about 200 mL',450];
+  if(b.salt<25)return salt(30);
+  if((b.ice<290||b.salt<45)&&b.T<-8&&b.solid<1)return b.ice<290?['Add another 100 mL of ice',450]:salt(20);
+  if(b.T>-15||b.solid>=1)return o.sp.at!=='bath'?[o.therm.at==='bath'?'The bath must be below −15 °C: put the spatula back and stir':'Put the spatula and the thermometer in the beaker',112]:!S.stir?['Press STIR under the beaker',BATH]:b.solid>=1?['Stirring… the salt is dissolving',BATH]:Math.abs(b.T-bathEq())<.05&&bathEq()>-15?[`It has stopped at ${b.T.toFixed(1)} °C: add more NaCl`,332]:['Stirring… wait until it is below −15 °C',BATH];
+  if(o.foam.at!=='bath')return['Wrap the Styrofoam round the beaker',410];
+  const fill=id=>{const t=S.t[id],n=id[1];
+    if(!S.w[id].empty&&t.V<1)return[`Weigh empty test tube ${n}`,o[id].x];
+    if(t.V<15)return[`Dip the pipette in cyclohexane, then hold it over tube ${n}`,48];
+    if(!S.w[id].full&&!t.n&&!t.u&&!t.cap)return[`Weigh tube ${n} again, with the cyclohexane`,o[id].x]};
+  const cool=id=>{const t=S.t[id],n=id[1];
+    if(!t.cap){const k=n==='1'?'t2':'t1';if(S.t[k].cap)return[o[k].at==='bath'?`Lift tube ${k[1]} out of the ice bath`:`Drag the stopper off tube ${k[1]} by its top`,o[k].x];
+      return[`Put the stopper with thermometer on tube ${n}`,276]}
+    if(t.f>0||!t.armed||(o[id].at!=='bath'&&t.T<=15))return[o[id].at==='warm'?`Warming tube ${n}… wait until above 15 °C`:`Warm tube ${n} above 15 °C in the warm water`,o[id].x];
+    return o[id].at!=='bath'?[`Put tube ${n} in the ice bath`,o[id].x]:['Cooling… readings start at 15 °C',BATH]};
+  const add=(id,k,g,name,x)=>{const t=S.t[id];
+    if(t[k]<g-.004)return t.f>0?cool(id):t.cap?[`Take the stopper off tube ${id[1]}`,o[id].x]:[`Add ${name} to tube ${id[1]} with the spatula: ${g.toFixed(3)} g`,x];
+    if(loose(t)>.003&&t.f<=0&&o[id].at!=='bath')return[o[id].at==='warm'||t.swirl>0?`Dissolving in tube ${id[1]}…`:`Press Swirl above tube ${id[1]} to dissolve the solid`,o[id].x];
+    return cool(id)};
+  if(!solv('t1')&&!S.t.t1.n)return fill('t1')||cool('t1');
+  const todo=[.05,.1,.15].find(m=>!S.runs.some(r=>r.n>0&&Math.abs(r.m-m)<.015)&&m>mol(S.t.t1)-.015);
+  if(todo)return fill('t1')||add('t1','n',todo*S.t.t1.V*RHO/1000*MN,`naphthalene for ${todo} m`,150);
+  if(!solv('t2')&&!S.t.t2.u)return fill('t2')||cool('t2');
+  if(!S.runs.some(r=>r.u>0))return fill('t2')||add('t2','u',.4,'unknown X',238);
+  return['All done ✓ Your readings are in the Notebook',null];
 }
 
-/* ============================================================
-   ANIMATION LOOP
-   ============================================================ */
-let last = performance.now(), acc = 0, rt = 0;
+/* ===== touch and mouse ===== */
+const pt=e=>{const r=svg.getBoundingClientRect();return{x:(e.clientX-r.left)/K,y:(e.clientY-r.top)/K+TOP}};
+const boxOf=id=>{const o=S.o[id],[, ,w,h]=I[id],c=S.t[id]&&S.t[id].cap;return[o.x-w/2,o.y-(c?256:h),o.x+w/2,o.y+4]};
+function hit(p){
+  for(const c of chips())if(p.x>c.x&&p.x<c.x+c.w&&p.y>c.y&&p.y<c.y+34)return{chip:c};
+  if(Math.abs(p.x-BATH)<46&&p.y>BY+4&&p.y<BY+44)return{stir:1};
+  if(Math.abs(p.x-(BAL+49))<27&&p.y>BY-41&&p.y<BY+12)return{tare:1};
+  for(const id of['t1','t2','sp','therm','stop','pip','cyc','naph','unk','nacl','cup','ice','foam']){
+    if(id==='stop'&&S.t[S.o.stop.at])continue;
+    const[a,b,c,d]=boxOf(id);if(p.x<a||p.x>c||p.y<b||p.y>d)continue;
+    if(S.t[id]&&S.t[id].cap&&p.y<S.o[id].y-188&&S.o[id].at!=='bath')return{id:'stop',from:id};
+    return{id}}
+  return null;
+}
+function release(){
+  const id=drag.id,o=S.o[id],t=S.t[id],near=(x,d,top=260)=>Math.abs(o.x-x)<d&&o.y>BY-top;
+  if(drag.used)return home(id);
+  if(id==='stop')for(const k of['t1','t2']){const p=S.o[k];if(Math.abs(o.x-p.x)<42&&o.y>p.y-340&&o.y<p.y-20&&!S.t[k].cap){S.t[k].cap=true;o.at=k;return}}
+  if(near(BAL,85,240)){const q=at('bal');
+    if(q&&q!==id){if((id==='sp'||id==='pip')&&S.t[q]){hint(`The balance is busy: take ${I[q][4]} off first`);return home(id)}home(q)}
+    place(id,'bal');return hint(`${I[id][4]}: ${mass(id).toFixed(4)} g`)}
+  if(t){
+    if(near(BATH,92,320)){const q=id==='t1'?'t2':'t1';if(S.o[q].at==='bath')home(q);place(id,'bath');
+      if(!t.cap)hint('Add the stopper with thermometer to read the temperature');else if(!t.armed&&t.T<=15)hint('Warm it above 15 °C first');
+      else if(S.b.T>-15)hint('The bath is not below −15 °C yet');return}
+    if(near(WARM,70,260)){const q=id==='t1'?'t2':'t1';if(S.o[q].at==='warm')home(q);return place(id,'warm')}
+    if(near(WASTE,55,280)){if(t.V>0||t.n+t.u+t.s>0){if(t.cap){home('stop')}S.t[id]=tube();if(S.last&&S.last.id===id)S.last=null;hint('Emptied into the organic waste')}return home(id)}
+  }
+  if((id==='sp'||id==='therm'||id==='foam')&&near(BATH,105,340))return place(id,'bath');
+  if(id==='pip'&&near(WASTE,60,300)){S.pip=0;return home(id)}
+  o.x=clamp(o.x,30,WD-30);o.y=o.x<SHX&&o.y<(SH1+SH2)/2?SH1:o.x<SHX&&o.y<(SH2+BY)/2?SH2:BY;
+  if(o.y===BY&&[[BAL,90],[BATH,140],[WARM,80],[WASTE,60]].some(([x,d])=>Math.abs(o.x-x)<d))home(id);
+}
+function doPress(h){
+  if(h.chip)h.chip.f();else if(h.tare){const q=at('bal');if(q){S.tare={id:q,m:mass(q)};hint('Zeroed: now it shows only what you add')}else hint('Put something on the balance, then press TARE')}
+  else if(S.o.sp.at==='bath')S.stir=!S.stir;else hint('Put the spatula in the beaker first');
+}
+svg.addEventListener('pointerdown',e=>{
+  const p=pt(e),h=hit(p);if(!h){SEL=null;return}e.preventDefault();
+  if(!h.id){press={h,x:e.clientX,y:e.clientY,pid:e.pointerId};return}
+  let o=S.o[h.id];
+  drag={id:h.id,from:h.from,pid:e.pointerId,sx:e.clientX,sy:e.clientY,cx:e.clientX,cy:e.clientY,moved:false,used:false,
+    dx:(h.from?S.o[h.from].x:o.x)-p.x,dy:(h.from?S.o[h.from].y-70:o.y)-p.y};
+  try{svg.setPointerCapture(e.pointerId)}catch(_){}
+});
+function follow(){const p=pt({clientX:drag.cx,clientY:drag.cy}),o=S.o[drag.id];o.x=clamp(p.x+drag.dx,24,WD-24);o.y=clamp(p.y+drag.dy,TOP+40,BY+8)}
+addEventListener('pointermove',e=>{
+  if(!drag||e.pointerId!==drag.pid)return;drag.cx=e.clientX;drag.cy=e.clientY;
+  if(!drag.moved){if(Math.hypot(e.clientX-drag.sx,e.clientY-drag.sy)<8)return;drag.moved=true;SEL=null;
+    if(drag.from){S.t[drag.from].cap=false}
+    S.o[drag.id].at=null;if(drag.id==='sp')S.stir=false}
+  follow();
+});
+function up(e){
+  if(press&&e.pointerId===press.pid){if(Math.hypot(e.clientX-press.x,e.clientY-press.y)<20&&e.type==='pointerup')doPress(press.h);press=null}
+  if(drag&&e.pointerId===drag.pid){
+    if(drag.moved)release();
+    else{const k=drag.id;SEL=k;hint(k==='stop'&&drag.from?'Drag the stopper to lift it off':`${I[k][4]}: drag it, or tap Weigh`)}
+    drag=null;act=null}
+}
+addEventListener('pointerup',up);addEventListener('pointercancel',up);
+svg.addEventListener('touchstart',e=>{if(drag||press||hit(pt(e.touches[0])))e.preventDefault()},{passive:false});
+svg.addEventListener('touchmove',e=>{if(drag)e.preventDefault()},{passive:false});
 
+/* ===== buttons ===== */
+const go=x=>x!=null&&stage.scrollTo({left:x*K-stage.clientWidth/2,behavior:'smooth'});
+document.querySelectorAll('.zones button').forEach(b=>b.onclick=()=>go(+b.dataset.x));
+$('#next').onclick=()=>go(guide()[1]);
+$('#weigh').onclick=()=>{const q=at('bal');if(SEL&&SEL!==q){if(q)home(q);place(SEL,'bal');hint(`${I[SEL][4]}: ${mass(SEL).toFixed(4)} g`);if(SEL==='sp')S.stir=false;SEL=null;go(BAL)}else if(q){home(q);SEL=null}};
+let armed=0;$('#reset').onclick=e=>{const b=e.target;if(!armed){b.textContent='Sure?';armed=setTimeout(()=>{armed=0;b.textContent='Reset'},2500);return}
+  clearTimeout(armed);armed=0;b.textContent='Reset';S=fresh();drag=press=SEL=act=null;msgT=0;save();go(0)};
+/* the notebook: time and temperature of every trial, nothing worked out */
+const nb=$('#nb');let nbKey='';
+function notebook(){
+  const key=S.log.map(l=>l.rows.length).join()+'|'+JSON.stringify(S.w);if(key===nbKey)return;nbKey=key;
+  const count={};let cards=S.log.map(l=>{const k=count[l.id]=(count[l.id]||0)+1,R=l.rows,h=Math.ceil(R.length/2);
+    const what=(l.n?`Cyclohexane + ${l.n.toFixed(4)} g naphthalene`:l.u?`Cyclohexane + ${l.u.toFixed(4)} g unknown X`:'Pure cyclohexane')+(l.s?' (NaCl undissolved)':'');
+    const cell=r=>r?`<td>${r[0]}</td><td class="v">${r[1].toFixed(2)}</td>`:'<td></td><td></td>';
+    let rows='';for(let i=0;i<h;i++)rows+=`<tr>${cell(R[i])}${cell(R[i+h])}</tr>`;
+    return`<h3>Test tube ${l.id[1]} · trial ${k}</h3><p class="what">${what} · ${+l.V.toFixed(1)} mL</p><table><tr><th>t / s</th><th>T / °C</th><th>t / s</th><th>T / °C</th></tr>${rows}</table>`}).reverse().join('');
+  const g=v=>v?v.toFixed(4):'—',ws=['t1','t2'].filter(id=>S.w[id].empty||S.w[id].full);
+  if(ws.length)cards+=`<h3>Masses weighed / g</h3><table><tr><th>Tube</th><th>Empty</th><th>+ cyclohexane</th><th>Cyclohexane</th></tr>${ws.map(id=>{const w=S.w[id];return`<tr><td>${id[1]}</td><td>${g(w.empty)}</td><td>${g(w.full)}</td><td>${w.empty&&w.full?g(w.full-w.empty):'—'}</td></tr>`}).join('')}</table>`;
+  $('#nbBody').innerHTML=S.log.length?cards:'<p class="what">Readings appear here every 10 s once a stoppered tube in the ice bath reaches 15 °C.</p>'+cards;
+}
+$('#nbBtn').onclick=()=>{nbKey='?';nb.hidden=false;notebook()};
+$('#nbX').onclick=()=>{nb.hidden=true};nb.onclick=e=>{if(e.target===nb)nb.hidden=true};
+const save=()=>{try{localStorage.setItem('fp4',JSON.stringify(S))}catch(e){}};
+addEventListener('pagehide',save);addEventListener('visibilitychange',save);
+const bk=$('#bk'),pages=$('#pages');let page=0;
+const nowAt=()=>Math.round(pages.scrollLeft/(pages.clientWidth||1)),turn=n=>pages.scrollTo({left:n*pages.clientWidth,behavior:'smooth'});
+const mark=()=>{$('#bkPrev').disabled=nowAt()===0;$('#bkNext').disabled=nowAt()===1},shut=()=>{if(!bk.hidden){page=nowAt();bk.hidden=true}};
+$('#bookBtn').onclick=()=>{bk.hidden=false;pages.scrollTo({left:page*pages.clientWidth,behavior:'instant'});mark()};
+$('#bkClose').onclick=shut;bk.onclick=e=>{if(e.target===bk)shut()};$('#bkPrev').onclick=()=>turn(0);$('#bkNext').onclick=()=>turn(1);pages.onscroll=mark;
+addEventListener('keydown',e=>{if(e.key==='Escape'){shut();nb.hidden=true}});
+
+function fit_(){const h=stage.clientHeight;if(!h)return;K=Math.min(h/600,1.05);const vh=h/K;TOP=600-vh;
+  svg.setAttribute('viewBox',`0 ${TOP} ${WD} ${vh}`);svg.setAttribute('width',WD*K);svg.setAttribute('height',h)}
+new ResizeObserver(fit_).observe(stage);fit_();
+let prev=0,saved=0;
 function frame(now){
-  const dt = Math.min(0.1, (now-last)/1000);
-  last = now;
-
-  acc += dt * speed;
-  // Run up to 10 physics steps per frame (each step = 1 simulated second)
-  for(let n=0; acc>=1 && n<10; n++){ step(); acc--; }
-
-  $('clock').textContent = mmss(S.t);
-
-  rt += dt;
-  if(rt > 0.25){ rt=0; render(); }
-
+  const dt=Math.min(.05,(now-prev)/1000||0);prev=now;
+  if(drag&&drag.moved){const r=stage.getBoundingClientRect(),x=drag.cx-r.left;
+    if(x<54)stage.scrollLeft-=480*dt;else if(x>r.width-54)stage.scrollLeft+=480*dt;follow()}
+  step(dt);render();if(!nb.hidden)notebook();
+  if(now-saved>1000){saved=now;save()}
   requestAnimationFrame(frame);
 }
-
-/* ============================================================
-   BOOT
-   ============================================================ */
-init();
 requestAnimationFrame(frame);
 </script>
-</body>
-</html>
+
+</body></html>
